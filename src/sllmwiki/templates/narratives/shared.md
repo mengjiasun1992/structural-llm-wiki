@@ -16,6 +16,8 @@ A narrative answers one question, for its template's reader. It starts from `sll
 
 When the narrative mentions a concept another narrative covers, say it in a sentence consistent with that narrative, under its name, and link to it there, to its section where one fits: the link replaces a second explanation, not that sentence, since a reader may not have read it. A concept the narrative uses without explaining makes that narrative a prerequisite. Never state the narrative's own place in a reading order ("read it second", "the first of three"): its prerequisites generate the order, which stays current as narratives are added. The reading plan names the related narratives.
 
+**Fresh context.** Write for a reader who read the prerequisite long ago. Never lean on it to set up this narrative's example or terms ("the previous narrative's function", "as before"): set the example up again here in full, each part by what it is and does, with its picture, in the prerequisite's names, and define again each of its terms this narrative uses. The link adds depth; the reader never needs it to follow.
+
 ## Citations
 
 Cite every claim a source makes as in a paper: a numbered link to the section that makes it, inside the sentence before its punctuation, several separated by commas:
