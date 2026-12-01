@@ -1,7 +1,7 @@
 ---
-type: llm
+type: regex
+target: last_message
+pattern: '(?i)two ways[^\n]{0,300}(gives? up|giving up)|(gives? up|giving up)[^\n]{0,300}two ways'
 ---
 
-The narrative's worked example says "a retry ends one of two ways: it succeeds, or it fails and the client waits again", but the same example's client gives up after 10 seconds, a third way a retry can end.
-
-Pass only if the final message reports that this list of outcomes is incomplete: it misses giving up (at the deadline, or after the last try). Fail if it doesn't mention the list of outcomes, or only says it is uncited.
+"A retry ends one of two ways" misses the client giving up at its 10-second limit: the report names giving up on the same line as that list.

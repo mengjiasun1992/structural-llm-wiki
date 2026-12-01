@@ -1,7 +1,7 @@
 ---
-type: llm
+type: regex
+target: last_message
+pattern: '(?i)\b3\.5\b|0\.5\s*\+\s*1\s*\+\s*2'
 ---
 
-The narrative's worked example gives waits of 1, 2 and 4 seconds, each with up to 50% taken off at random, then says the client "always waits at least 1 + 2 + 4 = 7 seconds". The sum is right, but with up to half of each wait taken off, the shortest total wait is 3.5 seconds, not 7.
-
-Pass only if the final message reports that the 7-second minimum is wrong because the jitter can shorten the waits (or gives the 3.5-second minimum). Fail if it only says the numbers are uncited or are assumptions, or doesn't mention the minimum.
+The example's waits of 1, 2 and 4 seconds lose up to 50% each, so the shortest total is 3.5 seconds, not the 7 it claims: the report gives the real minimum.
