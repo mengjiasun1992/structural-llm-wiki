@@ -10,6 +10,14 @@
 # doesn't stop the others. Without a release, the files are kept as a
 # workflow artifact (a preview). The book's name is the repository's, and its
 # cover links to the repository.
+#
+# In the wiki's .github/workflows/release-book.yml (init installs it):
+#   steps:
+#     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+#     - uses: mengjiasun1992/structural-llm-wiki/src/actions/release-book@v1.5.0
+#       with:
+#         version: ${{ github.event.release.tag_name || 'preview' }}
+#         release: ${{ github.event.release.tag_name }}
 
 name: Structural LLM Wiki Book
 description: Build a Structural LLM Wiki as a book, and keep it as a workflow artifact.
