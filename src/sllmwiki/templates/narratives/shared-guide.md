@@ -77,7 +77,7 @@ A picture earns its place when it saves the reader from building something in th
 
 - **Where it helps most:** the big picture; the running example step by step, the same small diagram at each step rather than one dense one; before and after. Each step's diagram shows what it reuses from the steps before as well as what it adds.
 - **The form:** whichever of the wiki's `picture_formats` shows this idea best (boxes are no stand-in for a chart or geometry); none comes first.
-  - **Mermaid**, text each viewer draws: structure and flow in a standard shape, in the type that fits (`sequenceDiagram` for messages, `stateDiagram-v2` for states, `timeline` for history, `quadrantChart` for trade-offs on two axes, `mindmap` for a field's parts, `flowchart` for a process). Some viewers, GitHub's among them, clip a long node label: keep labels to a few words, or draw an SVG.
+  - **Mermaid**, text each viewer draws: structure and flow in a standard shape, in the type that fits (`sequenceDiagram` for messages, `stateDiagram-v2` for states, `timeline` for history, `quadrantChart` for trade-offs on two axes, `mindmap` for a field's parts, `flowchart` for a process). Keep labels to a few words (GitHub clips long ones), or draw an SVG.
   - **An SVG** you draw controls every position: a curve, measured data, geometry, a layout to scale, or a diagram mermaid would crowd.
   - **A PNG**, only for what's raster by nature, like a heatmap.
   - Draw an image from the narrative's own formulas, numbers or structure, never traced from a source's figure: `sllmwiki/narratives/figures/<slug>/<name>.svg` or `.png`, light background, dark text, a generic font; an SVG keeps the formula and inputs it was drawn from in its `<desc>`.
@@ -86,7 +86,7 @@ A picture earns its place when it saves the reader from building something in th
 - **Whole and representative:** draw a cycle whole, there and back; a diagram of one representative says how many run in parallel and what differs for the others.
 - **A picture makes claims:** it shows nothing its caption's citations don't support.
 
-Each picture is followed by its caption, on a line of its own: `*Figure 5-1: <its point, not just its subject; what each color, line and shape means> [3].*`. The caption states the picture's point once; no paragraph repeats it. The text names the picture by its label where the reader should look. An image's alt text says what it shows. `sllmwiki narrative-format` checks the rest, the wiki's limits included.
+Each picture is followed by its caption, on a line of its own: `*Figure 5-1: <its point, not just its subject; what each color, line and shape means> [3].*`. The caption states the picture's point once; no paragraph repeats it. The text names the picture by its label where the reader should look. An image's alt text says what it shows. `sllmwiki narrative-format` checks the rest, the wiki's limits included, and warns of a long label, a crowded flowchart, a dark fill, an SVG font without a generic fallback, and an empty `<desc>`.
 
 ## Pseudocode and math
 

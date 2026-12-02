@@ -181,6 +181,7 @@ def check(root, rel, text, settings, offered):
     out += check_question_headings(text)
     out += mermaid.check_charts(text)
     out += mermaid.check_clicks(text)
+    out += mermaid.check_style(text)
     out += smes.check(text)
     tag = language.for_narrative(text, settings['language'])[0]
     out += plain.check(text, tag)

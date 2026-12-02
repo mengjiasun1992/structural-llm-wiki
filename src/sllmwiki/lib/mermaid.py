@@ -52,6 +52,73 @@ def check_clicks(text):
     return out
 
 
+LABEL_WORDS = 6     # shared-guide.md, Pictures: "keep labels to a few words"; GitHub clips a long node label
+MOST_NODES = 15     # "about a dozen elements at most", with room for the "about"
+DARK_FILL = 0.5     # a fill's relative luminance below this hides dark text: "light classDef fills and dark text"
+_SKIP = ('%%', 'classDef', 'class ', 'style ', 'linkStyle', 'click ', 'subgraph', 'end', 'direction')
+_ARROW = re.compile(r'\s*<?(?:-{2,}|={2,}|-\.+-|~{3,})[->ox]?\s*|\s*&\s*')
+_EDGE_TEXT = re.compile(r'(?:--|==)\s+([^-=>\s][^>]*?)\s+(?=-->|---|==>|===)')  # A -- label --> B
+_NODE = re.compile(r'([A-Za-z_][\w-]*)(.*)$')
+_FILL = re.compile(r'\bfill\s*:\s*#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})\b')
+
+
+def _flowchart(source):
+    first = next((line.strip() for line in source.split('\n') if line.strip() and not line.strip().startswith('%%')), '')
+    return first.split()[0] in ('flowchart', 'graph') if first else False
+
+
+def _luminance(hexcode):
+    """A colour's relative luminance, 0 for black to 1 for white (WCAG)."""
+    if len(hexcode) == 3:
+        hexcode = ''.join(c * 2 for c in hexcode)
+    lin = [(c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4) for c in (int(hexcode[i:i + 2], 16) / 255 for i in (0, 2, 4))]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def _parts(line):
+    """(the node ids, the labels) on a flowchart line: edge labels taken out, then each part between arrows read as
+    an id and the shape holding its label; a label's <br> breaks split it into lines."""
+    labels = []
+    line = re.sub(r'\|([^|]*)\|', lambda m: labels.append(m.group(1)) or ' ', line)
+    line = _EDGE_TEXT.sub(lambda m: labels.append(m.group(1)) or ' ', line)
+    nodes = set()
+    for part in _ARROW.split(line):
+        m = _NODE.match(part.strip())
+        if not m:
+            continue
+        nodes.add(m.group(1))
+        shape = re.sub(r':::[\w-]+$', '', m.group(2)).strip()
+        if shape:
+            labels.append(shape.strip('[](){}>/\\"\' '))
+    return nodes, [p.strip(' "') for label in labels for p in re.split(r'<br\s*/?>', label, flags=re.I) if p.strip(' "')]
+
+
+def check_style(text):
+    """[(severity, code, line, message)] for what shared-guide.md's Pictures asks of a mermaid diagram (issue #237):
+    MERMAID_LABEL_LONG for a flowchart label over LABEL_WORDS words on a line; PICTURE_CROWDED for a flowchart of more
+    than MOST_NODES nodes; MERMAID_FILL_DARK for a classDef or style fill too dark for the dark text a reader expects."""
+    out = []
+    for first, source in blocks(text):
+        flow, nodes = _flowchart(source), set()
+        for n, line in enumerate(source.split('\n'), first + 2):
+            stripped = line.strip()
+            for m in _FILL.finditer(line):
+                if stripped.startswith(('classDef', 'style')) and _luminance(m.group(1)) < DARK_FILL:
+                    out.append(('warning', 'MERMAID_FILL_DARK', n, f'fill #{m.group(1)} is dark: use a light fill, so dark text reads on it'))
+            if not flow or not stripped or stripped.startswith(_SKIP):
+                continue
+            ids, labels = _parts(stripped)
+            nodes |= ids
+            for label in labels:
+                if len(label.split()) > LABEL_WORDS:
+                    out.append(('warning', 'MERMAID_LABEL_LONG', n, f'"{label}" is {len(label.split())} words: GitHub clips a long label; '
+                                                                    f'keep it to {LABEL_WORDS} or fewer, put the rest in the text or caption, or draw an SVG'))
+        if len(nodes) > MOST_NODES:
+            out.append(('warning', 'PICTURE_CROWDED', first + 1, f'{len(nodes)} nodes: about a dozen at most; split it, '
+                                                                 'or show the big picture with the details in later diagrams'))
+    return out
+
+
 def check_charts(text):
     """[(severity, code, line, message)] for the charts among the ```mermaid blocks (shared-guide.md, Pictures):
     CHART_PIE for a pie, whose angles readers compare worse than bars' lengths, and CHART_AXIS for an
