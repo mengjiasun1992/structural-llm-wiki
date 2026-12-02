@@ -171,6 +171,7 @@ class Publish(helpers.WikiTestCase):
         r = self.pub('commit', 'ingest', '--tags', 'leaf-a', '--json', '{"title": "Sources"}')
         self.assertEqual(r.code, 0, r.err)
         self.assertIn('pushed sllmwiki/backup', r.out)
+        self.assertEqual(helpers.git(self.root, 'config', '--get', 'branch.sllmwiki/backup.remote', check=False).stdout, '')  # no upstream written
         self.assertEqual(helpers.git(self.root, 'rev-parse', 'HEAD').stdout, helpers.git(self.origin, 'rev-parse', 'sllmwiki/backup').stdout)
         self.assertFalse(os.path.exists(self.log) and 'pr create' in open(self.log).read())
         helpers.git(self.root, 'remote', 'set-url', 'origin', os.path.join(self.outside, 'gone.git'))
@@ -270,7 +271,10 @@ class Publish(helpers.WikiTestCase):
         self.assertEqual(self.pub('start', 'run', '--title', 't', '--prompt', 'p').code, 0)
         self.write('sllmwiki/narratives/new.md', '# New\n')
         self.summary('narrative', title='New', checklist=['New'], body='Written.')
-        self.assertEqual(self.pub('commit', 'narrative', '--subject', 'New').code, 0)
+        r = self.pub('commit', 'narrative', '--subject', 'New')
+        self.assertEqual(r.code, 0, r.err)
+        self.assertIn('pushed sllmwiki/run', r.out)  # the commit's push writes no upstream either
+        self.assertNotIn('not pushed', r.out)
         r = self.pub('pr')
         self.assertEqual(r.code, 0, r.err)
         self.assertEqual(helpers.git(self.root, 'rev-parse', 'origin/sllmwiki/run').stdout, helpers.git(self.root, 'rev-parse', 'HEAD').stdout)

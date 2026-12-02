@@ -234,7 +234,7 @@ def commit(root, action, tags, subject, summary=None):
         cli.fail(f'git commit: {(p.stderr or p.stdout).strip()}')
     print(f'committed {git(root, "rev-parse", "--short", "HEAD")} {msg.splitlines()[0]}')
     if has_remote(root):  # a backup: the pull request opens only at the end (publish pr)
-        p = subprocess.run(['git', 'push', '--quiet', '-u', 'origin', state['branch']], cwd=root, capture_output=True, text=True)
+        p = subprocess.run(['git', 'push', '--quiet', 'origin', state['branch']], cwd=root, capture_output=True, text=True)  # no -u: it writes .git/config
         print(f'pushed {state["branch"]}' if p.returncode == 0 else f'not pushed ({(p.stderr or p.stdout).strip()}): publish pr pushes it')
 
 
