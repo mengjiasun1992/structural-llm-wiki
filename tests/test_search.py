@@ -101,6 +101,22 @@ class Command(helpers.WikiTestCase):
         self.assertIn('no such file: nope.md', self.s('section', 'nope.md#x').err)
         self.assertIn('has no section #nope; see sllmwiki search outline', self.s('section', 'alpha-doc#nope').err)
         self.assertIn('section needs a #anchor', self.s('section', 'alpha-doc').err)
+        self.assertEqual(self.s('section', 'alpha-doc#nope', '--json').out, '')
+
+    def test_many_at_once(self):
+        # the reading plan's sources in one call each for outline and section (issue #226), not two calls per source
+        r = self.s('outline', 'alpha-doc', 'what-is-alpha')
+        self.assertEqual(r.code, 0, r.err)
+        self.assertLess(r.out.index('<!-- sllmwiki/sources/alpha-doc.md -->'), r.out.index('<!-- sllmwiki/narratives/what-is-alpha.md -->'))
+        self.assertIn('  5. How does it work?  #5-how-does-it-work  (', r.out)
+        r = self.s('section', 'alpha-doc#details', 'nope.md#x', '../sources/alpha-doc.md#details')
+        self.assertEqual(r.code, 1)  # one not found: said, and the others still printed
+        self.assertIn('no such file: nope.md', r.err)
+        self.assertEqual(r.out.count('Each retry waits twice as long as the last.'), 2)
+        data = json.loads(self.s('section', 'alpha-doc#details', 'alpha-doc#nope', '--json').out)
+        self.assertEqual([d['anchor'] for d in data], ['details'])
+        self.assertEqual(len(json.loads(self.s('outline', 'alpha-doc', 'what-is-alpha', '--json').out)), 2)
+        self.assertEqual(self.s('sources', 'beta', 'doc').code, 0)  # keywords unquoted are one query
 
 
 class ReadingPlan(helpers.WikiTestCase):

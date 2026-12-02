@@ -771,6 +771,8 @@ A source that defines the subject is graded high even when the rest of it is abo
 
 Within each group of sources, the order is least to most authoritative, then oldest to newest by publication date. An undated source counts as oldest. Low-relevance sources and narratives are read by abstract only. Ancestor and adjacent tags aren't read. Each source in the plan is read once.
 
+The agent reads the whole plan before it writes, in a few calls: `search outline` and `search section` take every file and link at once. Each tool call sends the whole conversation to the model again, so reading a source per call made the reading cost grow with the number of calls, not with what was read. In the three narrative pull requests measured for issue #226, the writers made 40 to 70 calls each (see §7.5 for the checks).
+
 The plan goes to the pull request, so reviewers see what was read and what was skipped. It also goes into the narrative's Metadata, with its grades in the manifest (§4.4). So readers see the plan too, and a later run starts from the grades.
 
 ![A reading plan in order: related narratives as background; medium-relevance sources; high-relevance sources, least to most authoritative and oldest to newest within each; and last the narratives it builds on; attention grows toward the end](images/reading-order.svg)
@@ -853,7 +855,7 @@ The step decides without pausing and says why on the pull request. The owner can
 8. Before you read and Where to go next, here and in the narratives its prerequisites changed (§4.5.2);
 9. the index and tag pages.
 
-`finish-narrative` prints what it changed and any finding it couldn't fix. It runs again after the agent fixes those findings, so `--bump` doesn't bump again when the newest history entry already has the same `--note` (issue #190). `narrative-format --fix-citations` renumbers the citations on their own. `narrative-format --render-mermaid` renders each mermaid diagram with mermaid-cli, when Node is installed: GitHub shows a diagram with a syntax error as an error box, and nothing else catches one. It runs only when asked, since mermaid-cli fetches a headless browser on first use. The instructions name only this command, so no step lists finishing chores.
+`finish-narrative` prints what it changed and any finding it couldn't fix. It runs again after the agent fixes those findings, so `--bump` doesn't bump again when the newest history entry already has the same `--note` (issue #190). `narrative-format --fix-citations` renumbers the citations on their own. `narrative-format --render-mermaid` renders each mermaid diagram with mermaid-cli, when Node is installed: GitHub shows a diagram with a syntax error as an error box, and nothing else catches one. It runs only when asked, since mermaid-cli fetches a headless browser on first use. Each render takes about 11 seconds, and a writer checks again after each round of fixes, so a diagram that rendered is remembered, by a hash of its text and mermaid-cli's version, in a cache every checkout on the machine shares; lint then renders only what the writer changed. A diagram that fails is never remembered. The cheap checks still run in full every time, since a fix can break a rule that passed (issue #226). The instructions name only this command, so no step lists finishing chores.
 
 ## 8. Workflows and steps
 

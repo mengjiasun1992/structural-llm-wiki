@@ -5,8 +5,15 @@ It runs mermaid-cli (mmdc) through Node's npx, which fetches it, and the headles
 first use; that is why it runs only when asked. Without npx, or when the renderer itself fails to start, it
 says so in one MERMAID_UNCHECKED warning, and the narrative step has the agent look at the diagrams on GitHub
 instead. SLLMWIKI_MERMAID=off skips it, for tests and sandboxes with no network.
+
+A render takes seconds (a browser starts for each diagram), and a writer or lint checks again after each round
+of fixes, so a diagram that rendered is remembered, by a hash of its text and mermaid-cli's version, and not
+rendered again until it changes (issue #226). The record is an empty file per diagram in mermaid/ under
+SLLMWIKI_CACHE, or else $XDG_CACHE_HOME/sllmwiki or ~/.cache/sllmwiki, shared by every checkout on the
+machine; a diagram that fails is never recorded, so it is rendered each time.
 """
 
+import hashlib
 import os
 import re
 import shutil
@@ -63,10 +70,29 @@ def check_charts(text):
     return out
 
 
+def _cache():
+    base = os.environ.get('SLLMWIKI_CACHE') or os.path.join(os.environ.get('XDG_CACHE_HOME') or os.path.expanduser('~/.cache'), 'sllmwiki')
+    return os.path.join(base, 'mermaid')
+
+
+def _record(source):
+    """The file that says this diagram rendered with this mermaid-cli."""
+    return os.path.join(_cache(), hashlib.sha256(f'{VERSION}\n{source}'.encode('utf-8')).hexdigest())
+
+
+def _remember(source):
+    try:
+        os.makedirs(_cache(), exist_ok=True)
+        open(_record(source), 'w').close()
+    except OSError:
+        pass  # a cache that can't be written only means rendering again next time
+
+
 def render(text):
     """[(severity, code, line, message)]: MERMAID_SYNTAX for each block that doesn't render, or one
-    MERMAID_UNCHECKED warning when the renderer can't run; [] when every block renders or there are none."""
-    found = blocks(text)
+    MERMAID_UNCHECKED warning when the renderer can't run; [] when every block renders or there are none.
+    A block that rendered before, unchanged, isn't rendered again."""
+    found = [(first, source) for first, source in blocks(text) if not os.path.isfile(_record(source))]
     if not found or os.environ.get('SLLMWIKI_MERMAID', '').lower() in ('off', '0', 'false', 'no'):
         return []
     npx = shutil.which('npx')
@@ -87,6 +113,7 @@ def render(text):
             said = (p.stderr or p.stdout).strip().splitlines()
             reason = next((s.strip() for s in said if s.strip().startswith(SYNTAX)), None)
             if p.returncode == 0 and os.path.isfile(svg):
+                _remember(source)
                 continue
             if not reason:
                 tail = said[-1] if said else 'no output'

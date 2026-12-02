@@ -12,7 +12,7 @@ Inside `build`, its step 1 has decided this: use that. Otherwise, `sllmwiki sear
 2. Grade each saved source in a JSON file outside the wiki, in a temporary folder: `{"<slug>": {"relevance": "high|medium|low", "authority": "A|B|C"}}`. A source that defines the subject is high relevance even when the rest of it is about something else. Grade each existing narrative by relevance only, `{"<slug>": {"relevance": "high"}}`: high when this narrative builds on it, relying on its definition or linking to what it explains.
 3. `sllmwiki reading-plan order --primary <tags> --supporting <tags> --grades <file>` prints the plan, even for one source.
 
-Read in that order, each source once, and only what the plan says: whole sources for high and medium relevance (or the sections that matter, with `sllmwiki search section`), and abstracts only for low.
+Read in that order, each source once, and only what the plan says: whole sources for high and medium relevance, or the sections that matter, and abstracts only for low. Read it all before you start writing, in few calls: `sllmwiki search outline` with every source you'll read in part, then one `sllmwiki search section` with every section you chose, and one `cat` of the whole sources, in the plan's order.
 
 ## 3. Write
 

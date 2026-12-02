@@ -32,7 +32,9 @@ class Render(unittest.TestCase):
         with open(os.path.join(self.bin, 'npx'), 'w') as f:
             f.write(FAKE_NPX)
         os.chmod(os.path.join(self.bin, 'npx'), stat.S_IRWXU)
-        self.env = mock.patch.dict(os.environ, {'PATH': self.bin + os.pathsep + os.environ['PATH'], 'SLLMWIKI_MERMAID': ''})
+        self.cache = tempfile.mkdtemp()
+        self.env = mock.patch.dict(os.environ, {'PATH': self.bin + os.pathsep + os.environ['PATH'], 'SLLMWIKI_MERMAID': '',
+                                                'SLLMWIKI_CACHE': self.cache})
         self.env.start()
         self.addCleanup(self.env.stop)
 
@@ -42,6 +44,29 @@ class Render(unittest.TestCase):
         bad = doc(GOOD, GOOD.replace('A --> B', 'A --> BAD'))
         self.assertEqual(mermaid.render(bad), [('error', 'MERMAID_SYNTAX', 12, 'this diagram doesn\'t render: Error: Parse error on line 2:')])
         self.assertEqual(mermaid.blocks(doc(GOOD)), [(4, 'flowchart LR\n  A --> B')])
+
+    def test_rendered_once(self):
+        # a diagram that rendered isn't rendered again until its text changes (issue #226: 11 s a render, after each fix)
+        calls = []
+        real = mermaid.subprocess.run
+        with mock.patch.object(mermaid.subprocess, 'run', side_effect=lambda *a, **k: calls.append(1) or real(*a, **k)):
+            self.assertEqual(mermaid.render(doc(GOOD)), [])
+            self.assertEqual(mermaid.render(doc(GOOD)), [])
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(mermaid.render(doc(GOOD.replace('A --> B', 'A --> C'))), [])  # changed: rendered
+            self.assertEqual(len(calls), 2)
+            bad = doc(GOOD.replace('A --> B', 'A --> BAD'))
+            self.assertEqual(len(mermaid.render(bad)), 1)
+            self.assertEqual(len(mermaid.render(bad)), 1)  # a failure is never remembered
+            self.assertEqual(len(calls), 4)
+            with mock.patch.object(mermaid, 'VERSION', '0.0.1'):  # another mermaid-cli renders it again
+                mermaid.render(doc(GOOD))
+            self.assertEqual(len(calls), 5)
+        self.assertEqual(len(os.listdir(os.path.join(self.cache, 'mermaid'))), 3)
+        with mock.patch.dict(os.environ, {'SLLMWIKI_CACHE': os.path.join(self.bin, 'npx')}):  # can't be written: renders anyway
+            self.assertEqual(mermaid.render(doc(GOOD.replace('A --> B', 'A --> D'))), [])
+        with mock.patch.dict(os.environ, {'SLLMWIKI_CACHE': '', 'XDG_CACHE_HOME': self.cache}):
+            self.assertEqual(mermaid._cache(), os.path.join(self.cache, 'sllmwiki', 'mermaid'))
 
     def test_unchecked(self):
         crash = mermaid.render(doc(GOOD.replace('A --> B', 'A --> CRASH')))
@@ -90,7 +115,8 @@ class Command(helpers.WikiTestCase):
         text = helpers.read(self.root, rel)
         self.write(rel, text.replace('graph LR\n', 'graph LR\n    BAD\n', 1))
         path = os.path.join(self.root, rel)
-        with mock.patch.dict(os.environ, {'PATH': bin_dir + os.pathsep + os.environ['PATH'], 'SLLMWIKI_MERMAID': ''}):
+        with mock.patch.dict(os.environ, {'PATH': bin_dir + os.pathsep + os.environ['PATH'], 'SLLMWIKI_MERMAID': '',
+                                          'SLLMWIKI_CACHE': tempfile.mkdtemp(dir=self.root)}):
             plain = helpers.run('narrative-format.py', ['--root', self.root, path])
             rendered = helpers.run('narrative-format.py', ['--root', self.root, '--render-mermaid', path])
         self.assertNotIn('MERMAID', plain.out)  # only when asked
