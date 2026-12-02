@@ -25,7 +25,7 @@ References, SMEs and Metadata sections are not.
 
 import re
 
-from . import language
+from . import language, markers, numbering
 from .compat import mask_spans, scan
 
 MAX_WORDS = 30  # the guide asks for most sentences under 20; past 30, one almost always holds two ideas
@@ -115,7 +115,7 @@ def _long_forms(line, longs, at):
     """ABBREV_LONG_FORM for each defined abbreviation's words written out again on a later line."""
     text = LINK.sub(r'\1', CITE.sub('', mask_spans(line)))
     out = []
-    for words, (word, defined) in longs.items():
+    for words, (word, defined, _) in longs.items():
         if at > defined:
             for m in re.finditer(r'\b' + re.escape(words) + r'\b', text, re.I):
                 if not text[m.end():].lstrip(' *_').startswith(f'({word})'):
@@ -126,7 +126,7 @@ def _long_forms(line, longs, at):
 
 def _abbreviations(line, seen, at, longs=None):
     """ABBREV_UNDEFINED for each abbreviation first met on this line and not spelled out beside it; longs
-    collects {spelled-out words: (abbreviation, line)} for those that are."""
+    collects {spelled-out words, lowercase: (abbreviation, line, the words as written)} for those that are."""
     out = []
     text = LINK.sub(r'\1', CITE.sub('', mask_spans(line)))
     for m in ABBR.finditer(text):
@@ -136,11 +136,59 @@ def _abbreviations(line, seen, at, longs=None):
         seen.add(word)
         words = _long_form(text, m)
         if words and longs is not None:
-            longs.setdefault(words.lower(), (word, at))
+            longs.setdefault(words.lower(), (word, at, words))
         if not _spelled(text, m):
             out.append(('warning', 'ABBREV_UNDEFINED', at, f'"{word}" isn\'t spelled out at its first use: write the words, '
                                                           f'then ({word}); a word in capitals goes in lowercase'))
     return out
+
+
+def _prose(lines):
+    """(index, line, in Terminology) for each line of prose: not code, math, a table, a quote, a heading, nor the
+    References, SMEs or Metadata."""
+    kinds, _ = scan(lines)
+    terminology = {t.lower() for t in language.names('Terminology')}
+    skip, glossary = False, False
+    for i, line in enumerate(lines):
+        if line.startswith('#'):
+            if line.startswith('## '):
+                section = re.sub(r'^##\s+(?:[0-9.]+\s+)?', '', line).strip()
+                skip, glossary = _skipped(section), section.lower() in terminology
+            continue
+        if not skip and kinds[i] == 'text' and not line.lstrip().startswith(('|', '>', '$$', '!')):
+            yield i, line, glossary
+
+
+def _title_defined(lines):
+    title = next((line for line in lines if line.startswith('# ')), '')
+    return {m.group(1) for m in ABBR.finditer(title) if _spelled(title, m)}  # what the title spells out is defined
+
+
+def spelled_out(text, tag):
+    """[(abbreviation, its words)] for each abbreviation the prose spells out at its first use, in that order;
+    [] unless the narrative is in English (issue #238)."""
+    if tag.lower().split('-')[0] != 'en':
+        return []
+    lines, longs = text.split('\n'), {}
+    seen = _title_defined(lines)
+    for i, line, glossary in _prose(lines):
+        if not glossary:
+            _abbreviations(line, seen, i + 1, longs)
+    return [(word, words) for word, _, words in sorted(longs.values(), key=lambda v: v[1])]
+
+
+def add_rows(text, tag, pack=None):
+    """(text, rows added): a Terminology row for each abbreviation the prose spells out and Terminology doesn't
+    list yet, its words as written there, so the table lists every abbreviation without the writer copying it."""
+    span = numbering.section(text, 'Terminology')
+    if not span:
+        return text, 0
+    lines = text.split('\n')
+    cells = [line.split('|')[1] for line in lines[span[0]:span[1]] if line.lstrip().startswith('|') and line.count('|') > 1]
+    need = [(word, words) for word, words in spelled_out(text, tag)
+            if not any(re.search(r'\b' + re.escape(word) + r'\b', c) for c in cells)]
+    rows = [f'| **{word}** | {words[0].upper() + words[1:]}. |' for word, words in need]
+    return markers.append_rows(text, rows, pack), len(rows)
 
 
 def check(text, tag):
@@ -148,19 +196,9 @@ def check(text, tag):
     if tag.lower().split('-')[0] != 'en':
         return []
     lines = text.split('\n')
-    kinds, _ = scan(lines)
-    terminology = {t.lower() for t in language.names('Terminology')}
-    out, skip, glossary, passive, total, longs = [], False, False, [], 0, {}
-    title = next((line for line in lines if line.startswith('# ')), '')
-    seen = {m.group(1) for m in ABBR.finditer(title) if _spelled(title, m)}  # what the title spells out is defined
-    for i, line in enumerate(lines):
-        if line.startswith('#'):
-            if line.startswith('## '):
-                section = re.sub(r'^##\s+(?:[0-9.]+\s+)?', '', line).strip()
-                skip, glossary = _skipped(section), section.lower() in terminology
-            continue
-        if skip or kinds[i] != 'text' or line.lstrip().startswith(('|', '>', '$$', '!')):
-            continue
+    out, passive, total, longs = [], [], 0, {}
+    seen = _title_defined(lines)
+    for i, line, glossary in _prose(lines):
         if not glossary:
             out += _long_forms(line, longs, i + 1)
             out += _abbreviations(line, seen, i + 1, longs)

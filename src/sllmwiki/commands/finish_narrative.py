@@ -12,7 +12,8 @@ numbers the headings and figure captions; numbers the citations by first use
 and rebuilds the Citations list to match; repairs links to a renumbered
 section, in another narrative or in this one; moves references and markers inside their
 sentence, before its closing punctuation; writes the renderer escapes; converts old markers
-and adds a Terminology row for each marker the narrative uses (when markers are on); defines
+and adds a Terminology row for each marker the narrative uses (when markers are on), and for each abbreviation
+its English prose spells out ("continuous integration (CI)") that the table lacks; defines
 readers' annotations in Terminology when a narrative has some (when reader_annotations is on); sets the
 Metadata's dates and, for a new narrative, version 1.0 and its first history
 entry, or with --bump, the next version and --note as its history entry (not again when
@@ -42,7 +43,7 @@ import argparse
 import os
 
 from sllmwiki.commands import prerequisites as propose_cmd
-from sllmwiki.lib import citations, compat, figures, language, layout, manifest, markers, mermaid, metadata, annotations, numbering, prerequisites, readingplan, runstats, templates, wikiindex, xrefs
+from sllmwiki.lib import citations, compat, figures, language, layout, manifest, markers, mermaid, metadata, annotations, numbering, plain, prerequisites, readingplan, runstats, templates, wikiindex, xrefs
 from sllmwiki.lib.narrativecheck import check as check_narrative
 from sllmwiki.lib.layout import Cli
 from sllmwiki.lib.util import comma_list, dumps, read_text, today, write_text
@@ -142,6 +143,9 @@ def main(argv):
     if settings['markers']:
         text, n = markers.add_rows(text, language.for_narrative(text, settings['language'])[1])
         done += [f'defined {n} marker(s) in Terminology'] if n else []
+    tag, pack = language.for_narrative(text, settings['language'])
+    text, n = plain.add_rows(text, tag, pack)
+    done += [f'defined {n} abbreviation(s) in Terminology, from where the text spells them out'] if n else []
     if settings['reader_annotations']:
         text, n = annotations.add_row(text, language.for_narrative(text, settings['language'])[1])
         done += ['defined readers\' annotations in Terminology'] if n else []
