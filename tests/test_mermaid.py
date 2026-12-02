@@ -96,6 +96,40 @@ class Charts(unittest.TestCase):
         self.assertEqual(mermaid.check_charts('# Q\n\n```mermaid\npie\n```\n')[0][2], 3)  # the fence's line
 
 
+class Style(unittest.TestCase):
+    # shared-guide.md's Pictures, checked (issue #237). The thresholds are the guide's own words ("keep labels to a
+    # few words", "about a dozen elements", "light classDef fills and dark text"), not measured in a renderer
+    def codes(self, source):
+        return [(code, line) for _, code, line, _ in mermaid.check_style(f'# Q\n\n```mermaid\n{source}\n```\n')]
+
+    def test_cases(self):
+        many = 'flowchart LR\n' + '\n'.join(f'  n{i} --> n{i + 1}' for i in range(16))  # 17 nodes
+        cases = [
+            ('flowchart LR\n  A["Client sends a request and then waits for it"] --> B', [('MERMAID_LABEL_LONG', 5)]),
+            ('flowchart LR\n  A["Client sends a request"] --> B', []),
+            ('flowchart LR\n  A["Client sends a request<br/>and waits for its answer"] --> B', []),  # each line short
+            ('graph TD\n  A -->|retries after a long backoff period here| B', [('MERMAID_LABEL_LONG', 5)]),
+            ('graph TD\n  A -- fails after one long wait period here --> B', [('MERMAID_LABEL_LONG', 5)]),
+            ('graph TD\n  A -- fails --> B{ok?} & C((done))', []),
+            ('graph TD\n  A --> 1st', []),  # a part that isn't a node id
+            ('flowchart LR\n  %% a comment with many words in it to say what the diagram shows\n  A --> B', []),
+            ('sequenceDiagram\n  A->>B: a message with many words in it, as messages often have', []),  # not a flowchart
+            (many, [('PICTURE_CROWDED', 3)]),
+            ('\n'.join(many.split('\n')[:14]), []),  # 14 nodes
+            ('flowchart LR\n  A:::hot --> B\n  classDef hot fill:#222,color:#fff', [('MERMAID_FILL_DARK', 6)]),
+            ('flowchart LR\n  A --> B\n  style A fill:#1f3a93', [('MERMAID_FILL_DARK', 6)]),
+            ('flowchart LR\n  A --> B\n  classDef calm fill:#e8f0fe,stroke:#333\n  style B fill:#fff', []),
+        ]
+        for source, want in cases:
+            with self.subTest(source=source[:50]):
+                self.assertEqual(self.codes(source), want)
+
+    def test_only_in_a_diagram(self):
+        text = ('# Q\n\n````markdown\n```mermaid\nflowchart LR\n  A["a label with far too many words in it"] --> B\n```\n````\n\n'
+                '`A["a label with far too many words in it"]`\n')
+        self.assertEqual(mermaid.check_style(text), [])  # inside an outer fence and a code span: an example, not a diagram
+
+
 class Clicks(unittest.TestCase):
     def test_clicks(self):
         text = ('# Q\n\n```mermaid\ngraph LR\n  a["A"]\n  click a "tags/x.md"\n  click a href "https://github.com/o/r"\n'

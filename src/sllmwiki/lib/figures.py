@@ -10,6 +10,9 @@ check(root, rel, text, formats, max_kb) -> findings for one narrative's images:
   IMAGE_UNSAFE      an SVG with a script, an event handler, a link or an embedded image
   IMAGE_BACKGROUND  an SVG with no opaque background, so dark themes hide its dark text (warning)
   IMAGE_SIZE        an SVG or a PNG over max_kb (Config.toml's max_image_kb), or a PNG over MAX_PNG_WIDTH (warning)
+  SVG_FONT          an SVG font-family with no generic family to fall back on, so a reader without it gets
+                    another font's widths and overlapping labels (warning)
+  SVG_DESC          an SVG with no <desc> keeping the formula and inputs it was drawn from (warning)
 check_pictures(text, formats, most) -> findings for the narrative's pictures, its diagrams and images:
   PICTURE_KIND      a mermaid diagram that Config.toml's picture_formats doesn't allow
   PICTURES_MAX      more pictures than Config.toml's max_pictures
@@ -36,6 +39,9 @@ IMAGE = re.compile(r'!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)')
 PNG = b'\x89PNG\r\n\x1a\n'
 _MERMAID = re.compile(r' {0,3}(`{3,}|~{3,})[ \t]*mermaid\b')
 _UNSAFE = re.compile(r'<script|<foreignObject|\son\w+\s*=|(?:xlink:)?href\s*=\s*["\'](?!#)', re.I)
+_FONT = re.compile(r'font-family\s*[:=]\s*["\']?([^;"\'>]+)', re.I)
+_GENERIC = re.compile(r'\b(?:serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-sans-serif|ui-serif|ui-monospace|math)\b', re.I)
+_DESC = re.compile(r'<desc\b[^>]*>\s*[^<\s]', re.I)  # some text in it, not only its closing tag
 _BACKGROUND = re.compile(r'<rect\b[^>]*\bfill\s*=\s*["\'](?!none|transparent)|background(?:-color)?\s*:', re.I)
 
 
@@ -106,6 +112,12 @@ def _check_file(full, path, n, most):
     elif not _BACKGROUND.search(svg):
         out.append(('warning', 'IMAGE_BACKGROUND', n, f'{path} has no opaque background, so dark themes hide its dark text; '
                                                      'start it with a light <rect> the size of the figure'))
+    named = [f.strip() for f in _FONT.findall(svg) if not _GENERIC.search(f)]
+    if named:
+        out.append(('warning', 'SVG_FONT', n, f'{path}: font-family "{named[0]}" has no generic family to fall back on; '
+                                             'end it with sans-serif, serif or monospace'))
+    if not _DESC.search(svg):
+        out.append(('warning', 'SVG_DESC', n, f'{path} has no <desc>: keep the formula and inputs it was drawn from there'))
     if len(data) > most:
         out.append(('warning', 'IMAGE_SIZE', n, f'{path} is {len(data) // 1000} KB; keep an SVG under {most // 1000} KB: '
                                                'fewer points, rounded coordinates, shared styles, no metadata'))

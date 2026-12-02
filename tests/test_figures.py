@@ -7,7 +7,8 @@ import helpers
 from sllmwiki.lib import config, figures, narrativecheck, templates
 
 NARRATIVE = 'sllmwiki/narratives/what-is-alpha.md'
-SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#fff"/></svg>\n'
+SVG = ('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><desc>w = 2^n, n = 0..3</desc>'
+       '<rect width="10" height="10" fill="#fff"/></svg>\n')
 DIAGRAM = '```mermaid\ngraph LR\n    A[Request fails] --> B[Wait, then retry]\n```\n\n*Figure 4-1: A failed request waits, then retries.*\n'
 
 
@@ -44,10 +45,13 @@ class Figures(helpers.WikiTestCase):
         self.figure('waits.png', 'png')
         self.figure('fake.png', 'not a png at all, but long enough')
         self.figure('fake.svg', '<html><svg/></html>')
-        self.figure('dark.svg', '<?xml version="1.0"?>\n<!-- made by hand -->\n<svg xmlns="http://www.w3.org/2000/svg"><text>x</text></svg>')
-        self.figure('script.svg', '<svg><rect fill="#fff"/><script>alert(1)</script></svg>')
-        self.figure('remote.svg', '<svg><rect fill="#fff"/><image href="data:image/png;base64,AAAA"/></svg>')
+        self.figure('dark.svg', '<?xml version="1.0"?>\n<!-- made by hand -->\n<svg xmlns="http://www.w3.org/2000/svg"><desc>x</desc><text>x</text></svg>')
+        self.figure('script.svg', '<svg><desc>x</desc><rect fill="#fff"/><script>alert(1)</script></svg>')
+        self.figure('remote.svg', '<svg><desc>x</desc><rect fill="#fff"/><image href="data:image/png;base64,AAAA"/></svg>')
         self.figure('big.svg', SVG + ' ' * 100_000)  # max_image_kb's default, 100
+        self.figure('font.svg', SVG.replace('<rect', '<text font-family="Helvetica">x</text><rect'))
+        self.figure('font-ok.svg', SVG.replace('<rect', '<text style="font-family: Helvetica, sans-serif">x</text><rect'))
+        self.figure('no-desc.svg', SVG.replace('<desc>w = 2^n, n = 0..3</desc>', '<desc> </desc>'))
         self.figure('wide.png', png(figures.MAX_PNG_WIDTH + 1))
         self.figure('heavy.png', png(800, 100_000))
         cases = [
@@ -67,6 +71,9 @@ class Figures(helpers.WikiTestCase):
             ('![x](figures/what-is-alpha/big.svg)', {}, 'IMAGE_SIZE'),
             ('![x](figures/what-is-alpha/wide.png)', {}, 'IMAGE_SIZE'),
             ('![x](figures/what-is-alpha/heavy.png)', {}, 'IMAGE_SIZE'),
+            ('![x](figures/what-is-alpha/font.svg)', {}, 'SVG_FONT'),  # issue #237: no generic family to fall back on
+            ('![x](figures/what-is-alpha/font-ok.svg)', {}, None),
+            ('![x](figures/what-is-alpha/no-desc.svg)', {}, 'SVG_DESC'),  # an empty <desc> keeps nothing
             ('![x](figures/what-is-alpha/heavy.png)', {'picture_formats': ['mermaid', 'svg'], 'max_image_kb': 200}, 'PICTURE_KIND'),
             ('![x](figures/what-is-alpha/big.svg)', {'max_image_kb': 200}, None),  # a wiki's own limit
             ('![x](figures/what-is-alpha/heavy.png)', {'max_image_kb': 200}, None),
