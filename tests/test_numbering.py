@@ -90,3 +90,23 @@ class Sections(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Lead(unittest.TestCase):
+    # a page's lead text, the paragraphs under its # title before the first section, cited as #lead (issue #250)
+    def test_cases(self):
+        page = '# Gamma\n\nGamma keeps two copies.\n\n## Parts\n\nOne.\n'
+        cases = [
+            (page, (0, 4)),
+            ('# Gamma\n\nAll lead.\n', (0, 4)),  # a page that is all lead
+            ('# Gamma\n\n## Parts\n\nOne.\n', None),  # nothing under the title
+            ('Preface.\n\n## Parts\n\nOne.\n', None),  # no # title first
+            ('', None),
+        ]
+        for text, span in cases:
+            with self.subTest(text=text[:20]):
+                self.assertEqual(nb.lead(text), span)
+        self.assertEqual(nb.section(page, 'lead'), (0, 4))
+        self.assertEqual(nb.section(page, 'nope'), None)
+        with_heading = '# Gamma\n\nIntro.\n\n## Lead\n\nThe lead section.\n'
+        self.assertEqual(nb.section(with_heading, 'lead'), (4, 8))  # a heading named Lead keeps its meaning

@@ -24,7 +24,11 @@ def resolve(from_rel, path):
 
 @functools.lru_cache(maxsize=256)
 def _anchors(path, mtime):
-    return set(numbering.anchors(read_text(path)))
+    text = read_text(path)
+    found = set(numbering.anchors(text))
+    if numbering.LEAD not in found and numbering.lead(text):
+        found.add(numbering.LEAD)  # a page's lead text, cited as #lead (issue #250)
+    return found
 
 
 def anchors_of(root, rel):

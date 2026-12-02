@@ -119,10 +119,24 @@ def anchors(text):
     return out
 
 
+LEAD = 'lead'  # a page's lead text, as a citation's anchor (issue #250)
+
+
+def lead(text):
+    """(start, end) line span of a page's lead text: its # title and the paragraphs under it, up to the next heading;
+    None when the page doesn't open with a # title, or nothing is under it before the next heading."""
+    heads = headings(text)
+    if not heads or heads[0].level != 1:
+        return None
+    lines = text.split('\n')
+    end = heads[1].line if len(heads) > 1 else len(lines)
+    return (heads[0].line, end) if any(line.strip() for line in lines[heads[0].line + 1:end]) else None
+
+
 def section(text, name):
     """(start, end) line span of the section whose anchor or unnumbered title is name
     (case-insensitive) or a language pack's translation of it, the heading included, up to the next heading of its level or
-    higher; None when there is none."""
+    higher; None when there is none. LEAD names the page's lead text (lead()) when no heading takes that name."""
     heads = headings(text)
     lines = text.split('\n')
     by_anchor = anchors(text)
@@ -132,6 +146,6 @@ def section(text, name):
         wanted = {n.lower() for n in language.names(name)[1:]}
         target = next((h for h in heads if h.title.lower() in wanted), None)
     if target is None:
-        return None
+        return lead(text) if name == LEAD else None
     end = next((h.line for h in heads if h.line > target.line and h.level <= target.level), len(lines))
     return target.line, end

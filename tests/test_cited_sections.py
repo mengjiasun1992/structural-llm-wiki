@@ -69,10 +69,24 @@ class CitedSections(helpers.WikiTestCase):
         self.assertIn('See the spec here.', parts['text'])  # the link's text, not its URL
         self.assertIn('### Part one', parts['text'])
         self.assertEqual((one['text'], one['inside']), (None, '../sources/gamma-doc.md#parts'))  # printed once, in the larger
-        self.assertEqual((title['problem'], title['text']), ('cites the whole page (its title), not a section', None))
+        self.assertEqual((title['problem'], title['text']), ('cites the whole page (its title), not a section: a fact in the '
+                                                             'lead text, under the title, cites #lead', None))
+
         out = self.run_it('what-is-alpha').out
         self.assertIn('## ../sources/gamma-doc.md#part-one  (inside ../sources/gamma-doc.md#parts, printed there)', out)
         self.assertEqual(out.count('One.'), 1)
+
+
+    def test_lead_text(self):
+        # a fact in the paragraphs under a page's title, before its first section, cites #lead (issue #250)
+        self.write('sllmwiki/sources/gamma-doc.md', '# Gamma\n\nGamma keeps two copies.\n\nIt syncs nightly.\n\n## Parts\n\nOne.\n')
+        self.write('sllmwiki/sources/delta-doc.md', '# Delta\n\nOnly a lead, no sections.\n')
+        cites = ('Two copies [\\[1\\]](../sources/gamma-doc.md#lead). Only a lead [\\[2\\]](../sources/delta-doc.md#lead).\n')
+        self.write('sllmwiki/narratives/what-is-alpha.md', helpers.narrative_text(extra='\n' + cites))
+        by = {c['target']: c for c in json.loads(self.run_it('what-is-alpha', '--json').out)['cited']}
+        gamma, delta = by['../sources/gamma-doc.md#lead'], by['../sources/delta-doc.md#lead']
+        self.assertEqual((gamma['problem'], gamma['text']), (None, '# Gamma\n\nGamma keeps two copies.\n\nIt syncs nightly.\n'))
+        self.assertIsNone(delta['problem'])  # a page that is all lead: #lead is still a section, not the title
 
 
 if __name__ == '__main__':

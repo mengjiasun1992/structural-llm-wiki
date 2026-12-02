@@ -811,7 +811,7 @@ flowchart LR
 
 ### 7.3 Lint
 
-Lint is the judgment check: it reads what each claim cites and grades the narrative. Lint takes a narrative, a tag or a description. `cited-sections <narrative>` prints each claim with the exact source section it cites. So lint reads those sections, not whole sources, and reads each section once. `lint-context <narrative> …` prints them together with everything else lint reads (the sibling narratives' Abstract and Terminology, the checks' findings and numbers, the prerequisite candidates), in one call rather than about eight, since each call sends the whole conversation again (issue #230). It checks:
+Lint is the judgment check: it reads what each claim cites and grades the narrative. Lint takes a narrative, a tag or a description. `cited-sections <narrative>` prints each claim with the exact source section it cites. A page's lead text, the paragraphs under its title before its first section, is a section too, cited as `#lead` (issue #250): many saved pages keep their definitions there, and a citation of the title, which reads as the whole page, is reported. On GitHub and in Obsidian `#lead` opens the page at its top, where the lead text is, and the book links a source as a whole; a page with a heading anchored `lead` keeps that heading's meaning. So lint reads those sections, not whole sources, and reads each section once. `lint-context <narrative> …` prints them together with everything else lint reads (the sibling narratives' Abstract and Terminology, the checks' findings and numbers, the prerequisite candidates), in one call rather than about eight, since each call sends the whole conversation again (issue #230). It checks:
 
 | Category | Catches |
 |---|---|
