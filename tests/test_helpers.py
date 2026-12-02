@@ -40,6 +40,25 @@ class FixtureWiki(helpers.WikiTestCase):
             self.assertEqual(f.read(), b'\x00\x01')
 
 
+class CitedNarrative(helpers.WikiTestCase):
+    git = False
+
+    def test_clean_and_its_cited_sections_a_fraction_of_its_sources(self):
+        # issue #226: the delegated-lint eval needs a narrative whose cited sections are much less than its sources
+        helpers.add_cited_narrative(self.root)
+        r = helpers.run('wiki-check.py', ['--json', '--root', self.root])
+        self.assertEqual(r.code, 0, r.out)
+        rel = f'sllmwiki/narratives/{helpers.CITED_SLUG}.md'
+        r = helpers.run('narrative-format.py', [rel, '--json'], cwd=self.root)
+        self.assertEqual(r.code, 0, r.out)
+        cited = helpers.run('cited-sections.py', [helpers.CITED_SLUG, '--root', self.root]).out
+        for slug in helpers.CITED_SOURCES:
+            self.assertIn(f'{slug}.md#part-3', cited)
+            self.assertNotIn(f'{slug}.md#part-4', cited)
+        whole = sum(len(self.read(f'sllmwiki/sources/{s}.md').split()) for s in helpers.CITED_SOURCES)
+        self.assertLess(len(cited.split()) * 2, whole)
+
+
 class NoGit(helpers.WikiTestCase):
     git = False
 

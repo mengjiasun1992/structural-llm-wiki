@@ -43,5 +43,13 @@ class Graders(unittest.TestCase):
                 self.assertNotRegex(f.read(), r'(input_match|pattern): .*\(\?[a-z]', path)
 
 
+    def test_a_max_comes_with_its_min(self):
+        # a tool_used grader's min defaults to 1, so one with only max: 0 asks for a call it forbids ("expected 1..0")
+        for path in glob.glob(os.path.join(helpers.REPO, 'evals', '*', 'graders', '*.md')):
+            with open(path, encoding='utf-8') as f:
+                front = f.read().split('---')[1]
+            if 'max:' in front:
+                self.assertIn('min:', front, path)
+
 if __name__ == '__main__':
     unittest.main()
