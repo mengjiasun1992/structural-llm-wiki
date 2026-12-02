@@ -35,6 +35,8 @@ narrative shares (design doc §4.5, §4.8, §4.10).
                                       template's guide.md, then shared.md (what every narrative shares:
                                       citations, markers, quoting) and shared-guide.md (the style every
                                       narrative shares)
+  sllmwiki narrative-format --skeleton NAME --guide
+                     both in one call: the guides, then the skeleton (issue #235)
   sllmwiki narrative-format --audience      the audience profile alone, for what isn't a narrative, such as
                                       an answer; or a line saying the wiki has none
 
@@ -64,13 +66,17 @@ def main(argv):
     p.add_argument('--new-template', metavar='NAME')
     p.add_argument('--from', dest='base', metavar='BASE')
     p.add_argument('--skeleton', metavar='NAME')
-    p.add_argument('--guide', metavar='NAME')
+    p.add_argument('--guide', metavar='NAME', nargs='?', const='')
     p.add_argument('--audience', action='store_true')
     p.add_argument('--language', metavar='TAG')
     p.add_argument('--stats', action='store_true')
     p.add_argument('--json', action='store_true')
     p.add_argument('--root')
     args = p.parse_args(argv)
+    if args.guide == '':
+        if not args.skeleton:
+            cli.usage('--guide needs NAME, unless --skeleton NAME gives it')
+        args.guide = args.skeleton
     root = cli.wiki(args.root)
     offered, problems = templates.available(root)
 
@@ -122,7 +128,9 @@ def main(argv):
                             ('shared.md', os.path.join(templates.BUNDLED, 'shared.md')),
                             ('shared-guide.md', os.path.join(templates.BUNDLED, 'shared-guide.md'))):
             print(f'<!-- {title} -->\n{read_text(path).rstrip()}\n')
-        return 0
+        if not args.skeleton:
+            return 0
+        print(f'<!-- the skeleton of {args.skeleton}: start the narrative from it -->')
     if args.skeleton:
         if args.skeleton not in offered:
             cli.fail(f'no template {args.skeleton}; there are {", ".join(sorted(offered))}')
