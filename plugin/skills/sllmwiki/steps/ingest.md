@@ -46,4 +46,5 @@ A saved source stays in the language it was written in: never translate it. Read
 - `title`: "Sources";
 - `checklist`: "Sources: each is one you'd trust";
 - `decisions`: anything the owner must decide, such as permission to keep a copy, and each A source you couldn't use or save, with its link and why;
-- `body`: what the question can't miss, each with the source that covers it or "none found"; the searches you ran; then a table of slug, kind, size, license, and why it was chosen or kept as a link.
+- `body`: what the question can't miss, each with the source that covers it or "none found"; the searches you ran;
+- `sources`: `{"<slug>": "<why it was chosen, or kept as a link>"}`; the script adds the table of kind, words and license.

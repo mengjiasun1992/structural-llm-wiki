@@ -41,12 +41,12 @@ Formatting, links and numbering, figure captions included, are `sllmwiki narrati
 
 - **Small** (a sentence, a number, a link, a term, a tag a narrative uses without it): fix them all, then once `sllmwiki finish-narrative <slug> --bump minor --note "Lint: <what changed>"`, with `--supporting <its supporting tags>,<tag>` for a tag.
 - **Big** (a missing or wrong section, a changed answer, a source to re-ingest, a tag to move or reorder, unless the run's tree review takes it, `steps/tags.md` §4): don't fix it; it's a decision for the owner.
-- Number the findings by severity: H for a wrong or unsupported claim, M for a misleading or inconsistent one or a missing link, L for wording and reader aids: H1, H2, M1, L1, …
+- Give each finding a severity: H for a wrong or unsupported claim, M for a misleading or inconsistent one or a missing link, L for wording and reader aids.
 
 ## 6. Summary and commit
 
 `sllmwiki publish commit lint --tags <tags> --json '{...}' --pr`, one commit, with:
 - `title`: "Lint: " and what this lint checked, so a later lint in the same run keeps its own section;
 - `checklist`: "Lint: every H finding fixed or decided";
-- `decisions`: each big finding, with its number;
-- `body`: §4's grades, a table of narrative and axis with the evidence; then a table of number, narrative and line, finding, and fixed or left as a decision.
+- `aims`: §4's grades, `[{"narrative", "axis", "grade": "met|partly|missed", "evidence"}]`;
+- `findings`: `[{"severity": "H|M|L", "narrative", "line", "finding", "fixed": true|false}]`; the script numbers them H1, M1, L1, …, builds both tables and adds each one not fixed to the decisions.

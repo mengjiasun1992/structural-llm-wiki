@@ -691,7 +691,7 @@ Until the user answers, nothing is read beyond the abstracts, and nothing change
 ### 5.2 Review model
 
 - Each run works on its own branch (`sllmwiki/<slug>`), from the up-to-date default branch, never from another run's branch. The run stops if the local default branch doesn't match the remote's.
-- Steps only commit. `sllmwiki publish` opens one pull request after Step 3 and updates its description after each later step. It assembles the description from the steps' summaries; each step writes its summary as JSON. The description holds, in order:
+- Steps only commit. `sllmwiki publish` opens one pull request after Step 3 and updates its description after each later step. It assembles the description from the steps' summaries; each step writes its summary as JSON. A step's table is built by the script, not copied by the agent: the agent gives only its judgment (why each source, the question for each SME, each finding with its severity and whether it was fixed), and `lib/summarytables.py` adds what the manifests record, marks the run's new tags, numbers lint's findings and lists those not fixed as decisions (issue #231). The description holds, in order:
   1. the review checklist (tags, sources, each narrative);
   2. anything the run couldn't decide;
   3. the summaries;

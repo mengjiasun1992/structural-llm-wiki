@@ -20,4 +20,4 @@ For each tag, the files its knowledge comes from: the code its code sources were
 - `title`: "SMEs";
 - `checklist`: "SMEs: each is someone you'd ask";
 - `decisions`: a tag with no local repository to find people in;
-- `body`: a table of tag, person, evidence, and question.
+- `smes`: `{"<tag>": {"<person>": "<the question>"}}`; the script builds the table, with each person's recorded evidence.

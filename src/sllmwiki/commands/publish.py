@@ -8,6 +8,12 @@
       Records a step's summary: its review checklist items, the decisions it
       leaves to the owner, and its report. (Or --file SUMMARY.json.) A
       narrative's is one per question and a lint's one per scope, by title; the others, one per step.
+      A step's table is built from the run's records and the field it takes, appended to the body
+      (lib/summarytables.py): ingest "sources": {"<slug>": "<why>"}; smes "smes": {"<tag>":
+      {"<person>": "<question>"}}; tags "questions": [{"question", "primary", "supporting"}];
+      lint "aims": [{"narrative", "axis", "grade", "evidence"}] and "findings": [{"severity":
+      "H|M|L", "narrative", "line", "finding", "fixed": true|false}], numbered H1, M1, L1 …, each
+      not fixed added to the decisions.
   sllmwiki publish commit <action> [--tags a,b] [--subject TEXT] [--json JSON | --file F] [--pr]
       (the subject defaults to the title of the step's summary; --json/--file records
       that summary first, as publish summary does; --pr then runs publish pr)
@@ -43,7 +49,7 @@ import re
 import shutil
 import subprocess
 
-from sllmwiki.lib import layout, narrativecheck, runstats, schema, templates
+from sllmwiki.lib import layout, narrativecheck, runstats, schema, summarytables, templates
 from sllmwiki.lib.gitrepo import default_branch, has_remote
 from sllmwiki.lib.layout import Cli
 from sllmwiki.lib.policy import github_repo
@@ -152,6 +158,10 @@ def record_summary(root, step, data):
     for key in ('checklist', 'decisions'):
         if not isinstance(data.get(key, []), list):
             cli.fail(f'"{key}" is a list of strings')
+    try:
+        data = summarytables.build(root, step, data)
+    except summarytables.SummaryError as e:
+        cli.fail(f'the {step} summary: {e}')
     # One summary per step, except narrative and lint: one per title (a narrative's
     # question, a lint's scope), so each keeps its own section and commit; recording
     # a title again replaces it.
