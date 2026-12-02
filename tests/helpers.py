@@ -277,8 +277,8 @@ def cited_source(slug):
     return f'# {name}\n\n' + '\n'.join(parts)
 
 
-def add_cited_narrative(root):
-    """Add CITED_SOURCES and the CITED_SLUG narrative, citing parts 1 to 3 of each, to a fixture wiki."""
+def add_cited_sources(root):
+    """Add CITED_SOURCES, four sources of eight parts each, to a fixture wiki."""
     entries = ''
     for slug in CITED_SOURCES:
         body = cited_source(slug)
@@ -286,6 +286,11 @@ def add_cited_narrative(root):
         entries += (f'\n{slug}:\n  file: sources/{slug}.md\n  kind: text\n  url: https://example.com/{slug}\n'
                     f'  ingested: "2026-09-02"\n  license: CC0-1.0\n  tags: [leaf-a]\n  abstract: {slug.replace("-", " ").capitalize()}, on how clients retry.\n')
     write(root, 'sllmwiki/sources/manifest.yaml', read(root, 'sllmwiki/sources/manifest.yaml') + entries)
+
+
+def add_cited_narrative(root):
+    """Add CITED_SOURCES and the CITED_SLUG narrative, citing parts 1 to 3 of each, to a fixture wiki."""
+    add_cited_sources(root)
     cites = tuple((slug, f'part-{k}') for slug in CITED_SOURCES for k in (1, 2, 3))
     write(root, f'sllmwiki/narratives/{CITED_SLUG}.md', narrative_text('How do clients back off?', cites))
     pins = ''.join(f'    {slug}: {md5(cited_source(slug).encode())}\n' for slug in CITED_SOURCES)
