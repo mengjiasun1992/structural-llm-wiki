@@ -2,6 +2,9 @@
 in the tree and the index, and tagtree's review (sllmwiki tag-tree review, and wiki-check's TAG_OTHER_ROOT)."""
 
 import json
+import os
+import shutil
+import tempfile
 import unittest
 
 import helpers
@@ -145,6 +148,33 @@ class Ties(helpers.WikiTestCase):
         r, _ = self.review('--new', 'nope')
         self.assertEqual(r.code, 2)
         self.assertIn('--new names no tag nope', r.err)
+
+    def test_new_tags_from_the_branch(self):
+        # with no --new, the tags the run's branch added to tags.yaml (issue #232)
+        outside = tempfile.mkdtemp(prefix='tag-review-')  # the remote, outside the wiki
+        self.addCleanup(shutil.rmtree, outside, True)
+        origin = os.path.join(outside, 'origin.git')
+        helpers.git(outside, 'init', '-q', '--bare', '-b', 'mainline', origin)
+        helpers.git(self.root, 'add', '-A')
+        helpers.git(self.root, 'commit', '-q', '-m', 'the fixture', check=False)
+        helpers.git(self.root, 'remote', 'add', 'origin', origin)
+        helpers.git(self.root, 'push', '-q', '-u', 'origin', 'mainline')
+        helpers.git(self.root, 'remote', 'set-head', 'origin', 'mainline')
+        helpers.git(self.root, 'switch', '-q', '-c', 'sllmwiki/run')
+        r = helpers.run('tag-tree.py', ['--root', self.root, 'review'])
+        self.assertIn('new tags, added since origin/mainline: none', r.out)
+        self.assertEqual(helpers.run('manifest.py', ['--root', self.root, 'add-tag', 'retries', '--parent', 'root-topic', '--description', 'How clients retry']).code, 0)
+        helpers.git(self.root, 'commit', '-qam', 'a tag')
+        r, found = self.review()
+        self.assertEqual(json.loads(r.out)['new'], ['retries'])
+        self.assertEqual(json.loads(self.review('--new', 'leaf-a')[0].out)['new'], ['leaf-a'])  # named, as before
+        self.assertIn('new tags, added since origin/mainline: retries', helpers.run('tag-tree.py', ['--root', self.root, 'review']).out)
+
+    def test_no_history_no_new_tags(self):
+        shutil.rmtree(os.path.join(self.root, '.git'))
+        r = helpers.run('tag-tree.py', ['--root', self.root, 'review'])
+        self.assertNotIn('new tags', r.out)
+        self.assertEqual(json.loads(self.review()[0].out)['new'], [])
 
     def test_named(self):
         name = tagtree._named('neural-networks')

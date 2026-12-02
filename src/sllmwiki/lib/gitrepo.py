@@ -17,6 +17,21 @@ def has_remote(root):
     return 'origin' in git(root, 'remote').split()
 
 
+def base_ref(root):
+    """What a run's branch is compared with: origin's default branch, or without a remote the local one."""
+    name = default_branch(root)
+    return f'origin/{name}' if has_remote(root) else name
+
+
+def show(root, ref, path):
+    """path's text at ref, or None when git, the ref or the file isn't there."""
+    try:
+        p = subprocess.run(['git', 'show', f'{ref}:{path}'], cwd=root, capture_output=True, text=True)
+    except OSError:  # pragma: no cover (no git)
+        return None
+    return p.stdout if p.returncode == 0 else None
+
+
 def default_branch(root):
     """origin's default branch (origin/HEAD, else mainline, main or master); without a remote, the current branch."""
     if has_remote(root):

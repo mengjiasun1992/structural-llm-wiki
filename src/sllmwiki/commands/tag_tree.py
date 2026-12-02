@@ -6,14 +6,17 @@
                                adjacent tags, SMEs, sources and narratives
   sllmwiki tag-tree review [--new a,b]
                                the tree, then each tag a reader may not expect
-                               where it is (exit 1 when there's one):
+                               where it is (exit 1 when there's one). The new
+                               tags are those the branch added to tags.yaml,
+                               against the default branch (issue #232), or
+                               the ones --new names:
       TAG_NO_PRIMARY      a leaf no narrative has as a primary tag
       TAG_OTHER_ROOT      a tag most of whose narratives have their other primary tags
                           under one other root
       TAG_BUILDS_ON_ROOT  a tag most of whose subtree's narratives link to, build on
                           or need narratives under one other root: it may be a kind
                           of that root (reported on the highest such tag)
-      TAG_RETAG           with --new, the tags a run added: each narrative not filed
+      TAG_RETAG           for each new tag: each narrative not filed
                           under one that links to, builds on or needs its narratives,
                           or names it: it may need the tag, at least as supporting
 
@@ -47,7 +50,7 @@ def main(argv):
     s = sub.add_parser('show')
     s.add_argument('tag')
     r = sub.add_parser('review')
-    r.add_argument('--new', type=comma_list, default=[])
+    r.add_argument('--new', type=comma_list)
     args = p.parse_args(argv)
     tree = tagtree.load(cli.wiki(args.root))
 
@@ -68,18 +71,24 @@ def main(argv):
         return 0
 
     if args.command == 'review':
+        since = None
+        if args.new is None:
+            args.new, since = tagtree.added(cli.wiki(args.root), tree)
         unknown = [t for t in args.new if t not in tree.tags]
         if unknown:
             cli.usage(f'--new names no tag {", ".join(unknown)}')
         ties = tagtree.narrative_ties(cli.wiki(args.root), tree.narratives)
         findings = [{'code': c, 'tag': t, 'message': m} for c, t, m in tree.review(ties, args.new)]
         if args.json:
-            print(dumps({'tree': [{'tag': t, 'depth': d, 'parent': tree.parent(t)} for d, t in tree.walk()], 'findings': findings}))
+            print(dumps({'tree': [{'tag': t, 'depth': d, 'parent': tree.parent(t)} for d, t in tree.walk()], 'new': args.new,
+                         'findings': findings}))
             return 1 if findings else 0
         for depth, tag in tree.walk():
             on = tree.narratives_of(tag)
             print(f'{"  " * depth}{tag} ({len(on["primary"])} primary, {len(on["supporting"])} supporting): {tree.tags[tag].get("description")}')
         print()
+        if since:
+            print(f'new tags, added since {since}: {", ".join(args.new) or "none"}')
         for f in findings:
             print(f'{f["code"]:<16} {f["message"]}')
         print(f'tag-tree review: {len(findings)} finding(s)')

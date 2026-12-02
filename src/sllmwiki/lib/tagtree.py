@@ -8,7 +8,7 @@ import os
 import re
 from collections import Counter
 
-from . import layout, manifest, prerequisites
+from . import gitrepo, layout, manifest, prerequisites, wikiyaml
 from .util import read_text
 
 REVIEW = ('TAG_NO_PRIMARY', 'TAG_OTHER_ROOT', 'TAG_BUILDS_ON_ROOT', 'TAG_RETAG')
@@ -209,6 +209,17 @@ def narrative_ties(root, narratives):
         parts[slug] = prerequisites.read_part(text) if text else ''
         refs[slug] = ((prerequisites.linked(text) if text else set()) | set(e.get('built_on') or {}) | set(e.get('prerequisites') or {})) - {slug}
     return refs, parts
+
+
+def added(root, tree):
+    """(the tags tree has that the default branch's tags.yaml doesn't, the ref compared with), or ([], None)
+    when there's no git history to compare with."""
+    ref = gitrepo.base_ref(root)
+    text = gitrepo.show(root, ref, layout.TAGS) if ref else None
+    if text is None:
+        return [], None
+    before = wikiyaml.parse(text) or {}
+    return [t for t in tree.tags if t not in before], ref
 
 
 def load(root):
