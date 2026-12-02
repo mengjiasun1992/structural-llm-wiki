@@ -9,9 +9,11 @@ and arm (with the plugin, and without it when the run had a baseline) it prints
 the mean over the case's runs of:
 
   - seconds: wall time;
-  - turns: the agent's turns;
-  - tokens: input, cache and output tokens, from each run's trace, the "result"
-    event's usage (subagents' included); "-" when no trace is found. A trace is
+  - turns: the main session's turns (a subagent's aren't counted);
+  - tokens: input, cache and output tokens, from each run's trace: the "result"
+    event's modelUsage, which counts every model the run used, subagents
+    included (its usage counts the main session only, the fallback); "-" when no
+    trace is found. A trace is
     looked for at the run's tracePath, then in a traces/ folder beside
     results.json, named after the run's folder (as the Evals workflow saves them);
   - cost: dollars, judge included.
@@ -53,8 +55,8 @@ def _trace(results_path, trace_path):
 
 
 def tokens(trace):
-    """Input, cache and output tokens from a trace's last "result" event, or None."""
-    usage = None
+    """Input, cache and output tokens from a trace's last "result" event, subagents' included, or None."""
+    result = None
     with open(trace, encoding='utf-8') as f:
         for line in f:
             try:
@@ -62,7 +64,13 @@ def tokens(trace):
             except ValueError:
                 continue
             if isinstance(event, dict) and event.get('type') == 'result':
-                usage = event.get('usage')
+                result = event
+    if result is None:
+        return None
+    models = result.get('modelUsage')
+    if isinstance(models, dict) and models:
+        return sum(m.get(k) or 0 for m in models.values() for k in ('inputTokens', 'cacheCreationInputTokens', 'cacheReadInputTokens', 'outputTokens'))
+    usage = result.get('usage')
     if not isinstance(usage, dict):
         return None
     return sum(usage.get(k) or 0 for k in ('input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'output_tokens'))

@@ -27,7 +27,11 @@ class EvalStats(unittest.TestCase):
         with open(os.path.join(here, 'trace.jsonl'), 'w') as f:  # at its tracePath, as a local --keep-temp run leaves it
             f.write('{"type": "system"}\nnot json\n' + json.dumps(result((10, 100, 1000, 90))) + '\n')
         with open(os.path.join(self.root, 'traces', 'run-b.jsonl'), 'w') as f:  # saved beside results.json, as CI does
-            f.write(json.dumps(result((0, 0, 3000, 0))) + '\n')
+            with_subagent = dict(result((0, 0, 1000, 0)), modelUsage={  # every model the run used, a subagent's included
+                'sonnet': {'inputTokens': 0, 'outputTokens': 0, 'cacheReadInputTokens': 2000, 'cacheCreationInputTokens': 0,
+                           'maxOutputTokens': 128000},
+                'haiku': {'inputTokens': 500, 'outputTokens': 500, 'cacheReadInputTokens': 0, 'cacheCreationInputTokens': 0}})
+            f.write(json.dumps(with_subagent) + '\n')
         self.results = {'cases': [
             {'name': 'lint-x', 'arms': {'with': [
                 {'durationSeconds': 20, 'turns': 8, 'costUsd': 0.1, 'judgeCostUsd': 0.02, 'tracePath': os.path.join(here, 'trace.jsonl')},

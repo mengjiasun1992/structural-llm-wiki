@@ -2,6 +2,7 @@
 type: tool_used
 tool: Read
 input_match: 'sources/(?:backoff-guide|retry-budgets|jitter-study|timeout-notes)\.md"\s*\}'
+min: 0
 max: 0
 ---
 
