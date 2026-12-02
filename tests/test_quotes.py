@@ -24,7 +24,8 @@ class Quotes(helpers.WikiTestCase):
                      f'A "named term" here, and "each retry waits" there. {CITE}',
                      f'It "waits twice" ({CITE}).',
                      'A link that\'s gone: "no such words anywhere" [\\[3\\]](../sources/gone.md#x)',
-                     'A whole file: "alpha systems retry failed requests" [\\[4\\]](../sources/alpha-doc.md)'):
+                     'A whole file: "alpha systems retry failed requests" [\\[4\\]](../sources/alpha-doc.md)',
+                     'Its lead: "alpha systems retry failed requests" [\\[5\\]](../sources/alpha-doc.md#lead)'):  # issue #250
             self.assertEqual(self.codes(body), [], body)
 
     def test_not_found(self):

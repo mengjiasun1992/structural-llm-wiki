@@ -8,7 +8,8 @@ citation: the target, the claims citing it (the sentence before each citation,
 with its line), then the section's text (a code source's lines, numbered).
 --claims-only leaves the sections' text out. A target that doesn't resolve is
 listed with the reason (wiki-check reports it too), and so is one that names the
-whole file or the page's title (its top heading), which lint reports. A section
+whole file or the page's title (its top heading), which lint reports; a fact in the
+lead text, the paragraphs under the title before the first section, cites #lead. A section
 inside another cited one is printed once, in the larger; links print as their
 text, without their URLs.
 
@@ -74,8 +75,10 @@ def main(argv):
             body = files.setdefault(path, search.read_file(root, path))  # each source read once
             span = None if plaintext.LINES.match(anchor) else numbering.section(body, anchor)
             heads = numbering.headings(body)
-            if span and heads and heads[0].line == span[0] and heads[0].level == 1 and span[1] >= len(body.split('\n')):
-                problem = 'cites the whole page (its title), not a section'
+            if anchor != numbering.LEAD and span and heads and heads[0].line == span[0] and heads[0].level == 1 \
+                    and span[1] >= len(body.split('\n')):
+                problem = 'cites the whole page (its title), not a section' + (
+                    ': a fact in the lead text, under the title, cites #lead' if numbering.lead(body) else '')
             else:
                 section = search.section(body, anchor)
                 problem = None if section is not None else f'{path} has no section #{anchor}'

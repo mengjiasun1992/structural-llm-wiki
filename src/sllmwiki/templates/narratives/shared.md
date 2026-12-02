@@ -21,7 +21,7 @@ When the narrative mentions a concept another narrative covers, say it in a sent
 ## Citations
 
 Cite every claim a source makes as in a paper: a numbered link to the section that makes it, inside the sentence before its punctuation, several separated by commas:
-`Retries back off exponentially [\[3\]](../sources/<slug>.md#<section>), [\[6\]](…).` `sllmwiki finish-narrative` numbers them and escapes the brackets. Cite the section, never just the file. In a code source, cite the lines: `#L10-L20`.
+`Retries back off exponentially [\[3\]](../sources/<slug>.md#<section>), [\[6\]](…).` `sllmwiki finish-narrative` numbers them and escapes the brackets. Cite the section, never just the file nor the page's title; a fact in the lead text, under the title before the first section, cites `#lead`. In a code source, cite the lines: `#L10-L20`.
 
 ## What the sources don't say
 

@@ -53,6 +53,18 @@ class Checks(helpers.WikiTestCase):
         no_end = text[:text.index('## 8. References')] + '- **Template:** technical_brief_overview\n'
         self.assertEqual([c for c, _ in self.codes(no_end) if c == 'NO_TEMPLATE'], ['NO_TEMPLATE'])  # Metadata is where the template is named
 
+    def test_a_citation_to_the_lead_text(self):
+        # #lead is a page's lead text: valid where the page has one, a missing section where it doesn't (issue #250)
+        self.write('sllmwiki/sources/beta-doc.md', '# Beta\n\n## Only\n\nA section.\n'
+                   + helpers.FOOTER.format(url='https://example.com/beta', license='CC0-1.0'))  # no lead text
+        text = helpers.narrative_text()
+        lead = self.codes(text.replace('alpha-doc.md#details', 'alpha-doc.md#lead'))
+        nope = self.codes(text.replace('alpha-doc.md#details', 'beta-doc.md#nope'))
+        missing = sorted(set(nope) - set(self.codes(text)))
+        self.assertTrue(missing)  # a missing section is reported
+        self.assertFalse(set(missing) & set(lead))  # #lead isn't
+        self.assertEqual(sorted(set(self.codes(text.replace('alpha-doc.md#details', 'beta-doc.md#lead'))) - set(self.codes(text))), missing)
+
     def test_lengths(self):
         text = helpers.narrative_text()
         self.assertIn(('ABSTRACT_LENGTH', 1), self.codes(text.replace(helpers.ABSTRACT, 'Too short.')))
