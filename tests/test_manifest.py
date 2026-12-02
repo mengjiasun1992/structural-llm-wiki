@@ -1,5 +1,6 @@
 """Tests for lib/manifest.py and scripts/manifest.py."""
 
+import json
 import os
 import unittest
 
@@ -136,6 +137,28 @@ class Command(helpers.WikiTestCase):
                              '--read', 'alpha-doc').code, 0)
         self.assertEqual(run(self.root, 'remove', 'sources', 'delta').out, 'removed delta from sources\n')
         self.assertEqual(helpers.run('wiki-check.py', ['--root', self.root, '--visibility', 'private']).code, 0)  # pages kept current
+
+    def test_many_abstracts_at_once(self):
+        # every abstract an ingest wrote, in one call (issue #234); all or none
+        path = os.path.join(self.root, 'abstracts.json')
+        with open(path, 'w') as f:
+            json.dump({'alpha-doc': 'Alpha, written.', 'beta-doc': 'Beta, written.'}, f)
+        r = run(self.root, 'set-abstract', '--file', path)
+        self.assertEqual(r.out, 'set the abstract of alpha-doc, beta-doc\n')
+        sources = manifest.load(self.root, 'sources')
+        self.assertEqual((sources['alpha-doc']['abstract'], sources['beta-doc']['abstract']), ('Alpha, written.', 'Beta, written.'))
+        with open(path, 'w') as f:
+            json.dump({'alpha-doc': 'Again.', 'nope': 'No such source.'}, f)
+        r = run(self.root, 'set-abstract', '--file', path)
+        self.assertEqual(r.code, 1)
+        self.assertIn('no source nope: nothing set', r.err)
+        self.assertEqual(manifest.load(self.root, 'sources')['alpha-doc']['abstract'], 'Alpha, written.')
+        for bad, argv in (('{"alpha-doc": ""}', ['--file', path]), ('[1]', ['--file', path]), ('{', ['--file', path]),
+                          (None, ['alpha-doc']), (None, ['alpha-doc', '--abstract', 'x', '--file', path]), (None, [])):
+            if bad is not None:
+                with open(path, 'w') as f:
+                    f.write(bad)
+            self.assertEqual(run(self.root, 'set-abstract', *argv).code, 2, (bad, argv))
 
     def test_refusals(self):
         r = run(self.root, 'add-tag', 'leaf-a', '--description', 'x')

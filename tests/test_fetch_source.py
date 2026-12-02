@@ -61,6 +61,16 @@ class FetchSource(helpers.WikiTestCase):
     def entry(self, slug):
         return manifest.load(self.root, 'sources')[slug]
 
+    def test_print_reads_it_in_the_same_call(self):
+        # --print: the saved text, so saving and reading are one call (issue #234)
+        r = self.fetch('retry-budget', '/budget.md', '--print')
+        self.assertEqual(r.code, 0, r.err)
+        self.assertTrue(r.out.endswith('\n<!-- sllmwiki/sources/retry-budget.md -->\n' + MD.decode()))
+        self.assertNotIn('Original source', r.out)  # the footer isn't the source's content
+        data = json.loads(self.fetch('retry-budget', '/budget.md', '--print', '--json', '--refresh').out)
+        self.assertEqual(data['text'], MD.decode())
+        self.assertNotIn('text', json.loads(self.fetch('budget-2', '/budget.md', '--json').out))
+
     def test_markdown_byte_for_byte_with_its_footer(self):
         r = self.fetch('retry-budget', '/budget.md', '--published', '2026-05-01', '--license-url', 'https://e.com/l')
         self.assertEqual(r.code, 0, r.err)

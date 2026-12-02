@@ -13,8 +13,9 @@ so they're never edited by hand (design doc §4.2-§4.4).
       Records a link, or changes the fields of an existing source; saved copies
       come from sllmwiki fetch-source. --kind link --drop-copy turns a saved copy into
       a link in place, deleting its file: for a copy the wiki may not keep.
-  sllmwiki manifest set-abstract <slug> --abstract TEXT
-      The agent's abstract for a source, replacing a draft.
+  sllmwiki manifest set-abstract (<slug> --abstract TEXT | --file ABSTRACTS.json)
+      The agent's abstract for a source, replacing a draft; --file sets many at once
+      from {"<slug>": "<abstract>", ...}, all or none (issue #234).
   sllmwiki manifest put-narrative <slug> --template NAME --primary a,b [--supporting c] [--read s1,s2]
       Usually through sllmwiki finish-narrative, which also pins the sources read.
   sllmwiki manifest remove <tags|sources|narratives> <key>
@@ -24,6 +25,7 @@ directory), and rewrites the index and tag pages after it writes. Exit code: 0 d
 """
 
 import argparse
+import json
 
 from sllmwiki.lib import manifest, wikiindex
 from sllmwiki.lib.layout import Cli
@@ -61,8 +63,9 @@ def parser():
         s.add_argument(opt)
     s.add_argument('--tags', type=comma_list)
     b = sub.add_parser('set-abstract')
-    b.add_argument('slug')
-    b.add_argument('--abstract', required=True)
+    b.add_argument('slug', nargs='?')
+    b.add_argument('--abstract')
+    b.add_argument('--file')
     n = sub.add_parser('put-narrative')
     n.add_argument('slug')
     n.add_argument('--template', required=True)
@@ -73,6 +76,22 @@ def parser():
     r.add_argument('kind', choices=['tags', 'sources', 'narratives'])
     r.add_argument('key')
     return p
+
+
+def abstracts(args):
+    """{slug: abstract} from <slug> --abstract or from --file; a usage error otherwise."""
+    if args.file and (args.slug or args.abstract) or not args.file and not (args.slug and args.abstract):
+        cli.usage('set-abstract takes <slug> --abstract TEXT, or --file ABSTRACTS.json')
+    if not args.file:
+        return {args.slug: args.abstract}
+    try:
+        with open(args.file, encoding='utf-8') as f:
+            given = json.load(f)
+    except (OSError, ValueError) as e:
+        cli.usage(f'--file {args.file}: {e}')
+    if not isinstance(given, dict) or not given or not all(isinstance(k, str) and isinstance(v, str) and v.strip() for k, v in given.items()):
+        cli.usage('--file holds {"<slug>": "<abstract>", ...}, each abstract written')
+    return given
 
 
 def main(argv):
@@ -99,8 +118,13 @@ def main(argv):
                                 ingested=today() if new else None)
             print(f'{"recorded" if new else "made a link of" if args.drop_copy else "updated"} source {args.slug}')
         elif args.command == 'set-abstract':
-            manifest.set_abstract(root, args.slug, args.abstract)
-            print(f'set the abstract of {args.slug}')
+            given = abstracts(args)
+            unknown = [s for s in given if s not in manifest.load(root, 'sources')]
+            if unknown:
+                cli.fail(f'no source {", ".join(unknown)}: nothing set')
+            for slug, text in given.items():
+                manifest.set_abstract(root, slug, text)
+            print(f'set the abstract of {", ".join(given)}')
         elif args.command == 'put-narrative':
             manifest.put_narrative(root, args.slug, args.template, args.primary, args.supporting, args.read)
             print(f'recorded narrative {args.slug}')

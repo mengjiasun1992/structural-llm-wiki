@@ -42,7 +42,7 @@ def _evidence(e):
     return '; '.join(parts) + (f' ({", ".join(flags)})' if flags else '')
 
 
-def _print(found):
+def show(found):
     for slug, f in found.items():
         print(f'{slug} (prerequisites: {", ".join(f["prerequisites"]) or "none"})')
         for other, e in f['candidates'].items():
@@ -107,5 +107,5 @@ def main(argv):
                 for i, t in f:
                     print(f'  {slug}:{i}: "{t}"')
         print('proposed prerequisites, for the narratives that record none:' if found else 'every narrative records its prerequisites')
-    _print(found)
+    show(found)
     return 0

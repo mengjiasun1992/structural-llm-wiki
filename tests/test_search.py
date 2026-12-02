@@ -44,6 +44,20 @@ class Library(helpers.WikiTestCase):
         self.assertIsNone(search.section(text, 'nope'))
 
 
+class Preview(unittest.TestCase):
+    def test_short_whole_long_outlined(self):
+        # what fetch-source --print shows (issue #234): a short source whole, a long one by its sections' openings
+        short = '# T\n\nOne line.\n'
+        self.assertEqual(search.preview(short), short)
+        self.assertEqual(search.preview('no headings ' * 10, limit=5), ('no headings ' * 10).rstrip('\n') + '\n')
+        long = '# Guide\n\nIntro words here.\nStill intro.\n\nMore intro.\n\n## Part 1\n\n' + 'word ' * 20 + '\n\n## Part 2\n\n### Deep\n\nDeep text.\n'
+        got = search.preview(long, limit=10)
+        self.assertEqual(got.split('\n\n')[:2], ['# Guide  #guide  (34 words)', 'Intro words here.\nStill intro.'])
+        self.assertIn('## Part 1  #part-1  (20 words)\n\nword word', got)
+        self.assertIn('## Part 2  #part-2  (3 words)\n\n### Deep  #deep  (2 words)\n\nDeep text.\n', got)  # no opening: none shown
+        self.assertNotIn('More intro.', got)
+
+
 class Command(helpers.WikiTestCase):
     def s(self, *argv):
         return helpers.run('search.py', [*argv, '--root', self.root])

@@ -26,7 +26,10 @@ them, its direct ones only (--prerequisite, repeated; refused when one is no
 narrative or makes a cycle; --no-prerequisites clears them); writes the
 model, the reading plan and the words into the Metadata, and the minutes into the
 reading-time line under the title when the narrative has one (*About 5 min read.*); regenerates the index and tag
-pages, and the Before you read and Where to go next of the narratives its prerequisites changed; then checks it with narrative-format and prints what's left.
+pages, and the Before you read and Where to go next of the narratives its prerequisites changed; then checks it with narrative-format,
+renders its mermaid diagrams (as narrative-format --render-mermaid, each only once until it changes), and prints what's left.
+When the narrative records no prerequisites and none are given (nor --no-prerequisites), it also lists the candidates (sllmwiki
+prerequisites propose): record the direct ones by running it again with --prerequisite (issue #236).
 
 A new narrative needs --primary (its core tags) and --read (the saved sources it
 read in full); later runs reuse what was recorded unless given again.
@@ -38,7 +41,8 @@ Exit code: 0 finished with no errors, 1 when errors remain or it was refused,
 import argparse
 import os
 
-from sllmwiki.lib import citations, compat, figures, language, layout, manifest, markers, metadata, annotations, numbering, prerequisites, readingplan, runstats, templates, wikiindex, xrefs
+from sllmwiki.commands import prerequisites as propose_cmd
+from sllmwiki.lib import citations, compat, figures, language, layout, manifest, markers, mermaid, metadata, annotations, numbering, prerequisites, readingplan, runstats, templates, wikiindex, xrefs
 from sllmwiki.lib.narrativecheck import check as check_narrative
 from sllmwiki.lib.layout import Cli
 from sllmwiki.lib.util import comma_list, dumps, read_text, today, write_text
@@ -181,13 +185,20 @@ def main(argv):
     check = check_narrative(root, rel, text, settings, offered)
     check += [('warning', 'PREREQUISITE_INDIRECT', 1, f'{p} is already a prerequisite of {q}: leave it out of --prerequisite')
               for s, p, q in prerequisites.indirect(g) if s == args.slug]
+    check += mermaid.render(text)
     errors = [f for f in check if f[0] == 'error']
+    candidates = prerequisites.propose(root, [args.slug]) if not g[args.slug] and not args.no_prerequisites else {}
+    candidates = candidates if candidates and candidates[args.slug]['candidates'] else {}
     if args.json:
-        print(dumps({'slug': args.slug, 'done': done, 'findings': [dict(zip(('severity', 'code', 'line', 'message'), f)) for f in check]}))
+        print(dumps({'slug': args.slug, 'done': done, 'findings': [dict(zip(('severity', 'code', 'line', 'message'), f)) for f in check]}
+                    | ({'prerequisite_candidates': candidates[args.slug]} if candidates else {})))
     else:
         for line in done:
             print(line)
         for sev, code, line, msg in check:
             print(f'{sev:<8} {code:<20} {rel}:{line}: {msg}')
+        if candidates:
+            print('prerequisite candidates: record the direct ones with --prerequisite <slug> (none: --no-prerequisites)')
+            propose_cmd.show(candidates)
         print(f'finish-narrative: {len(errors)} error(s) left' if errors else 'finish-narrative: done, no errors')
     return 1 if errors else 0

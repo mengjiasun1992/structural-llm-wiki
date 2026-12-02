@@ -123,6 +123,20 @@ class Command(helpers.WikiTestCase):
         self.assertIn('MERMAID_SYNTAX', rendered.out)
         self.assertEqual(rendered.code, 1)
 
+    def test_finish_narrative_renders(self):
+        # finish-narrative renders the diagrams too, so a writer needs no separate call (issue #236)
+        bin_dir = tempfile.mkdtemp(dir=self.root)
+        with open(os.path.join(bin_dir, 'npx'), 'w') as f:
+            f.write(FAKE_NPX)
+        os.chmod(os.path.join(bin_dir, 'npx'), stat.S_IRWXU)
+        rel = 'sllmwiki/narratives/what-is-alpha.md'
+        self.write(rel, helpers.read(self.root, rel).replace('graph LR\n', 'graph LR\n    BAD\n', 1))
+        with mock.patch.dict(os.environ, {'PATH': bin_dir + os.pathsep + os.environ['PATH'], 'SLLMWIKI_MERMAID': '',
+                                          'SLLMWIKI_CACHE': tempfile.mkdtemp(dir=self.root)}):
+            r = helpers.run('finish-narrative.py', ['what-is-alpha', '--root', self.root])
+        self.assertIn('MERMAID_SYNTAX', r.out)
+        self.assertEqual(r.code, 1)
+
 
 if __name__ == '__main__':
     unittest.main()
