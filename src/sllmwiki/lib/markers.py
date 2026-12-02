@@ -127,17 +127,24 @@ def add_rows(text, pack=None):
     """(text, rows added): a Terminology row for each marker the narrative uses and doesn't define yet,
     in the language pack's words when there is one."""
     t = pack.t if pack else (lambda s: s)
-    span = numbering.section(text, 'Terminology')
     need = [m for m in MARKERS if m in {u[2] for u in uses(text)} and m not in defined(text)]
-    if not need or not span:
+    if not need or not numbering.section(text, 'Terminology'):
         return text, 0
+    return append_rows(text, [f'| **{m}** | {t(MARKERS[m])} |' for m in need], pack), len(need)
+
+
+def append_rows(text, rows, pack=None):
+    """text with rows added after the Terminology table's last row, or in a new table when it has none."""
+    span = numbering.section(text, 'Terminology')
+    if not rows or not span:
+        return text
+    t = pack.t if pack else (lambda s: s)
     lines = text.split('\n')
     last_row = max((i for i in range(span[0], span[1]) if lines[i].lstrip().startswith('|')), default=None)
-    rows = [f'| **{m}** | {t(MARKERS[m])} |' for m in need]
     if last_row is None:
         rows = [f'| {t("Term")} | {t("Definition")} |', '|---|---|'] + rows
         at = span[0] + 1
         lines[at:at] = [''] + rows
     else:
         lines[last_row + 1:last_row + 1] = rows
-    return '\n'.join(lines), len(need)
+    return '\n'.join(lines)

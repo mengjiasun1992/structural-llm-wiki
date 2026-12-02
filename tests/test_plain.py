@@ -151,3 +151,42 @@ class Plain(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class AbbreviationRows(unittest.TestCase):
+    # finish-narrative lists each abbreviation the prose spells out in Terminology (issue #238)
+    DOC = ('# What is the Model Context Protocol (MCP)?\n\n## 1. Abstract\n\nA client and a server talk.\n\n'
+           '## 2. Terminology\n\n| Term | Definition |\n|---|---|\n| **Retry budget (RB)** | A cap. |\n\n'
+           'Here a large language model (LLM) is only named.\n\n'
+           '## 3. Background\n\nA Model Serving Gateway (MSG) runs it, and continuous integration (CI) tests it. '
+           'CI runs often; RB (retry budget) caps retries. An API is general. A TLA stays undefined.\n\n'
+           '```\nA code example (ACE) is code.\n```\n\n## 4. References\n\nA reference list (RL) is skipped.\n')
+
+    def test_spelled_out(self):
+        self.assertEqual(plain.spelled_out(self.DOC, 'en'), [('MSG', 'Model Serving Gateway'), ('CI', 'continuous integration'),
+                                                             ('RB', 'retry budget')])  # in order, as written; not the title's,
+        self.assertEqual(plain.spelled_out(self.DOC, 'zh-Hans'), [])                 # Terminology's, code's or References'
+
+    def test_rows_added_once(self):
+        text, n = plain.add_rows(self.DOC, 'en')
+        self.assertEqual(n, 2)  # RB is listed already
+        self.assertIn('| **Retry budget (RB)** | A cap. |\n| **MSG** | Model Serving Gateway. |\n| **CI** | Continuous integration. |\n', text)
+        self.assertEqual(plain.add_rows(text, 'en'), (text, 0))  # a second run adds nothing
+
+    def test_a_terminology_without_a_table_and_none(self):
+        doc = '# Q\n\n## 2. Terminology\n\nNone yet.\n\n## 3. Background\n\nA network interface card (NIC) sends it.\n'
+        text, n = plain.add_rows(doc, 'en')
+        self.assertEqual(n, 1)
+        self.assertIn('## 2. Terminology\n\n| Term | Definition |\n|---|---|\n| **NIC** | Network interface card. |\n', text)
+        doc = '# Q\n\n## 3. Background\n\nA network interface card (NIC) sends it.\n'
+        self.assertEqual(plain.add_rows(doc, 'en'), (doc, 0))
+
+
+class FinishAddsThem(helpers.WikiTestCase):
+    def test_finish_narrative_writes_the_rows(self):
+        rel = 'sllmwiki/narratives/what-is-alpha.md'
+        self.write(rel, helpers.read(self.root, rel).replace('Requests fail, and alpha systems send them again.',
+                                                             'Requests fail, and a retry policy (RP) sends them again.'))
+        r = helpers.run('finish-narrative.py', ['what-is-alpha', '--root', self.root])
+        self.assertIn('defined 1 abbreviation(s) in Terminology', r.out)
+        self.assertIn('| **RP** | Retry policy. |', helpers.read(self.root, rel))
