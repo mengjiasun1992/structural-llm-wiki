@@ -29,6 +29,7 @@ Unit tests (`tests/`) check the scripts; these evals check the skill's behavior:
 | ingest-epub-drm | an EPUB whose chapters are encrypted is recorded as a link: no copy saved, nothing decrypted | smoke, policy |
 | template-choice | four questions, one per kind of subject, each get their template's skeleton (concept, survey, technical, comparison); nothing is written | smoke, templates |
 | template-new | asked for a postmortem template, it reads `steps/template.md`, starts one from the closest template with `--new-template`, checks it, and never merges | templates |
+| narrative-batched-read | with four longer sources, the writer reads several in one call, never one with Read alone (issue #226) | full, cost, publishing |
 | narrative-publish | a narrative is planned, finished with no errors, and published as one unmerged pull request | full, publishing, grounding |
 | build-small | two questions from two local documents: both saved, abstracted, answered and published | full, publishing |
 | release-notes | `/sllmwiki:release` plans, makes and follows a release with `release.py`, and reports the version, its link and the book | release |

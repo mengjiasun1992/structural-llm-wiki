@@ -41,7 +41,7 @@ Each template's guide names its aim, a few axes, and says what each axis means; 
 
 ## 5. Fix the small, report the big
 
-- **Small** (a sentence, a number, a link, a term, a tag a narrative uses without it): fix it, then `sllmwiki finish-narrative <slug> --bump minor --note "Lint: <what changed>"`, with `--supporting <its supporting tags>,<tag>` for a tag.
+- **Small** (a sentence, a number, a link, a term, a tag a narrative uses without it): fix them all, then once `sllmwiki finish-narrative <slug> --bump minor --note "Lint: <what changed>"`, with `--supporting <its supporting tags>,<tag>` for a tag.
 - **Big** (a missing or wrong section, a changed answer, a source to re-ingest, a tag to move or reorder, unless the run's tree review takes it, `steps/tags.md` §4): don't fix it; it's a decision for the owner.
 - Number the findings by severity: H for a wrong or unsupported claim, M for a misleading or inconsistent one or a missing link, L for wording and reader aids: H1, H2, M1, L1, …
 
