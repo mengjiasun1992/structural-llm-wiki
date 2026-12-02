@@ -6,7 +6,7 @@ For each tag, the files its knowledge comes from: the code its code sources were
 
 ## 2. List the people
 
-`sllmwiki contributors <paths> --repo <clone>` lists the people behind them by name, each with evidence: commits and the date of the last, the lines they last changed, CODEOWNERS rules, reviews, and named authors. It leaves out bots, anyone in `smes_exclude`, and the commits wiki runs made.
+`sllmwiki contributors <paths> --repo <clone>` lists the people behind them by name, each with evidence (its `--help` says what it counts and leaves out).
 
 ## 3. Choose and record
 

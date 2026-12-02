@@ -1,6 +1,6 @@
 # release: a release of the wiki, with its book attached
 
-A release is a dated snapshot of the wiki on GitHub. The wiki's release workflow builds the book in the formats `Config.toml`'s `[structural-llm-wiki-release]` turns on and attaches the files. A release changes no file in the wiki and isn't a pull request. `sllmwiki release` does every mechanical step; you review the notes and report.
+A release is a dated snapshot of the wiki on GitHub. A release changes no file in the wiki and isn't a pull request. `sllmwiki release` does every mechanical step; you review the notes and report.
 
 ## A preview
 

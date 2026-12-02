@@ -53,7 +53,7 @@ Write each English paragraph and sentence so the reader parses it once:
 
 ## Ideas first, sources second
 
-Write the explanation in your own words first, then cite each claim in it. Cited content the answer doesn't need goes to the Appendix, or out, however near the cited passage. A claim of your own about how a system behaves is checked before it's written, by computing or running it, and the narrative says how. Name a source in the prose only when who said it matters: a definition, a landmark paper, a disagreement, a measurement. Never tally who agrees ("X says …, Y agrees"): give the idea once, cited. Where sources disagree, cite each view; cite what cuts against the answer too, and say where the evidence is thin (one machine, a vendor's own benchmark, a single source).
+Write the explanation in your own words first, then cite each claim in it. A claim of your own about how a system behaves is checked before it's written, by computing or running it, and the narrative says how. Name a source in the prose only when who said it matters: a definition, a landmark paper, a disagreement, a measurement. Never tally who agrees ("X says …, Y agrees"): give the idea once, cited. Where sources disagree, cite each view; cite what cuts against the answer too, and say where the evidence is thin (one machine, a vendor's own benchmark, a single source).
 
 ## Long lists
 
@@ -61,7 +61,7 @@ A list longer than five to seven items is grouped under a few named areas, each 
 
 ## One or two key examples
 
-One running example carries the narrative: each section that explains something comes back to it, so the reader never switches context to follow a point. A second only shows what the first can't. Others go in the Appendix, or are named in a sentence with a link. Pick the examples that fit this question; when a related narrative's key example fits just as well, reuse it, but set it all up here, in one place (a table does); a link to that narrative only adds detail. Work anything computed on the running example, with its numbers, step by step, in a small table where it helps: three numbers are easier to follow than one formula. Name each value for what it is (`past`, `pred`), not by a bare letter.
+One running example carries the narrative: each section that explains something comes back to it, so the reader never switches context to follow a point. A second only shows what the first can't. Others go in the Appendix, or are named in a sentence with a link. Pick the examples that fit this question; when a related narrative's key example fits just as well, reuse it, set up here in full (`shared.md`, Fresh context). Work anything computed on the running example, with its numbers, step by step, in a small table where it helps: three numbers are easier to follow than one formula. Name each value for what it is (`past`, `pred`), not by a bare letter.
 
 ## The shape fits the content
 
@@ -69,20 +69,20 @@ A template's sections are where content goes, not a form to fill. When an option
 
 ## Detail in its place
 
-The body holds what the reader needs to follow the answer; the rest goes in the Appendix (`shared.md`). The budget is a ceiling, not a target: stop once the question is answered. Over the budget, move a secondary example or variant to the Appendix; never cut context or reasoning. An answer that needs several areas new to the reader is several narratives, one question each, read in order, each saying what it needs from the one before.
+The body holds what the reader needs to follow the answer; the rest, however near a cited passage, goes in the Appendix (`shared.md`) or out. The budget is a ceiling, not a target: stop once the question is answered. Over the budget, move a secondary example or variant to the Appendix; never cut context or reasoning. An answer that needs several areas new to the reader is several narratives, one question each, the earlier ones its prerequisites (`shared.md`, Other narratives).
 
 ## Pictures
 
-A picture earns its place when it saves the reader from building something in their head: how the parts fit, what happens in what order, how a state changes, a quantity's shape. Add one wherever it does, each teaching something new, up to `max_pictures`; none where it would only decorate. Choose the form by what it shows: boxes are no stand-in for a chart or geometry. What follows is a floor and rules of thumb, not a limit: judge each case by what helps this reader learn.
+A picture earns its place when it saves the reader from building something in their head: how the parts fit, what happens in what order, how a state changes, a quantity's shape. Add one wherever it does, each teaching something new, up to `max_pictures`; none where it would only decorate. What follows are rules of thumb: judge each case by what helps this reader learn.
 
-- **Where it helps most:** the big picture, at the top of the steps it maps; the running example step by step, the same small diagram at each step rather than one dense one; before and after. Each step's diagram shows what it reuses from the steps before as well as what it adds.
-- **The form:** whichever of the wiki's `picture_formats` shows this idea best; none comes first.
+- **Where it helps most:** the big picture; the running example step by step, the same small diagram at each step rather than one dense one; before and after. Each step's diagram shows what it reuses from the steps before as well as what it adds.
+- **The form:** whichever of the wiki's `picture_formats` shows this idea best (boxes are no stand-in for a chart or geometry); none comes first.
   - **Mermaid**, text each viewer draws: structure and flow in a standard shape, in the type that fits (`sequenceDiagram` for messages, `stateDiagram-v2` for states, `timeline` for history, `quadrantChart` for trade-offs on two axes, `mindmap` for a field's parts, `flowchart` for a process). Some viewers, GitHub's among them, clip a long node label: keep labels to a few words, or draw an SVG.
   - **An SVG** you draw controls every position: a curve, measured data, geometry, a layout to scale, or a diagram mermaid would crowd.
   - **A PNG**, only for what's raster by nature, like a heatmap.
   - Draw an image from the narrative's own formulas, numbers or structure, never traced from a source's figure: `sllmwiki/narratives/figures/<slug>/<name>.svg` or `.png`, light background, dark text, a generic font; an SVG keeps the formula and inputs it was drawn from in its `<desc>`.
 - **The example's picture names its parts:** where the example is set up, one picture shows it with every named part and value labelled where it acts, such as a knob on the arrow it multiplies; later pictures reuse those labels.
-- **Easy to read:** one idea per picture, about a dozen elements at most, short plain-text labels in the narrative's names (`s_t`, as not every renderer draws math). Check that no label is cut off or overlaps another. A chart states its point in its caption, labels each axis with its unit, and has a legend for more than one series; bars, not pies, and never 3D. Keep each part's color and place the same across pictures. Color only what carries meaning, one kind per color, with light `classDef` fills and dark text, and never by color alone: a label, a shape or a dashed line says it too. Label an arrow with what passes along it.
+- **Easy to read:** one idea per picture, about a dozen elements at most, short plain-text labels in the narrative's names (`s_t`, as not every renderer draws math). Check that no label is cut off or overlaps another. A chart labels each axis with its unit, and has a legend for more than one series; bars, not pies, and never 3D. Keep each part's color and place the same across pictures. Color only what carries meaning, one kind per color, with light `classDef` fills and dark text, and never by color alone: a label, a shape or a dashed line says it too. Label an arrow with what passes along it.
 - **Whole and representative:** draw a cycle whole, there and back; a diagram of one representative says how many run in parallel and what differs for the others.
 - **A picture makes claims:** it shows nothing its caption's citations don't support.
 

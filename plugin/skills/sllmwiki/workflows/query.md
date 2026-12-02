@@ -2,7 +2,7 @@
 
 Answer a question from what the wiki already knows, reading as little as possible. Never change the wiki. A request that names only a topic isn't a question yet: ask first (`SKILL.md`).
 
-1. **Find.** Turn the question into keywords with synonyms, then `sllmwiki search context "<keywords>"`: the matching tags with their SMEs, and the top narratives' abstracts, each marked when a source it read has changed since.
+1. **Find.** Turn the question into keywords with synonyms, then `sllmwiki search context "<keywords>"`.
 2. **Answer from the smallest thing that answers,** stopping as soon as you can:
    1. a narrative's abstract;
    2. one section: `sllmwiki search outline <narrative>`, then `sllmwiki search section "<narrative>#<anchor>"`;

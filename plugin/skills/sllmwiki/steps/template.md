@@ -19,7 +19,7 @@ From what the owner describes (the questions it answers, its reader, what each a
 
 ## 3. Check it
 
-`sllmwiki narrative-format --templates` must list it, with its aim, and no problem; it checks the header, the guide's sections, Takeaway and Aim, and that the body has `##` sections, each with its `<…>` line, and repeats none of the shared ones. `sllmwiki narrative-format --skeleton <name>` must show the skeleton you meant. In a wiki whose `language` isn't English, `--templates` warns of each new heading the wiki's language pack (`sllmwiki/.templates/languages/<tag>.md`) doesn't translate; narratives keep it in English until it does: say so in the summary.
+`sllmwiki narrative-format --templates` must list it, with its aim, and no problem. `sllmwiki narrative-format --skeleton <name>` must show the skeleton you meant. In a wiki whose `language` isn't English, `--templates` warns of each new heading the wiki's language pack (`sllmwiki/.templates/languages/<tag>.md`) doesn't translate; narratives keep it in English until it does: say so in the summary.
 
 ## 4. Summary
 
