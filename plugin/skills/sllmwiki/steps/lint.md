@@ -45,7 +45,7 @@ Formatting, links and numbering, figure captions included, are `sllmwiki narrati
 
 ## 6. Summary and commit
 
-`sllmwiki publish commit lint --tags <tags> --json '{...}' --pr`, one commit, with:
+`sllmwiki publish commit lint --tags <tags> --json '{...}'`, one commit, with `--pr` only when lint is a run of its own (inside `build`, its §8 opens the pull request), and:
 - `title`: "Lint: " and what this lint checked, so a later lint in the same run keeps its own section;
 - `checklist`: "Lint: every H finding fixed or decided";
 - `aims`: §4's grades, `[{"narrative", "axis", "grade": "met|partly|missed", "evidence"}]`;

@@ -21,7 +21,9 @@
       [sllmwiki][<action>][<tags>] <subject>, the step's report, the
       request that started the run, verbatim, in a Prompt: block, and, once
       the pull request is open, its link (GitHub's squash merge adds (#N)
-      to the subject for the commits before it).
+      to the subject for the commits before it). Then it pushes the branch,
+      when there's a remote, so a run that stops midway keeps its commits;
+      only publish pr (or --pr) opens the pull request.
   sllmwiki publish pr
       Pushes the branch and opens its pull request, or updates it, with a
       description built from the summaries: the review checklist first, then
@@ -227,6 +229,9 @@ def commit(root, action, tags, subject, summary=None):
     if p.returncode:
         cli.fail(f'git commit: {(p.stderr or p.stdout).strip()}')
     print(f'committed {git(root, "rev-parse", "--short", "HEAD")} {msg.splitlines()[0]}')
+    if has_remote(root):  # a backup: the pull request opens only at the end (publish pr)
+        p = subprocess.run(['git', 'push', '--quiet', '-u', 'origin', state['branch']], cwd=root, capture_output=True, text=True)
+        print(f'pushed {state["branch"]}' if p.returncode == 0 else f'not pushed ({(p.stderr or p.stdout).strip()}): publish pr pushes it')
 
 
 def description(state, found, run=()):
