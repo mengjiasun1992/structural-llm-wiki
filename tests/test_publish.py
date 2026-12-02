@@ -160,6 +160,21 @@ class Publish(helpers.WikiTestCase):
         self.assertEqual(self.pub('commit', 'ingest', '--tags', 'leaf-a').code, 0)
         self.assertEqual(helpers.git(self.root, 'log', '-1', '--format=%s').stdout.strip(), '[sllmwiki][ingest][leaf-a] Sources for subjects')
 
+    def test_a_commit_pushes_the_branch_but_opens_no_pull_request(self):
+        # the pull request opens at the end of the run; each commit is pushed, so a run that stops keeps its work
+        self.pub('start', 'backup', '--title', 'T', '--prompt', 'p')
+        self.write('sllmwiki/sources/new.md', '# New\n')
+        r = self.pub('commit', 'ingest', '--tags', 'leaf-a', '--json', '{"title": "Sources"}')
+        self.assertEqual(r.code, 0, r.err)
+        self.assertIn('pushed sllmwiki/backup', r.out)
+        self.assertEqual(helpers.git(self.root, 'rev-parse', 'HEAD').stdout, helpers.git(self.origin, 'rev-parse', 'sllmwiki/backup').stdout)
+        self.assertFalse(os.path.exists(self.log) and 'pr create' in open(self.log).read())
+        helpers.git(self.root, 'remote', 'set-url', 'origin', os.path.join(self.outside, 'gone.git'))
+        self.write('sllmwiki/sources/other.md', '# Other\n')
+        r = self.pub('commit', 'ingest', '--tags', 'leaf-a', '--subject', 'More')
+        self.assertEqual(r.code, 0, r.err)  # a push that fails doesn't fail the commit
+        self.assertIn('not pushed (', r.out)
+
     def test_one_call_records_commits_and_opens_the_pull_request(self):
         self.pub('start', 'one-call', '--title', 'T', '--prompt', 'p')
         r = self.pub('commit', 'tags', '--json', '{"title": "Tags", "checklist": ["Tags: a"]}')  # no new tag: nothing to commit
