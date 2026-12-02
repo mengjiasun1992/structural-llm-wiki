@@ -190,6 +190,17 @@ class Command(helpers.WikiTestCase):
         self.assertEqual(r.code, 1)
         self.assertIn('no template nope; there are case_study, comparison', r.err)
 
+    def test_guide_and_skeleton_in_one_call(self):
+        # a writer's start in one call, not two (issue #235)
+        both = self.nf('--skeleton', 'comparison', '--guide')
+        self.assertEqual(both.code, 0, both.err)
+        guide, skeleton = self.nf('--guide', 'comparison').out, self.nf('--skeleton', 'comparison').out
+        self.assertEqual(both.out, guide + '<!-- the skeleton of comparison: start the narrative from it -->\n' + skeleton)
+        self.assertEqual(self.nf('--guide', 'comparison', '--skeleton', 'comparison').out, both.out)
+        r = self.nf('--guide')
+        self.assertEqual(r.code, 2)
+        self.assertIn('--guide needs NAME', r.err)
+
     def test_template_problems(self):
         helpers.write(self.root, 'sllmwiki/.templates/broken/template.md', 'no header\n')
         r = self.nf('--templates')

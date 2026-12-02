@@ -16,10 +16,9 @@ Read in that order, each source once, and only what the plan says: whole sources
 
 ## 3. Write
 
-- **Template:** pick one with `sllmwiki narrative-format --templates`, by its use_when, and start from `sllmwiki narrative-format --skeleton <template>`. When none fits the subject, take the closest.
-- **Language:** write in the wiki's language (Config.toml's `language`, English by default), or in the one the user asks for: pass it as `--skeleton <template> --language <tag>`, which writes it into Metadata, puts the headings in that language and names the pack's Writing rules to follow.
+- **Template:** pick one with `sllmwiki narrative-format --templates`, by its use_when; when none fits the subject, take the closest. Then `sllmwiki narrative-format --skeleton <template> --guide` prints, in one call, what to follow (the audience profile when there is one, the template's guide, `shared.md` and `shared-guide.md`) and the skeleton to start from.
+- **Language:** write in the wiki's language (Config.toml's `language`, English by default), or in the one the user asks for: add `--language <tag>`, which writes it into Metadata, puts the headings in that language and names the pack's Writing rules to follow.
 - **Where:** save the narrative as `sllmwiki/narratives/<question-slug>.md`.
-- **What to follow:** what `sllmwiki narrative-format --guide <template>` prints: the audience profile when there is one, the template's guide, `shared.md` and `shared-guide.md`.
 - **Updating:** keep the narrative's version history and say what changed. After a guide change, or when asked to rework it, plan it again: a new spine and outline from the guides, with the old text only a quarry of cited facts. Keep no heading, question form or section boundary because it was there.
 - **Readers' annotations** (when `reader_annotations` is on): add the ones a reader gave, as `shared.md` says. Inside a run, one whose meaning is unclear or that conflicts with the sources waits: it goes in the summary's decisions.
 
