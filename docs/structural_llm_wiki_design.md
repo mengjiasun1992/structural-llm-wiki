@@ -379,7 +379,7 @@ A template is a folder with `template.md` and `guide.md`. The skeleton in `templ
 - a heading ending in `(optional)` may be left out;
 - a section holding a `<picture: …>` line needs a picture. The line says what the picture must show and the kinds that fit. The writer picks the format, among `picture_formats`, that shows it best.
 
-A short YAML header gives `description`, `use_when`, `max_words` (the body's budget) and `abstract_words`.
+A short YAML header gives `description`, `use_when`, `max_words` (the body's budget) and `abstract_words`. `--skeleton` names the budget, and a length to draft to, 90% of it: writers that saw the number only when choosing a template drafted a few percent over and spent eight or nine calls trimming (#226). A body over its budget (`BODY_LENGTH`) says by how much, and asks for one secondary example or variant moved to the Appendix in one edit.
 
 The guide holds the style. Its sections are audience and purpose with its aim, voice and tone, structure, evidence, length, checklist, and, for the bundled templates, examples. Every template's guide is written for a reader new to the topic: the problem before the mechanism, prerequisites before use, one notation throughout, rules of thumb for every parameter. The guide's Examples section says where the narrative's one or two key examples appear in each of its sections. So the reader never switches context to follow a point.
 

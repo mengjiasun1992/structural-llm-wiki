@@ -5,7 +5,7 @@ import os
 import unittest
 
 import helpers
-from sllmwiki.lib import manifest, narrativecheck
+from sllmwiki.lib import config, manifest, narrativecheck, templates
 
 NARRATIVE = 'sllmwiki/narratives/what-is-alpha.md'
 
@@ -58,6 +58,10 @@ class Checks(helpers.WikiTestCase):
         self.assertIn(('ABSTRACT_LENGTH', 1), self.codes(text.replace(helpers.ABSTRACT, 'Too short.')))
         long = text.replace('Requests fail, and alpha systems send them again.', ' '.join(['word'] * 1900))
         self.assertIn(('BODY_LENGTH', 1), self.codes(long))
+        found = next(f for f in narrativecheck.check(self.root, 'sllmwiki/narratives/what-is-alpha.md', long, config.get(self.root).settings,
+                                                     templates.available(self.root)[0]) if f[1] == 'BODY_LENGTH')
+        self.assertIn(' by ', found[3])  # how far over, and one move to fix it (issue #226)
+        self.assertIn('move one secondary example or variant to the Appendix in one edit', found[3])
         self.write('sllmwiki/Config.toml', '[structural-llm-wiki-templates.technical_brief_overview]\nmax_words = 3000\n')
         self.assertNotIn(('BODY_LENGTH', 1), self.codes(long))
 
@@ -189,6 +193,12 @@ class Command(helpers.WikiTestCase):
         r = self.nf('--guide', 'nope')
         self.assertEqual(r.code, 1)
         self.assertIn('no template nope; there are case_study, comparison', r.err)
+
+    def test_the_skeleton_names_the_budget(self):
+        # a writer saw its budget only in --templates, drafted a few % over, and trimmed for 8-9 calls (issue #226)
+        r = self.nf('--skeleton', 'technical_brief_overview')
+        self.assertIn("the body's budget is 1,800 words, the Abstract 80-150; draft to about 1,620", r.err)
+        self.assertNotIn('budget', r.out)  # the skeleton itself is unchanged
 
     def test_guide_and_skeleton_in_one_call(self):
         # a writer's start in one call, not two (issue #235)

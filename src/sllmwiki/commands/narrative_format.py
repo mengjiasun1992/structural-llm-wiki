@@ -29,7 +29,8 @@ narrative shares (design doc §4.5, §4.8, §4.10).
                      BASE's template.md and guide.md to edit; named like a bundled
                      template, it replaces it
   sllmwiki narrative-format --skeleton NAME the skeleton a new narrative starts from, in the wiki's language
-                     [--language TAG]  or in another one (a BCP 47 tag, such as zh-Hans)
+                     [--language TAG]  or in another one (a BCP 47 tag, such as zh-Hans); on stderr, the body's budget
+                                      and the length to draft to, 90% of it
   sllmwiki narrative-format --guide NAME    how to write it: the wiki's audience profile when it says something
                                       (the file Config.toml's audience names, which comes first), the
                                       template's guide.md, then shared.md (what every narrative shares:
@@ -54,6 +55,7 @@ from sllmwiki.lib.narrativecheck import check, stats
 from sllmwiki.lib.layout import Cli
 from sllmwiki.lib.util import dumps, read_text, write_text
 
+DRAFT_SHARE = 0.9  # a draft's share of the budget: writers drafted 2-3% over and then trimmed for 8-9 calls (issue #226)
 cli = Cli('sllmwiki narrative-format', 'usage: sllmwiki narrative-format [<narrative.md> ...] [--fix-numbering] [--fix-citations] [--fix-style] [--render-mermaid] | --templates | --skeleton NAME [--language TAG] | --guide NAME | --audience')
 def main(argv):
     p = argparse.ArgumentParser(prog='sllmwiki narrative-format', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -143,7 +145,10 @@ def main(argv):
             print(f'narrative-format: {p.name} is this wiki\'s own pack; the skill hasn\'t evaluated writing in it', file=sys.stderr)
         if p and p.writing:
             print(f'narrative-format: write in {p.name}: follow the Writing section of {p.path}', file=sys.stderr)
-        print(offered[args.skeleton].skeleton(tag), end='')
+        t = offered[args.skeleton]
+        print(f'narrative-format: the body\'s budget is {t.max_words:,} words, the Abstract {t.abstract_words[0]}-{t.abstract_words[1]}; '
+              f'draft to about {round(t.max_words * DRAFT_SHARE, -1):,.0f}, since checking and fixing add words', file=sys.stderr)
+        print(t.skeleton(tag), end='')
         return 0
 
     settings = config.get(root).settings
