@@ -38,4 +38,4 @@ Follow `steps/lint.md` for the narratives this run wrote or updated, inside this
 
 ## 8. Hand off
 
-If the run added a tag, review the tree (`steps/tags.md` §4). Run `sllmwiki wiki-check --fix` and fix what it still reports; if anything changed, `sllmwiki publish commit lint --subject "wiki-check fixes"`. Then `sllmwiki publish pr`, which opens the pull request now that everything is done; no step opens it before. Reply with the pull request's link, the questions answered and reused, and the decisions left for the owner.
+If the run added a tag, review the tree (`steps/tags.md` §4). Then `sllmwiki publish pr`, which opens the pull request now that everything is done (no step opens it before). It runs `wiki-check --fix` first and commits the fixes; when it refuses over an error in what the run changed, fix it, commit, and run it again. Reply with the pull request's link, the questions answered and reused, and the decisions left for the owner.
