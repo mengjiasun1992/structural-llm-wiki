@@ -701,6 +701,7 @@ Until the user answers, nothing is read beyond the abstracts, and nothing change
 
   The wiki's `review-checklist` check stays red until every box is ticked. So a change is reviewed even when its owner can merge without a required review.
 - A step run on its own opens its own pull request. Lint started by `ingest` or `narrative` shares its caller's pull request.
+- **Runs in parallel.** Builds on different questions can run at once, one worktree each: `publish start` branches from the remote's default branch when another worktree has it checked out. The pull request that merges second conflicts where both runs added to `tags.yaml`, the manifests and the generated pages, though no entry changed on both sides. `sllmwiki publish sync` merges the default branch in, the three YAML files entry by entry (`lib/yamlmerge.py`: each entry one side changed takes that side's; one both changed differently is left for the agent), and regenerates the pages. In the owner's measured runs (#226), three builds in parallel took about the time of one, and these conflicts were resolved by hand.
 - **The owner merges.** Runs never merge. Feedback is applied by rerunning on the same branch; the pull request is updated, never replaced.
 - If the user asks for a different flow ("merge it for me", "use branch X"), that request wins.
 - An example: [the demo wiki's PR #6](https://github.com/mengjiasun1992/sllmwiki-demo/pull/6), one run's pull request, and [its commits](https://github.com/mengjiasun1992/sllmwiki-demo/commits/main) for the messages below.

@@ -34,6 +34,12 @@
       time, and its turns and tokens from the session's transcript (--cost USD
       adds dollars, when the caller knows them). Without gh, prints the link
       to open it; without a remote, keeps the commits on the branch.
+  sllmwiki publish sync
+      Brings the run's branch up to date once another run merged first: merges
+      the default branch in, tags.yaml and the manifests entry by entry (each
+      entry one side changed takes that side's), the index and tag pages
+      regenerated, and pushes it. A conflict anywhere else, or an entry both
+      sides changed differently, is listed for you to resolve (issue #226).
   sllmwiki publish resume <slug>
       Back to a run's branch, to rework it: any run started here, or one whose
       state is elsewhere (another clone, or cleared), rebuilt from its branch
@@ -55,13 +61,13 @@ import shutil
 import subprocess
 
 from sllmwiki.commands import wiki_check
-from sllmwiki.lib import layout, narrativecheck, runstats, schema, summarytables, templates
+from sllmwiki.lib import layout, narrativecheck, runstats, schema, summarytables, templates, wikiindex, yamlmerge
 from sllmwiki.lib.gitrepo import default_branch, has_remote
 from sllmwiki.lib.layout import Cli
 from sllmwiki.lib.policy import github_repo
 from sllmwiki.lib.util import comma_list, dumps, placeholder, quote, read_text, write_text
 
-cli = Cli('sllmwiki publish', 'usage: sllmwiki publish start|summary|commit|pr|resume|status ...; see --help')
+cli = Cli('sllmwiki publish', 'usage: sllmwiki publish start|summary|commit|pr|sync|resume|status ...; see --help')
 ACTIONS = ('init', 'template', 'tags', 'ingest', 'smes', 'narrative', 'lint')
 STEP_ORDER = ACTIONS[1:]  # init is a run of its own
 IGNORED = ('sllmwiki/.obsidian/',)  # Obsidian rewrites its settings whenever the graph moves; only an init commit takes graph.json
@@ -149,12 +155,84 @@ def start(root, slug, title, prompt):
         if local and not behind:
             cli.fail(f'your {base} has commits origin/{base} doesn\'t; sort that out first (a clone made before a rename?)')
         # never write .git/config (no upstream tracking, no push -u): Claude Code's sandbox guards it
-        git(root, 'switch', '--quiet', '--no-track', '-C', base, f'origin/{base}')
-    git(root, 'switch', '--quiet', '-c', branch, base)
+        if elsewhere(root, base):  # another worktree has it checked out: a run in parallel starts from the remote's
+            git(root, 'switch', '--quiet', '--no-track', '-c', branch, f'origin/{base}')
+        else:
+            git(root, 'switch', '--quiet', '--no-track', '-C', base, f'origin/{base}')
+            git(root, 'switch', '--quiet', '-c', branch, base)
+    else:
+        git(root, 'switch', '--quiet', '-c', branch, base)
     shutil.rmtree(run_dir(root, slug), ignore_errors=True)  # an earlier run's under this name, never this one's
     save_state(root, {'slug': slug, 'branch': branch, 'base': base, 'title': title, 'prompt': prompt, 'pr': None,
                       'started': runstats.now().isoformat()})
     print(f'started {branch} from {"origin/" if has_remote(root) else ""}{base}')
+
+
+def elsewhere(root, branch):
+    """Whether another worktree of this repository has branch checked out, so it can't be switched to here."""
+    here = os.path.realpath(root)
+    path = None
+    for line in git(root, 'worktree', 'list', '--porcelain', check=False).split('\n'):
+        if line.startswith('worktree '):
+            path = os.path.realpath(line[9:])
+        elif line == f'branch refs/heads/{branch}' and path != here:
+            return True
+    return False
+
+
+MERGED = (layout.TAGS, layout.SOURCES_MANIFEST, layout.NARRATIVES_MANIFEST)
+
+
+def generated(rel):
+    """Whether rel is a page the wiki generates (the index, a tag page), so a conflict in it is regenerated."""
+    return rel == layout.INDEX or (rel.startswith(layout.TAGS_DIR + '/') and rel.endswith('.md'))
+
+
+def sync(root):
+    """Merge the default branch into the run's branch, as another run merged first: the manifests and tags.yaml
+    merged entry by entry, the generated pages regenerated, anything else left for the agent."""
+    state = load_state(root)
+    if git(root, 'rev-parse', '--abbrev-ref', 'HEAD') != state['branch']:
+        cli.fail(f'not on the run\'s branch {state["branch"]}; sllmwiki publish resume {state["slug"]}')
+    if dirty(root):
+        cli.fail('the working tree has changes; commit them first (sllmwiki publish commit)')
+    target = state['base']
+    if has_remote(root):
+        git(root, 'fetch', '--quiet', 'origin', target)
+        target = f'origin/{target}'
+    p = subprocess.run(['git', 'merge', '--no-edit', '--quiet', target], cwd=root, capture_output=True, text=True)
+    left = []
+    if p.returncode:
+        conflicted = git(root, 'diff', '--name-only', '--diff-filter=U', check=False).split('\n')
+        if not any(conflicted):
+            cli.fail(f'git merge: {(p.stderr or p.stdout).strip()}')
+        for rel in filter(None, conflicted):
+            if rel in MERGED:
+                side = {n: git(root, 'show', f':{n}:{rel}', check=False) + '\n' for n in (1, 2, 3)}
+                text, clash = yamlmerge.merge(side[1], side[2], side[3])
+                write_text(os.path.join(root, rel), text)
+                left += [f'{rel}: {k}, changed on both sides' for k in clash]
+                if not clash:
+                    git(root, 'add', '--', rel)
+            elif generated(rel):
+                git(root, 'checkout', '--theirs', '--', rel)
+                git(root, 'add', '--', rel)
+            else:
+                left.append(rel)
+    if left:
+        cli.fail('merged what the wiki can; resolve the rest, git add it, then git commit --no-edit and '
+                 'sllmwiki publish sync again:\n' + '\n'.join(f'  {x}' for x in left))
+    wikiindex.sync(root, write=True)  # each side's pages knew only its own tags and narratives
+    git(root, 'add', '-A', '--', '.', *[f':(exclude){x}' for x in (*IGNORED, *placeholders(root))])
+    if p.returncode or git(root, 'diff', '--cached', '--name-only'):
+        p = subprocess.run(['git', 'commit', '--quiet', '--no-edit'] if p.returncode else
+                           ['git', 'commit', '--quiet', '-m', 'Regenerate the pages after merging ' + target], cwd=root, capture_output=True, text=True)
+        if p.returncode:
+            cli.fail(f'git commit: {(p.stderr or p.stdout).strip()}')
+    print(f'merged {target} into {state["branch"]}')
+    if has_remote(root):
+        git(root, 'push', '--quiet', 'origin', state['branch'])
+        print(f'pushed {state["branch"]}')
 
 
 def record_summary(root, step, data):
@@ -431,6 +509,7 @@ def main(argv):
     c.add_argument('--pr', action='store_true', help='then push and open or update the pull request, as publish pr')
     o = sub.add_parser('pr')
     o.add_argument('--cost', type=float, help='what the run cost so far, in US dollars, when the caller knows it')
+    sub.add_parser('sync')
     r = sub.add_parser('resume')
     r.add_argument('slug')
     sub.add_parser('status')
@@ -449,6 +528,8 @@ def main(argv):
             pr(root)
     elif args.command == 'pr':
         pr(root, args.cost)
+    elif args.command == 'sync':
+        sync(root)
     elif args.command == 'resume':
         resume(root, args.slug)
     else:

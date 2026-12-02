@@ -16,6 +16,8 @@ Stop if every question is a reuse: reply with the narratives that answer them.
 
 `sllmwiki publish start <slug> --title "<the questions, short>" --prompt "<the user's request, verbatim>"`.
 
+Builds on different questions can run at once, each in its own worktree (`git worktree add ../<wiki>-<slug>`), each its own run and pull request. When another run's pull request merged first, `sllmwiki publish sync` brings this one up to date: tags, manifests and generated pages merge on their own; resolve what it lists, then go on.
+
 ## 3. Tags
 
 Follow `steps/tags.md` for the questions. Its summary goes into the run as `tags`.
