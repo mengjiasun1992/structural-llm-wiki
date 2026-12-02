@@ -25,7 +25,10 @@
       when there's a remote, so a run that stops midway keeps its commits;
       only publish pr (or --pr) opens the pull request.
   sllmwiki publish pr
-      Pushes the branch and opens its pull request, or updates it, with a
+      First runs sllmwiki wiki-check --fix, commits what it fixed as
+      "wiki-check fixes", and refuses while an error remains in a file the
+      run's branch changed (an error elsewhere is listed, not this run's to
+      fix) (issue #233). Then pushes the branch and opens its pull request, or updates it, with a
       description built from the summaries: the review checklist first, then
       the decisions, then each step's report, then what the run cost: its
       time, and its turns and tokens from the session's transcript (--cost USD
@@ -51,6 +54,7 @@ import re
 import shutil
 import subprocess
 
+from sllmwiki.commands import wiki_check
 from sllmwiki.lib import layout, narrativecheck, runstats, schema, summarytables, templates
 from sllmwiki.lib.gitrepo import default_branch, has_remote
 from sllmwiki.lib.layout import Cli
@@ -278,8 +282,25 @@ def saved(root, base):
     return lines
 
 
+def check_wiki(root, state):
+    """wiki-check --fix before the pull request: its fixes committed, and an error in a file this run changed refused."""
+    found = wiki_check.check(root, fix=True)
+    if dirty(root):
+        commit(root, 'lint', [], 'wiki-check fixes')
+    ref = next((r for r in (f'origin/{state["base"]}', state['base']) if git(root, 'rev-parse', '--verify', '--quiet', r, check=False)), None)
+    changed = set(git(root, 'diff', '--name-only', f'{ref}...HEAD', check=False).split('\n')) if ref else set()
+    errors = [f for f in found if f[0] == 'error']
+    mine = [f for f in errors if f[2].split(':')[0] in changed]
+    if len(errors) > len(mine):
+        print(f'wiki-check: {len(errors) - len(mine)} error(s) in files this run didn\'t change, left for the owner')
+    if mine:
+        cli.fail('wiki-check finds errors in what this run changed; fix them, commit, and run publish pr again:\n'
+                 + '\n'.join(f'  {code} {rel}: {msg}' for _, code, rel, msg in mine))
+
+
 def pr(root, cost=None):
     state = load_state(root)
+    check_wiki(root, state)
     if cost is not None:
         state['cost'] = cost
         save_state(root, state)

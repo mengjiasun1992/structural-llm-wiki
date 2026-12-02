@@ -38,8 +38,12 @@ class Publish(helpers.WikiTestCase):
         self.env = mock.patch.dict(os.environ, dict(GIT_ENV, PATH=self.bin + os.pathsep + os.environ['PATH'],
                                                    CLAUDE_CODE_SESSION_ID='', CLAUDE_CONFIG_DIR=self.outside))
         self.env.start()
+        # these tests write stand-in files a wiki wouldn't hold; publish pr's wiki-check has its own tests below
+        self.nocheck = mock.patch('sllmwiki.commands.wiki_check.check', return_value=[])
+        self.nocheck.start()
 
     def tearDown(self):
+        mock.patch.stopall()
         self.env.stop()
         shutil.rmtree(self.outside, ignore_errors=True)
         super().tearDown()
@@ -174,6 +178,36 @@ class Publish(helpers.WikiTestCase):
         r = self.pub('commit', 'ingest', '--tags', 'leaf-a', '--subject', 'More')
         self.assertEqual(r.code, 0, r.err)  # a push that fails doesn't fail the commit
         self.assertIn('not pushed (', r.out)
+
+    def test_publish_pr_runs_wiki_check(self):
+        # wiki-check --fix before the pull request: fixes committed, an error in what the run changed refused (issue #233)
+        self.nocheck.stop()
+        self.pub('start', 'checked', '--title', 'T', '--prompt', 'p')
+        index = helpers.read(self.root, 'sllmwiki/.SLLMWIKI_INDICES.md')
+        self.write('sllmwiki/.SLLMWIKI_INDICES.md', index + '\nstale\n')  # generated: --fix rewrites it
+        helpers.git(self.root, 'commit', '-qam', 'a stale index')
+        r = self.pub('pr')
+        self.assertEqual(r.code, 0, r.err)
+        self.assertEqual(helpers.git(self.root, 'log', '-1', '--format=%s').stdout.strip(), '[sllmwiki][lint] wiki-check fixes')
+        self.assertEqual(helpers.read(self.root, 'sllmwiki/.SLLMWIKI_INDICES.md'), index)
+        self.write('sllmwiki/sources/stray.md', '# Stray\n')  # unrecorded: an error, in a file this run changed
+        helpers.git(self.root, 'add', '-A')
+        helpers.git(self.root, 'commit', '-qm', 'a stray source')
+        r = self.pub('pr')
+        self.assertEqual(r.code, 1)
+        self.assertIn('wiki-check finds errors in what this run changed', r.err)
+        self.assertIn('SOURCE_UNRECORDED sllmwiki/sources/stray.md', r.err)
+
+    def test_an_error_the_run_didnt_make_doesnt_stop_it(self):
+        self.nocheck.stop()
+        self.write('sllmwiki/sources/old.md', '# Old\n')  # on the default branch already
+        helpers.git(self.root, 'add', '-A')
+        helpers.git(self.root, 'commit', '-qm', 'an old stray')
+        helpers.git(self.root, 'push', '-q', 'origin', 'mainline')
+        self.pub('start', 'other', '--title', 'T', '--prompt', 'p')
+        r = self.pub('pr')
+        self.assertEqual(r.code, 0, r.err)
+        self.assertIn("1 error(s) in files this run didn't change, left for the owner", r.out)
 
     def test_one_call_records_commits_and_opens_the_pull_request(self):
         self.pub('start', 'one-call', '--title', 'T', '--prompt', 'p')
