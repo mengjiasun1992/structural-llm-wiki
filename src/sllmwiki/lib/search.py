@@ -128,6 +128,29 @@ def outline(text):
     return out
 
 
+PREVIEW_WORDS = 3000
+
+
+def preview(text, limit=PREVIEW_WORDS):
+    """A source to read right after saving it: whole up to limit words; longer, each heading with its anchor,
+    word count and opening paragraph, for choosing sections to read with search section (issue #234)."""
+    if language.words(text) <= limit or not numbering.headings(text):
+        return text.rstrip('\n') + '\n'
+    lines, out = text.split('\n'), []
+    for head, h in zip(numbering.headings(text), outline(text)):  # outline walks the same headings, in order
+        para = []
+        for line in lines[head.line + 1:]:
+            if line.lstrip().startswith('#') and para == []:
+                break
+            if not line.strip():
+                if para:
+                    break
+                continue
+            para.append(line)
+        out.append(f'{"#" * h["level"]} {h["title"]}  #{h["anchor"]}  ({h["words"]} words)' + ('\n\n' + '\n'.join(para) if para else ''))
+    return '\n\n'.join(out) + '\n'
+
+
 def section(text, anchor):
     """The section's text, its heading included, or a code source's lines (#L10-L20), numbered; None when there is no such section."""
     code = plaintext.lines(text, anchor)

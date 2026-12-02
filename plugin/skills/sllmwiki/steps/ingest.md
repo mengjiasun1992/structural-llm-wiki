@@ -29,7 +29,7 @@
 
 ## 3. Save
 
-- **A copy:** `sllmwiki fetch-source <topic>-<source-name> --url <url> --tags <tags> --license <id> [--license-url <url>] [--published YYYY-MM-DD]`.
+- **A copy:** `sllmwiki fetch-source <topic>-<source-name> --url <url> --tags <tags> --license <id> [--license-url <url>] [--published YYYY-MM-DD] --print`; `--print` shows what it saved, to read in the same call (a long source by its sections' openings: read the ones you need with `sllmwiki search section`). Save several in one Bash command.
   - Add `--file <path>` for a copy you already have.
   - PDFs, EPUBs and LaTeX are converted; an EPUB whose chapters are encrypted (DRM) is refused, so record a link. A LaTeX source in several files: put them in one folder and pass the main one with `--file`.
   - A table or figure a page only links to ("Full size table"): when a question needs it, save the linked page too, as its own source.
@@ -38,7 +38,7 @@
 
 ## 4. Abstract
 
-A saved source stays in the language it was written in: never translate it. Read each saved source once, and write its abstract, in the wiki's language: 150-250 words on what it says and covers, using the source's own abstract when it has one. Save it with `sllmwiki manifest set-abstract <slug> --abstract "<abstract>"`.
+A saved source stays in the language it was written in: never translate it. Read each saved source once, and write its abstract, in the wiki's language: 150-250 words on what it says and covers, using the source's own abstract when it has one. Save them all in one call: `sllmwiki manifest set-abstract --file <abstracts.json>`, a file outside the wiki holding `{"<slug>": "<abstract>", …}`.
 
 ## 5. Summary
 

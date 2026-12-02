@@ -237,6 +237,20 @@ class Command(Base):
         self.assertEqual(self.run_cmd('propose', 'what-is-nothing').code, 2)
         self.assertEqual(self.run_cmd('migrate', BETA).code, 2)
 
+    def test_finish_lists_the_candidates(self):
+        # finish-narrative prints propose's list while the narrative records none, so the agent needn't call it (issue #236)
+        self.write(path(BETA), self.read(path(BETA)).replace('Waiting longer each time spares a struggling server.',
+                                                              'A retry, as [alpha](what-is-alpha.md#3-background) says, spares a struggling server.'))
+        r = self.finish(BETA)
+        self.assertIn('prerequisite candidates: record the direct ones with --prerequisite <slug> (none: --no-prerequisites)\n'
+                      f'{BETA} (prerequisites: none)\n  {ALPHA}: links to it 1 time(s)', r.out)
+        data = json.loads(self.finish(BETA, '--json').out)
+        self.assertEqual(data['prerequisite_candidates']['candidates'][ALPHA]['links'], 1)
+        for given in (('--no-prerequisites',), ('--prerequisite', ALPHA), ()):  # none wanted, or recorded: no list
+            r = self.finish(BETA, *given)
+            self.assertNotIn('prerequisite candidates', r.out, given)
+        self.assertNotIn('prerequisite_candidates', json.loads(self.finish(GAMMA, '--json').out))  # no candidates: no list
+
     def test_migrate(self):
         alpha = self.read(path(ALPHA)).replace('## 8. References', '## 8. Where to go next\n\n- [How does gamma work?](how-does-gamma-work.md)\n'
                                                                    '- How does delta work?\n\n### 8.1 Deeper\n\nMore.\n\n## 9. References')

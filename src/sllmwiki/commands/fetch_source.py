@@ -2,7 +2,7 @@
 
   sllmwiki fetch-source <slug> --url URL --tags a,b --license ID [--license-url URL]
                   [--published YYYY-MM-DD] [--file PATH] [--refresh]
-                  [--allow-restricted "<who, when>"] [--json] [--root <wiki>]
+                  [--allow-restricted "<who, when>"] [--print] [--json] [--root <wiki>]
 
 Fetches URL (or reads PATH, a copy you already have of the source at URL) and
 saves it as sllmwiki/sources/<slug>.md: markdown and text byte for byte, an
@@ -29,6 +29,11 @@ public wiki, only openly licensed sources, unless the owner gave permission
 is never worked around. When a copy isn't allowed, record a link instead:
 sllmwiki manifest put-source <slug> --kind link ...
 
+--print then prints what was saved, to read it in the same call: the whole
+source up to 3,000 words; a longer one as each heading, its anchor, its word
+count and its opening paragraph, to choose the sections to read with sllmwiki
+search section (issue #234). With --json, each result's "text" holds it.
+
 --refresh saves a source again (for example when check-upstream says it
 changed); narratives pinned to its old version are then reported by
 wiki-check.
@@ -40,7 +45,7 @@ import argparse
 import os
 import re
 
-from sllmwiki.lib import convert, fetch, footer, layout, manifest, policy, wikiindex
+from sllmwiki.lib import convert, fetch, footer, layout, manifest, policy, search, wikiindex
 from sllmwiki.lib.layout import Cli
 from sllmwiki.lib.util import comma_list, dumps, read_bytes, today
 
@@ -113,6 +118,7 @@ def main(argv):
     p.add_argument('--file')
     p.add_argument('--refresh', action='store_true')
     p.add_argument('--allow-restricted', metavar='WHO_WHEN')
+    p.add_argument('--print', action='store_true')
     p.add_argument('--json', action='store_true')
     p.add_argument('--root')
     args = p.parse_args(argv)
@@ -170,6 +176,8 @@ def main(argv):
             f.write(saved)
         results.append({'slug': slug, 'file': layout.in_content(rel), 'kind': kind, 'bytes': len(saved), 'refreshed': bool(existing),
                         'abstract_draft': not keep_abstract, 'policy': why})
+        if args.print:
+            results[-1]['text'] = search.preview(text.decode('utf-8', 'replace'))
     wikiindex.sync(root, write=True)  # the tag pages list the new source
     if args.json:
         print(dumps(results[0] if not slices else {'slices': results}))
@@ -181,4 +189,6 @@ def main(argv):
     if not keep_abstract:
         print('next: write the abstract of each slice a question reads' if slices else
               f'next: read it and write its abstract: sllmwiki manifest set-abstract {args.slug} --abstract "..."')
+    for r in results if args.print else []:
+        print(f'\n<!-- {r["file"]} -->\n{r["text"]}', end='')
     return 0

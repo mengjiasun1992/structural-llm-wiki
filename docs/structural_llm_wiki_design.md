@@ -670,7 +670,7 @@ sequenceDiagram
     A->>S: finish-narrative: number, record, pin, check
     end
     rect rgb(254, 243, 199)
-    A->>S: cited-sections, narrative-format --stats
+    A->>S: lint-context: cited sections, checks, numbers
     A->>A: lint: claims, consistency, the aim's grades
     A->>GH: commit, and update the description
     end
@@ -810,7 +810,7 @@ flowchart LR
 
 ### 7.3 Lint
 
-Lint is the judgment check: it reads what each claim cites and grades the narrative. Lint takes a narrative, a tag or a description. `cited-sections <narrative>` prints each claim with the exact source section it cites. So lint reads those sections, not whole sources, and reads each section once. It checks:
+Lint is the judgment check: it reads what each claim cites and grades the narrative. Lint takes a narrative, a tag or a description. `cited-sections <narrative>` prints each claim with the exact source section it cites. So lint reads those sections, not whole sources, and reads each section once. `lint-context <narrative> …` prints them together with everything else lint reads (the sibling narratives' Abstract and Terminology, the checks' findings and numbers, the prerequisite candidates), in one call rather than about eight, since each call sends the whole conversation again (issue #230). It checks:
 
 | Category | Catches |
 |---|---|
@@ -855,7 +855,7 @@ The step decides without pausing and says why on the pull request. The owner can
 8. Before you read and Where to go next, here and in the narratives its prerequisites changed (§4.5.2);
 9. the index and tag pages.
 
-`finish-narrative` prints what it changed and any finding it couldn't fix. It runs again after the agent fixes those findings, so `--bump` doesn't bump again when the newest history entry already has the same `--note` (issue #190). `narrative-format --fix-citations` renumbers the citations on their own. `narrative-format --render-mermaid` renders each mermaid diagram with mermaid-cli, when Node is installed: GitHub shows a diagram with a syntax error as an error box, and nothing else catches one. It runs only when asked, since mermaid-cli fetches a headless browser on first use. Each render takes about 11 seconds, and a writer checks again after each round of fixes, so a diagram that rendered is remembered, by a hash of its text and mermaid-cli's version, in a cache every checkout on the machine shares; lint then renders only what the writer changed. A diagram that fails is never remembered. The cheap checks still run in full every time, since a fix can break a rule that passed (issue #226). The instructions name only this command, so no step lists finishing chores.
+`finish-narrative` prints what it changed and any finding it couldn't fix. It runs again after the agent fixes those findings, so `--bump` doesn't bump again when the newest history entry already has the same `--note` (issue #190). `narrative-format --fix-citations` renumbers the citations on their own. `narrative-format --render-mermaid` renders each mermaid diagram with mermaid-cli, when Node is installed: GitHub shows a diagram with a syntax error as an error box, and nothing else catches one. It runs only when asked, since mermaid-cli fetches a headless browser on first use, and `finish-narrative` asks for it, so a writer needs no separate call (issue #236); when the narrative records no prerequisites, `finish-narrative` also lists `prerequisites propose`'s candidates. Each render takes about 11 seconds, and a writer checks again after each round of fixes, so a diagram that rendered is remembered, by a hash of its text and mermaid-cli's version, in a cache every checkout on the machine shares; lint then renders only what the writer changed. A diagram that fails is never remembered. The cheap checks still run in full every time, since a fix can break a rule that passed (issue #226). The instructions name only this command, so no step lists finishing chores.
 
 ## 8. Workflows and steps
 

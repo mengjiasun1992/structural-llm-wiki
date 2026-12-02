@@ -25,11 +25,11 @@ Read in that order, each source once, and only what the plan says: whole sources
 ## 4. Finish
 
 1. Go over the checklists, and fix what fails: each Checklist `--guide` printed.
-2. Check it against the spine and `shared-guide.md`'s Spine, plan, then steps, reading as the reader, new to the topic: they always know where they are on the path and why each paragraph is there. Recompute every worked number, and look at every picture as rendered (`sllmwiki narrative-format --render-mermaid <file>` renders the mermaid ones; when it can't, look at them on GitHub before asking for review). After any rewrite, read it again: a fix can contradict what was there.
-3. Choose its prerequisites: list each term or idea it uses without explaining it, and the narrative that explains it (`sllmwiki prerequisites propose <slug>` lists candidates and their evidence). Keep the direct ones: not one another prerequisite already needs, nor one that is only related, which goes under the Appendix's Where to go next.
-4. Run `sllmwiki finish-narrative <slug> --primary <tags> --supporting <tags> --read <the slugs read in full> --grades <file> --prerequisite <slug> …`, with the grades file from §2 and one `--prerequisite` per prerequisite.
+2. Check it against the spine and `shared-guide.md`'s Spine, plan, then steps, reading as the reader, new to the topic: they always know where they are on the path and why each paragraph is there. Recompute every worked number, and look at every picture as rendered (`finish-narrative`, below, renders the mermaid ones; when it can't, look at them on GitHub before asking for review). After any rewrite, read it again: a fix can contradict what was there.
+3. Run `sllmwiki finish-narrative <slug> --primary <tags> --supporting <tags> --read <the slugs read in full> --grades <file>`, with the grades file from §2.
    - On an update, add `--bump minor --note "<what changed>"`, or `major` for a new answer.
-5. Fix every error it reports in one pass, then run it again (`SKILL.md`, Batch your calls).
+4. Choose its prerequisites: each term or idea it uses without explaining it, and the narrative that explains it, from the candidates and evidence `finish-narrative` lists when none are recorded. Keep the direct ones: not one another prerequisite already needs, nor one that is only related, which goes under the Appendix's Where to go next.
+5. Fix every error it reports in one pass, then run it again with one `--prerequisite <slug>` per prerequisite (`--no-prerequisites` when there are none) (`SKILL.md`, Batch your calls).
 
 ## 5. Summary
 
