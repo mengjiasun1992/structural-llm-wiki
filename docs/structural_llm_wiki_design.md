@@ -379,7 +379,7 @@ A template is a folder with `template.md` and `guide.md`. The skeleton in `templ
 - a heading ending in `(optional)` may be left out;
 - a section holding a `<picture: …>` line needs a picture. The line says what the picture must show and the kinds that fit. The writer picks the format, among `picture_formats`, that shows it best.
 
-A short YAML header gives `description`, `use_when`, `max_words` (the body's budget) and `abstract_words`.
+A short YAML header gives `description`, `use_when`, `max_words` (the body's budget) and `abstract_words`. `--skeleton` names the budget, and a length to draft to, 90% of it: writers that saw the number only when choosing a template drafted a few percent over and spent eight or nine calls trimming (#226). A body over its budget (`BODY_LENGTH`) says by how much, and asks for one secondary example or variant moved to the Appendix in one edit.
 
 The guide holds the style. Its sections are audience and purpose with its aim, voice and tone, structure, evidence, length, checklist, and, for the bundled templates, examples. Every template's guide is written for a reader new to the topic: the problem before the mechanism, prerequisites before use, one notation throughout, rules of thumb for every parameter. The guide's Examples section says where the narrative's one or two key examples appear in each of its sections. So the reader never switches context to follow a point.
 
@@ -701,6 +701,7 @@ Until the user answers, nothing is read beyond the abstracts, and nothing change
 
   The wiki's `review-checklist` check stays red until every box is ticked. So a change is reviewed even when its owner can merge without a required review.
 - A step run on its own opens its own pull request. Lint started by `ingest` or `narrative` shares its caller's pull request.
+- **Runs in parallel.** Builds on different questions can run at once, one worktree each: `publish start` branches from the remote's default branch when another worktree has it checked out. The pull request that merges second conflicts where both runs added to `tags.yaml`, the manifests and the generated pages, though no entry changed on both sides. `sllmwiki publish sync` merges the default branch in, the three YAML files entry by entry (`lib/yamlmerge.py`: each entry one side changed takes that side's; one both changed differently is left for the agent), and regenerates the pages. In the owner's measured runs (#226), three builds in parallel took about the time of one, and these conflicts were resolved by hand.
 - **The owner merges.** Runs never merge. Feedback is applied by rerunning on the same branch; the pull request is updated, never replaced.
 - If the user asks for a different flow ("merge it for me", "use branch X"), that request wins.
 - An example: [the demo wiki's PR #6](https://github.com/mengjiasun1992/sllmwiki-demo/pull/6), one run's pull request, and [its commits](https://github.com/mengjiasun1992/sllmwiki-demo/commits/main) for the messages below.

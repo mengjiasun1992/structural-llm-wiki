@@ -167,7 +167,9 @@ def check(root, rel, text, settings, offered):
             out.append(('error', 'ABSTRACT_LENGTH', 1, f'the Abstract has {n} words; {template.name} wants {lo}-{hi}'))
         body = words(body_lines(annotations.without(text)))  # readers' annotations are theirs, not the budget's
         if body > template.max_words:
-            out.append(('warning', 'BODY_LENGTH', 1, f'the body has {body} words, over {template.name}\'s budget of {template.max_words}'))
+            out.append(('warning', 'BODY_LENGTH', 1, f'the body has {body} words, over {template.name}\'s budget of {template.max_words} by '
+                                                     f'{body - template.max_words}: move one secondary example or variant to the Appendix '
+                                                     'in one edit, rather than trimming sentence by sentence'))
     out += numbering.check(text)
     out += citations.check(text)
     out += check_citation_targets(root, rel, text)

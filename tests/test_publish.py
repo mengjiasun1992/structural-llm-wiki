@@ -210,6 +210,64 @@ class Publish(helpers.WikiTestCase):
         self.assertEqual(r.code, 0, r.err)
         self.assertIn("1 error(s) in files this run didn't change, left for the owner", r.out)
 
+    def other_run_merged(self, tag):
+        """Another run, in its own clone, adds a tag and its page, and merges into origin's mainline."""
+        clone = os.path.join(self.outside, 'other')
+        helpers.git(self.outside, 'clone', '-q', self.origin, clone)
+        self.assertEqual(helpers.run('manifest.py', ['--root', clone, 'add-tag', tag, '--parent', 'root-topic', '--description', f'The {tag}']).code, 0)
+        helpers.git(clone, 'add', '-A')
+        helpers.git(clone, 'commit', '-qm', f'add {tag}')
+        helpers.git(clone, 'push', '-q', 'origin', 'mainline')
+        return clone
+
+    def test_parallel_runs_sync(self):
+        # two runs at once (issue #226): the second, after the first merges, merges it in entry by entry
+        self.nocheck.stop()
+        self.pub('start', 'mine', '--title', 'T', '--prompt', 'p')
+        self.assertEqual(helpers.run('manifest.py', ['--root', self.root, 'add-tag', 'mine', '--parent', 'root-topic',
+                                                     '--description', 'The mine']).code, 0)
+        self.assertEqual(self.pub('commit', 'tags', '--subject', 'Tags').code, 0)
+        self.other_run_merged('theirs')
+        r = self.pub('sync')
+        self.assertEqual(r.code, 0, r.err)
+        self.assertIn('merged origin/mainline into sllmwiki/mine', r.out)
+        tags = helpers.read(self.root, 'sllmwiki/tags/tags.yaml')
+        self.assertIn('\nmine:\n', tags)
+        self.assertIn('\ntheirs:\n', tags)
+        self.assertNotIn('<<<<<<<', tags + helpers.read(self.root, 'sllmwiki/.SLLMWIKI_INDICES.md'))
+        self.assertEqual(helpers.run('wiki-check.py', ['--root', self.root]).code, 0)  # pages regenerated for both
+        self.assertEqual(helpers.git(self.root, 'rev-parse', 'HEAD').stdout, helpers.git(self.origin, 'rev-parse', 'sllmwiki/mine').stdout)
+        self.assertEqual(self.pub('sync').code, 0)  # up to date: nothing to do
+
+    def test_sync_leaves_a_real_conflict(self):
+        self.pub('start', 'mine', '--title', 'T', '--prompt', 'p')
+        self.write('notes.md', 'mine\n')
+        self.assertEqual(self.pub('commit', 'lint', '--subject', 'Notes').code, 0)
+        clone = os.path.join(self.outside, 'other')
+        helpers.git(self.outside, 'clone', '-q', self.origin, clone)
+        helpers.write(clone, 'notes.md', 'theirs\n')
+        helpers.git(clone, 'add', '-A')
+        helpers.git(clone, 'commit', '-qm', 'notes')
+        helpers.git(clone, 'push', '-q', 'origin', 'mainline')
+        r = self.pub('sync')
+        self.assertEqual(r.code, 1)
+        self.assertIn('resolve the rest', r.err)
+        self.assertIn('  notes.md', r.err)
+        helpers.git(self.root, 'merge', '--abort')
+        self.write('stray.md', 'x')
+        self.assertIn('the working tree has changes', self.pub('sync').err)
+        helpers.git(self.root, 'switch', '-q', 'mainline')
+        self.assertIn("not on the run's branch", self.pub('sync').err)
+
+    def test_a_run_beside_another_worktree(self):
+        # mainline is checked out here; a second worktree starts its run from origin's mainline
+        other = os.path.join(self.outside, 'second')
+        helpers.git(self.root, 'worktree', 'add', '-q', '--detach', other)
+        r = helpers.run('publish.py', ['--root', other, 'start', 'second', '--title', 'T', '--prompt', 'p'])
+        self.assertEqual(r.code, 0, r.err)
+        self.assertEqual(helpers.git(other, 'rev-parse', '--abbrev-ref', 'HEAD').stdout.strip(), 'sllmwiki/second')
+        self.assertEqual(helpers.git(other, 'rev-parse', 'HEAD').stdout, helpers.git(self.root, 'rev-parse', 'origin/mainline').stdout)
+
     def test_one_call_records_commits_and_opens_the_pull_request(self):
         self.pub('start', 'one-call', '--title', 'T', '--prompt', 'p')
         r = self.pub('commit', 'tags', '--json', '{"title": "Tags", "checklist": ["Tags: a"]}')  # no new tag: nothing to commit
