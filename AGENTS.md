@@ -85,11 +85,12 @@ src/tools/eval-plugin.sh --case <name> --scaffold --allow-tools Bash Write Edit 
   --runs 1 --ablation none --max-cost-usd 3 -j 8 --keep-temp
 
 # before a release: every case, 3 runs each, with the no-plugin baseline
-src/tools/eval-plugin.sh --scaffold --allow-tools Bash Write Edit --max-cost-usd 20 -j 8
+src/tools/eval-plugin.sh --scaffold --allow-tools Bash Write Edit Agent --max-cost-usd 20 -j 8
 ```
 
 - `--scaffold` is required: every case builds its fixture wiki with a scaffold script.
 - Results go to `evals/results/`, which is git-ignored; never commit them.
+- **What a run costs:** `python3 src/tools/eval-stats.py evals/results --baseline evals/baseline.json` prints each case's mean wall time, turns, tokens and cost, and how they moved against the baseline; the Evals workflow puts the same table in its run summary. A change to a step, a workflow or a template that may change how long runs take says in its pull request how the cases it touches moved. The baseline is the last release's: refresh it with `--save evals/baseline.json` from the pre-release run, and commit it with the release.
 - On macOS with Apple's `git`, `git` can't run inside the eval sandbox, so cases that need git (`init-new`, `narrative-publish`, `build-small`, the ingest cases) fail there. Run those on Linux instead: the **Evals** workflow (Actions → Evals → Run workflow) takes a tag or a case, the runs per case, a model, a cost ceiling and whether to add the no-plugin baseline, and keeps the report as an artifact. It needs an `ANTHROPIC_API_KEY` repository secret, costs money per run, and runs only when started by hand. Before a release, run every case three times there with the baseline (`all`, 3 runs, `with-without`); the baseline doubles the runs, so raise the cost ceiling with it.
 
 ## Writing evals

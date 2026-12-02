@@ -262,6 +262,39 @@ def add_narrative(root, slug, question, template='technical_brief_overview', pri
     write(root, 'sllmwiki/narratives/manifest.yaml', read(root, 'sllmwiki/narratives/manifest.yaml') + entry)
 
 
+# Four longer sources and a narrative citing twelve of their sections, for a lint that should read the cited
+# sections (sllmwiki cited-sections), not whole sources (issue #226): each source is about 1,400 words, a cited
+# section about 170.
+CITED_SOURCES = ('backoff-guide', 'retry-budgets', 'jitter-study', 'timeout-notes')
+CITED_SLUG = 'how-do-clients-back-off'
+
+
+def cited_source(slug):
+    """A source of eight ## Part sections, each a paragraph of twelve sentences."""
+    name = slug.replace('-', ' ').capitalize()
+    parts = [f'## Part {k}\n\n' + ' '.join(f'{name}, part {k}, point {j}: a client that fails waits, then tries again.'
+                                           for j in range(1, 13)) + '\n' for k in range(1, 9)]
+    return f'# {name}\n\n' + '\n'.join(parts)
+
+
+def add_cited_narrative(root):
+    """Add CITED_SOURCES and the CITED_SLUG narrative, citing parts 1 to 3 of each, to a fixture wiki."""
+    entries = ''
+    for slug in CITED_SOURCES:
+        body = cited_source(slug)
+        write(root, f'sllmwiki/sources/{slug}.md', body + FOOTER.format(url=f'https://example.com/{slug}', license='CC0-1.0'))
+        entries += (f'\n{slug}:\n  file: sources/{slug}.md\n  kind: text\n  url: https://example.com/{slug}\n'
+                    f'  ingested: "2026-09-02"\n  license: CC0-1.0\n  tags: [leaf-a]\n  abstract: {slug.replace("-", " ").capitalize()}, on how clients retry.\n')
+    write(root, 'sllmwiki/sources/manifest.yaml', read(root, 'sllmwiki/sources/manifest.yaml') + entries)
+    cites = tuple((slug, f'part-{k}') for slug in CITED_SOURCES for k in (1, 2, 3))
+    write(root, f'sllmwiki/narratives/{CITED_SLUG}.md', narrative_text('How do clients back off?', cites))
+    pins = ''.join(f'    {slug}: {md5(cited_source(slug).encode())}\n' for slug in CITED_SOURCES)
+    write(root, 'sllmwiki/narratives/manifest.yaml', read(root, 'sllmwiki/narratives/manifest.yaml')
+          + f'\n{CITED_SLUG}:\n  template: technical_brief_overview\n  tags:\n    primary: [leaf-a]\n    supporting: []\n  read:\n{pins}')
+    from sllmwiki.lib import wikiindex
+    wikiindex.sync(root, write=True)
+
+
 BOOK_EXTRA = """
 The state after step $t$ is $s_t = s_{t-1} + \\alpha e_t$, so old samples fade.
 

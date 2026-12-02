@@ -12,6 +12,7 @@ Unit tests (`tests/`) check the scripts; these evals check the skill's behavior:
 | route-query | a "what does the wiki say" question fires the skill, reads `query.md` and starts with `search.py context` | smoke, routing |
 | route-lint | a lint request reads `steps/lint.md` and gets each cited section from `cited-sections.py` | smoke, routing |
 | route-smes | a "who knows" request reads `steps/smes.md`, lists people with `sllmwiki contributors`, and never ranks them | smoke, routing |
+| lint-delegated | a lint run in a subagent, as a long build runs it, takes a narrative's twelve cited sections from `cited-sections` and reads none of its four sources whole; nothing is changed | lint, cost |
 | lint-reasoning | a lint reports three reasoning errors in a worked example that neither the arithmetic nor the cited source shows: a minimum past the limit its premises set, a list of outcomes that misses one, and a "must" drawn from one system's practice; it changes nothing | lint |
 | route-ingest | a request to save a source reads `steps/ingest.md` and saves through `fetch-source.py` | routing |
 | route-ambiguous | a request naming only a topic asks whether to answer or research, and changes nothing | smoke, routing |
