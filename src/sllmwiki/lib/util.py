@@ -79,6 +79,17 @@ def git_root(cwd=None):
     return p.stdout.strip() if p.returncode == 0 and p.stdout.strip() else None
 
 
+def may_download():
+    """Whether a check may download what it runs (npx's --yes): in CI, where the CI variable is set, or when the user
+    agreed and SLLMWIKI_DOWNLOAD is set; never otherwise, since installing is the user's call (issue #253)."""
+    return any(os.environ.get(v, '').lower() in ('1', 'true', 'yes', 'on') for v in ('CI', 'SLLMWIKI_DOWNLOAD'))
+
+
+def npx_install_flag():
+    """npx's flag: --yes to download a package that isn't there, where allowed; --no to run only one installed or cached."""
+    return '--yes' if may_download() else '--no'
+
+
 def today():
     return datetime.date.today().isoformat()
 

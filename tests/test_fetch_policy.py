@@ -1,12 +1,9 @@
 """Tests for lib/fetch.py and lib/policy.py (no network: a local server and mocks)."""
 
-import io
-import json
 import os
 import subprocess
 import tempfile
 import unittest
-import urllib.error
 from unittest import mock
 
 import helpers
@@ -110,7 +107,7 @@ def completed(stdout='', code=0):
 
 
 class Visibility(unittest.TestCase):
-    def run_with(self, remote, gh=None, api=None, remotes='origin\n'):
+    def run_with(self, remote, gh=None, remotes='origin\n'):
         def fake_run(cmd, **kw):
             if cmd[:3] == ['git', 'config', '--get']:
                 return completed(remote or '', 0 if remote else 2)
@@ -119,24 +116,19 @@ class Visibility(unittest.TestCase):
             if isinstance(gh, Exception):
                 raise gh
             return gh or completed('', 1)
-        with mock.patch.object(policy.subprocess, 'run', side_effect=fake_run), \
-                mock.patch.object(policy.urllib.request, 'urlopen', side_effect=api or urllib.error.URLError('offline')):
+        with mock.patch.object(policy.subprocess, 'run', side_effect=fake_run):
             return policy.visibility('/wiki')
 
     def test_gh_answers(self):
         self.assertEqual(self.run_with('git@github.com:o/r.git', completed('PUBLIC\n')), 'public')
         self.assertEqual(self.run_with('https://github.com/o/r', completed('PRIVATE\n')), 'private')
 
-    def test_without_gh_the_public_api(self):
-        api = mock.MagicMock()
-        api.__enter__.return_value = io.StringIO(json.dumps({'private': False}))
-        self.assertEqual(self.run_with('https://github.com/o/r.git', OSError(), lambda *a, **k: api), 'public')
-        not_found = urllib.error.HTTPError('u', 404, 'nf', {}, io.BytesIO())
-        # a 404 isn't proof of private: GitHub hides a suspended or flagged account's public repositories too
-        self.assertEqual(self.run_with('https://github.com/o/r.git', completed('', 1), mock.Mock(side_effect=not_found)), 'unknown')
-        limited = urllib.error.HTTPError('u', 403, 'rate', {}, io.BytesIO())
-        self.assertEqual(self.run_with('https://github.com/o/r.git', subprocess.TimeoutExpired('gh', 1), mock.Mock(side_effect=limited)), 'unknown')
-        self.assertEqual(self.run_with('https://github.com/o/r.git'), 'unknown')  # offline
+    def test_without_gh_no_web_request(self):
+        # gh can't say: unknown, which Config.toml's visibility settles, never a request to the host's API (issue #253)
+        with mock.patch('urllib.request.urlopen', side_effect=AssertionError('no web request')):
+            self.assertEqual(self.run_with('https://github.com/o/r.git', OSError()), 'unknown')
+            self.assertEqual(self.run_with('https://github.com/o/r.git', completed('', 1)), 'unknown')
+            self.assertEqual(self.run_with('https://github.com/o/r.git', subprocess.TimeoutExpired('gh', 1)), 'unknown')
 
     def test_no_remote_or_another_host(self):
         self.assertEqual(self.run_with(None, remotes=''), 'private')

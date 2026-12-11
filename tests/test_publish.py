@@ -348,8 +348,13 @@ class Publish(helpers.WikiTestCase):
         helpers.git(self.outside, 'clone', '-q', self.origin, other)
         helpers.git(other, 'commit', '-q', '--allow-empty', '-m', 'from a teammate')
         helpers.git(other, 'push', '-q', 'origin', 'mainline')
-        self.assertEqual(self.pub('start', 'run', '--title', 't', '--prompt', 'p').code, 0)
+        before = helpers.git(self.root, 'rev-parse', '--short=7', 'mainline').stdout.strip()
+        r = self.pub('start', 'run', '--title', 't', '--prompt', 'p')
+        self.assertEqual(r.code, 0, r.err)
         self.assertEqual(helpers.git(self.root, 'log', '-1', '--format=%s').stdout.strip(), 'from a teammate')
+        self.assertIn(f'brought your mainline up to origin/mainline: it was behind, at {before}', r.out)  # said, not silent
+        helpers.git(self.root, 'switch', '-q', 'mainline')
+        self.assertNotIn('brought your', self.pub('start', 'again', '--title', 't', '--prompt', 'p').out)  # up to date: nothing to say
 
     def test_commit_refusals(self):
         self.assertIn('no run in progress', self.pub('commit', 'lint', '--tags', 'a', '--subject', 's').err)

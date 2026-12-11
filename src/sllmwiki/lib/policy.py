@@ -10,11 +10,8 @@ see the wiki is the repository's answer; Config.toml's visibility decides only
 when the repository can't say (resolve).
 """
 
-import json
 import re
 import subprocess
-import urllib.error
-import urllib.request
 
 # SPDX ids (and public-domain) whose terms let anyone share a copy
 OPEN_LICENSES = {
@@ -59,8 +56,8 @@ def origin_repo(root):
 
 def observed(root):
     """Who can see the wiki, as the repository shows it: 'public', 'private' (also a wiki with
-    no remote, which only its owner has), or 'unknown' (a remote off GitHub, or GitHub can't
-    say), which counts as public."""
+    no remote, which only its owner has), or 'unknown' (a remote off GitHub, or gh isn't there or
+    signed in to say), which counts as public."""
     repo = origin_repo(root)
     if repo is None:
         has_remote = subprocess.run(['git', 'remote'], cwd=root, capture_output=True, text=True, check=False).stdout.strip()
@@ -72,14 +69,7 @@ def observed(root):
             return 'public' if p.stdout.strip().upper() == 'PUBLIC' else 'private'
     except (OSError, subprocess.TimeoutExpired):
         pass
-    try:  # without gh: the public API sees only public repositories
-        with urllib.request.urlopen(f'https://api.github.com/repos/{repo[0]}/{repo[1]}', timeout=15) as r:
-            return 'private' if json.load(r).get('private') else 'public'
-    except urllib.error.HTTPError as e:
-        e.close()  # a 404 isn't proof of private: GitHub hides a suspended or flagged account's public repositories too
-        return 'unknown'
-    except (urllib.error.URLError, OSError, ValueError):
-        return 'unknown'
+    return 'unknown'  # no web request on the user's behalf: Config.toml's visibility decides, else the stricter public (issue #253)
 
 
 def resolve(seen, declared=''):

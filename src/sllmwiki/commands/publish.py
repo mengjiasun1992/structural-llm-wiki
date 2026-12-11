@@ -159,6 +159,8 @@ def start(root, slug, title, prompt):
             git(root, 'switch', '--quiet', '--no-track', '-c', branch, f'origin/{base}')
         else:
             git(root, 'switch', '--quiet', '--no-track', '-C', base, f'origin/{base}')
+            if local and local != git(root, 'rev-parse', base):  # behind the remote, as checked above: nothing lost
+                print(f'brought your {base} up to origin/{base}: it was behind, at {local[:7]}')
             git(root, 'switch', '--quiet', '-c', branch, base)
     else:
         git(root, 'switch', '--quiet', '-c', branch, base)

@@ -192,6 +192,16 @@ class Init(unittest.TestCase):
         self.init()
         self.assertEqual(self.read('.gitignore'), text)  # nothing more to add
 
+    def test_a_rerun_names_the_version_its_checks_move_to(self):
+        # a plugin update moves the wiki's CI only through init's pull request, which says so (issue #253)
+        self.init()
+        rel = '.github/workflows/wiki-checks.yml'
+        ref = helpers.load_script('init.py').action_ref()
+        helpers.write(self.root, rel, self.read(rel).replace(f'@{ref}', '@v0.9.0'))
+        r = self.init()
+        self.assertIn(f'moved its checks from v0.9.0 to {ref} in {rel}', r.out)
+        self.assertNotIn('moved its checks', self.init().out)  # at the version already: nothing to say
+
     def test_the_action_ref_follows_the_version(self):
         mod = helpers.load_script('init.py')
         with mock.patch.object(mod, '__version__', '1.2.0'):

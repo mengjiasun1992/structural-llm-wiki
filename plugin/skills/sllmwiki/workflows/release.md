@@ -14,7 +14,7 @@ When the owner asks for a preview, run `sllmwiki release preview` from the branc
    - **No GitHub remote, or `gh` isn't signed in:** say so, and stop.
 2. Review the notes it drafted, in `.git/sllmwiki/release/notes.md`. They come from the manifests, so the facts are right. Read them as the release page's reader will: fix wording that is unclear or isn't in the wiki's language, and keep them short. Add nothing the notes' lists and the wiki don't support. Edit the file in place.
 3. When no book format is on, the release has notes and no files: say so, and say how to turn one on (a `Config.toml` change, in a pull request). Release only if the owner still wants it.
-4. Run `sllmwiki release create`, then `sllmwiki release wait`.
+4. Show the owner the version, the files and the notes, and say a published release can't be changed. Run `sllmwiki release create` only on their yes, then `sllmwiki release wait`.
 5. Reply with the version, the release's link, each file with its size, and the notes' Known issues, if any. If the build failed, say what failed and link the run.
 
 Never delete or edit a published release, and never move its tag; a fix is the next release.

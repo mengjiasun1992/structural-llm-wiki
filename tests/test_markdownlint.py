@@ -30,11 +30,21 @@ class Run(helpers.WikiTestCase):
                 mock.patch.object(markdownlint.subprocess, 'run', side_effect=[result] if not isinstance(result, list) else result) as run:
             return markdownlint.run(self.root), run
 
+    def test_no_download_without_consent(self):
+        # off CI, npx runs only an installed or cached markdownlint-cli2, and a skip says what to ask (issue #253)
+        with mock.patch.dict(os.environ, {'CI': '', 'SLLMWIKI_DOWNLOAD': ''}):
+            found, run = self.lint(done(1, '', 'npm error canceled'))
+            self.assertEqual(run.call_args[0][0][1], '--no')
+            self.assertIn('ask the user before installing it: npm install -g markdownlint-cli2@', found[0][3])
+        with mock.patch.dict(os.environ, {'CI': '', 'SLLMWIKI_DOWNLOAD': 'yes'}):  # the user agreed
+            self.assertEqual(self.lint(done(0))[1].call_args[0][0][1], '--yes')
+
     def test_findings(self):
         err = ('markdownlint-cli2 v0.13.0 (markdownlint v0.34.0)\n'
                'sllmwiki/narratives/x.md:12:5 MD038/no-space-in-code Spaces inside code span elements [Context: "` Paris`"]\n'
                'README.md:3 MD051/link-fragments Link fragments should be valid [Context: "[a](#b)"]\n')
-        found, run = self.lint(done(1, 'Summary: 2 error(s)\n', err))
+        with mock.patch.dict(os.environ, {'CI': 'true', 'SLLMWIKI_DOWNLOAD': ''}):  # CI downloads markdownlint-cli2
+            found, run = self.lint(done(1, 'Summary: 2 error(s)\n', err))
         self.assertEqual(found, [
             ('error', 'MD038', 'sllmwiki/narratives/x.md:12', 'markdownlint: Spaces inside code span elements [Context: "` Paris`"]'),
             ('error', 'MD051', 'README.md:3', 'markdownlint: Link fragments should be valid [Context: "[a](#b)"]')])
