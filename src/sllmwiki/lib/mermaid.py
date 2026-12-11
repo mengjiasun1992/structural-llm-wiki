@@ -1,8 +1,9 @@
 """Rendering a narrative's mermaid diagrams, for sllmwiki narrative-format --render-mermaid (issue #190): a
 diagram with a syntax error renders as an error box on GitHub, and nothing else checks it before review.
 
-It runs mermaid-cli (mmdc) through Node's npx, which fetches it, and the headless browser it draws with, on
-first use; that is why it runs only when asked. Without npx, or when the renderer itself fails to start, it
+It runs mermaid-cli (mmdc) through Node's npx. npx downloads it, and the headless browser it draws with, only
+in CI or when the user agreed (util.may_download); otherwise it runs one already installed or cached, and when
+there is none, says so with the command that installs it, for the user to agree to (issue #253). Without npx, or when the renderer itself fails to start, it
 says so in one MERMAID_UNCHECKED warning, and the narrative step has the agent look at the diagrams on GitHub
 instead. SLLMWIKI_MERMAID=off skips it, for tests and sandboxes with no network.
 
@@ -21,6 +22,7 @@ import subprocess
 import tempfile
 
 from . import figures
+from .util import may_download, npx_install_flag
 
 VERSION = '11.4.0'
 TIMEOUT = 300  # seconds: the first run downloads mermaid-cli and a browser
@@ -173,7 +175,7 @@ def render(text):
             with open(src, 'w', encoding='utf-8') as f:
                 f.write(source + '\n')
             try:
-                p = subprocess.run([npx, '--yes', '-p', f'@mermaid-js/mermaid-cli@{VERSION}', 'mmdc', '-q', '-i', src, '-o', svg],
+                p = subprocess.run([npx, npx_install_flag(), '-p', f'@mermaid-js/mermaid-cli@{VERSION}', 'mmdc', '-q', '-i', src, '-o', svg],
                                    capture_output=True, text=True, timeout=TIMEOUT)
             except (OSError, subprocess.TimeoutExpired) as e:
                 return [('warning', 'MERMAID_UNCHECKED', first + 1, f'the renderer couldn\'t run ({e}): look at each diagram on GitHub')]
@@ -184,6 +186,9 @@ def render(text):
                 continue
             if not reason:
                 tail = said[-1] if said else 'no output'
-                return [('warning', 'MERMAID_UNCHECKED', first + 1, f'the renderer couldn\'t run ({tail}): look at each diagram on GitHub')]
+                ask = '' if may_download() else (f'; if mermaid-cli isn\'t installed, ask the user before installing it: '
+                                                 f'npm install -g @mermaid-js/mermaid-cli@{VERSION}')
+                return [('warning', 'MERMAID_UNCHECKED', first + 1, f'the renderer couldn\'t run ({tail}): look at each diagram '
+                                                                    f'on GitHub{ask}')]
             out.append(('error', 'MERMAID_SYNTAX', first + 1, f'this diagram doesn\'t render: {reason}'))
     return out

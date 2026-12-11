@@ -252,7 +252,11 @@ class Init:
     def workflows(self):
         ref = action_ref()
         for name in WORKFLOWS:
-            self.refresh(f'.github/workflows/{name}', read_text(os.path.join(TEMPLATES, name)).replace('{{ref}}', ref))
+            rel = f'.github/workflows/{name}'
+            old = re.search(r'/src/actions/[\w-]+@(v[\w.]+)', read_text(self.path(rel))) if self.exists(rel) else None
+            if old and old.group(1) != ref:  # said in the pull request, for the owner to see the version their CI moves to
+                self.done.append((f'moved its checks from {old.group(1)} to {ref} in', rel))
+            self.refresh(rel, read_text(os.path.join(TEMPLATES, name)).replace('{{ref}}', ref))
 
     def audience(self):
         """The empty audience profile, at the path Config.toml's audience names, unless it exists or the path is ""."""

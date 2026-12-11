@@ -68,6 +68,18 @@ class Render(unittest.TestCase):
         with mock.patch.dict(os.environ, {'SLLMWIKI_CACHE': '', 'XDG_CACHE_HOME': self.cache}):
             self.assertEqual(mermaid._cache(), os.path.join(self.cache, 'sllmwiki', 'mermaid'))
 
+    def test_no_download_without_consent(self):
+        # off CI, npx runs only an installed or cached mermaid-cli, and says what to ask when there's none (issue #253)
+        seen = []
+        real = mermaid.subprocess.run
+        with mock.patch.object(mermaid.subprocess, 'run', side_effect=lambda argv, **k: seen.append(argv[1]) or real(argv, **k)):
+            with mock.patch.dict(os.environ, {'CI': '', 'SLLMWIKI_DOWNLOAD': ''}):
+                crash = mermaid.render(doc(GOOD.replace('A --> B', 'A --> CRASH')))
+            with mock.patch.dict(os.environ, {'CI': 'true'}):
+                mermaid.render(doc(GOOD))
+        self.assertEqual(seen, ['--no', '--yes'])
+        self.assertIn('ask the user before installing it: npm install -g @mermaid-js/mermaid-cli@', crash[0][3])
+
     def test_unchecked(self):
         crash = mermaid.render(doc(GOOD.replace('A --> B', 'A --> CRASH')))
         self.assertEqual([c for _, c, _, _ in crash], ['MERMAID_UNCHECKED'])
