@@ -397,7 +397,8 @@ class Stage(unittest.TestCase):
                       '- **Cited by:** [什么是重试？](#ch--zh-what-is-retry), [What is alpha?](#ch--what-is-alpha)\n', sources)
         self.assertIn('(src--beta-doc)=\n## beta-doc\n\nBeta caching keeps hot data close to readers.\n\n- **License:** CC0-1.0\n- **Original:**', sources)
         self.assertNotIn('gamma-link', sources)  # no chapter links to it
-        self.assertIn('| **Retry** | Sending a failed request again. ([What is alpha?](#ch--what-is-alpha), '
+        self.assertIn('(book--glossary--r)=\n## R\n\n| Term | Kind | Definition |\n|---|---|---|\n'
+                      '| **Retry** | | Sending a failed request again. ([What is alpha?](#ch--what-is-alpha), '
                       '[How does beta work?](#ch--how-does-beta-work)) |\n', st.files['appendix-glossary.md'])
         self.assertLess(st.files['appendix-glossary.md'].index('**Retry**'), st.files['appendix-glossary.md'].index('**重试**'))
         self.assertEqual([line for line in st.files['appendix-questions.md'].split('\n') if line.startswith('- ')], [

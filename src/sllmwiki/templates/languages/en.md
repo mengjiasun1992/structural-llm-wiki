@@ -98,6 +98,8 @@ and `{source}` as they are: the book puts the links and names there.
 | License | |
 | Published | |
 | Cited by | |
+| Kind | |
+| Its terms are in {link}. | |
 | Known issues | |
 | {n} min read | |
 | About {n} min read. | |

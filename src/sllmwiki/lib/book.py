@@ -21,7 +21,7 @@ import re
 
 from . import citations, compat, config, language, layout, manifest, markers, mdlinks, metadata, annotations, numbering, readingorder, tagtree
 from .compat import mask_code_spans, scan
-from . import prerequisites
+from . import prerequisites, tagoverview
 from .util import read_text
 
 TEMPLATE_ORDER = readingorder.TEMPLATE_ORDER  # §5.2
@@ -66,6 +66,10 @@ class Book:
     def order(self):
         """The chapters' slugs in reading order."""
         return [c for p in self.parts for s in p.walk() for c in s.chapters]
+
+    def part(self, tag):
+        """The Part that holds tag (its own, or the sub-chapter it folds into), or None."""
+        return next((s for p in self.parts for s in p.walk() if tag == s.tag or tag in s.folded), None)
 
     def part_of(self, tag):
         """The tag of the part that holds tag: its own, or the sub-chapter it folds into; None outside the book."""
@@ -180,7 +184,9 @@ def _part(tree, tag, depth, chapters, seen):
     see_also = sorted({s for s in filed if s in chapters and s not in mine}, key=lambda s: chapters[s].key())
     if not (mine or see_also or sections):
         return None
-    return Part(tag, tree.tags[tag].get('description') or '', depth, teaching_order(mine), see_also, sections, folded)
+    order = teaching_order(mine)
+    order = [s for s in order if mine[s].template == tagoverview.TEMPLATE] + [s for s in order if mine[s].template != tagoverview.TEMPLATE]
+    return Part(tag, tree.tags[tag].get('description') or '', depth, order, see_also, sections, folded)
 
 
 def _number(parts, prefix=''):
@@ -231,9 +237,9 @@ class Rewritten:
     message) and the link each is about (targets), the sources it links to, and
     the figures it shows (paths under the narratives folder)."""
 
-    def __init__(self, text, problems, sources, figures, targets=()):
+    def __init__(self, text, problems, sources, figures, targets=(), glossary=()):
         self.text, self.problems, self.sources, self.figures = text, problems, sources, figures
-        self.targets = list(targets)
+        self.targets, self.glossary = list(targets), list(glossary)
 
 
 def _version_line(text, pack):
@@ -256,6 +262,9 @@ def rewrite(root, book, slug):
     rel = f'{layout.NARRATIVES}/{slug}.md'
     text = read_text(os.path.join(root, rel))
     _, pack = language.for_narrative(text, config.get(root).settings['language'])
+    overview = book.chapters[slug].template == tagoverview.TEMPLATE
+    if overview:
+        text = _contents(root, book, slug, text, pack)
     version = _version_line(text, pack)
     text, renamed = _for_reader(text)
     text = metadata.without_reading_line(text)  # the line under the title has the reading time
@@ -272,6 +281,8 @@ def rewrite(root, book, slug):
         path, frag = mdlinks.split(dest)
         where = f'{rel}:{n}'
         if not path:
+            if overview and frag in _letters(root, slug):
+                return '#' + _letters(root, slug)[frag]
             if renamed.get(frag):
                 return '#' + section_label(slug, renamed[frag])
             if frag in renamed:  # a section the book leaves out
@@ -293,6 +304,8 @@ def rewrite(root, book, slug):
                 return None
             if not frag:
                 return '#' + chapter_label(base)
+            if book.chapters[base].template == tagoverview.TEMPLATE and frag in _letters(root, base):
+                return '#' + _letters(root, base)[frag]
             theirs = _anchors(root, base)
             if frag not in theirs:
                 fail(dest, 'BOOK_LINK', where, f'{dest}: {base} has no section #{frag}')
@@ -327,6 +340,15 @@ def rewrite(root, book, slug):
             out.append(f'[{line[m.start("text"):m.end("text")]}]({new})' if new else line[m.start('text'):m.end('text')])
             at = m.end()
         lines[i] = ''.join(out) + line[at:]
+    glossary = []
+    if overview:  # its Glossary moves to Appendix B, and a line points there
+        rewritten = '\n'.join(lines)
+        span = tagoverview._span(rewritten, tagoverview.GLOSSARY, 2)
+        if span:
+            glossary = [cells for _, cells in tagoverview.rows(rewritten, tagoverview.GLOSSARY)]
+            link = f'[{pack.t(APPENDICES[1][1])}](#{APPENDICES[1][0]})'
+            lines[span[0] + 1:span[1]] = ['', pack.t('Its terms are in {link}.').replace('{link}', link), '']
+            own = numbering.anchors('\n'.join(lines))
     for anchor, h in sorted(own.items(), key=lambda x: -x[1].line):
         lines.insert(h.line, f'({chapter_label(slug) if h.level == 1 else section_label(slug, anchor)})=')
         if h.level == 1 and version:
@@ -334,7 +356,42 @@ def rewrite(root, book, slug):
     del lines[:scan(lines)[0].count('front')]  # YAML front matter (the Obsidian add-on's) means nothing in a book
     while lines and not lines[0].strip():
         del lines[0]
-    return Rewritten('\n'.join(lines), problems, list(dict.fromkeys(sources)), list(dict.fromkeys(figures)), targets)
+    return Rewritten('\n'.join(lines), problems, list(dict.fromkeys(sources)), list(dict.fromkeys(figures)), targets, glossary)
+
+
+def glossary_label(letter):
+    """Appendix B's label for the terms under a letter (or 0-9)."""
+    return f'{APPENDICES[1][0]}--' + ''.join(c if c.isascii() else f'u{ord(c):x}' for c in letter.lower())
+
+
+def _letters(root, slug):
+    """{anchor in a tag overview: its label in Appendix B}: its Glossary section and each letter or range heading under
+    it, a range going to its first letter."""
+    text = read_text(os.path.join(root, layout.NARRATIVES, f'{slug}.md'))
+    span = tagoverview._span(text, tagoverview.GLOSSARY, 2)
+    if not span:
+        return {}
+    return {a: APPENDICES[1][0] if h.level == 2 else glossary_label(tagoverview.letter(h.title))
+            for a, h in numbering.anchors(text).items() if span[0] <= h.line < span[1] and h.level in (2, 3)}
+
+
+def _contents(root, book, slug, text, pack):
+    """A tag overview's generated list of its narratives as the book has it: in the book's order, each with the part
+    it is in and its owns line, its links rewritten with the others."""
+    lines = text.split('\n')
+    start = next((i for i, line in enumerate(lines) if line.startswith(metadata.OVERVIEW_START)), None)
+    if start is None:
+        return text
+    end = next((i for i in range(start, len(lines)) if lines[i].strip() == metadata.OVERVIEW_END), start)
+    tree = tagoverview._tree(root)
+    covered = set(tagoverview.members(tree).get(slug, []))
+    rows = []
+    for c in [c for c in book.order() if c in covered]:
+        owns = (tree.narratives.get(c) or {}).get('owns')
+        where = part_title(book, book.part(book.chapters[c].tag), pack)
+        rows.append(f'{len(rows) + 1}. [{_escape(book.chapters[c].question)}]({c}.md) ({where})' + (f': {owns}' if owns else ''))
+    lines[start + 1:end] = [''] + rows + ['']
+    return '\n'.join(lines)
 
 
 def without_comments(text):
@@ -560,19 +617,36 @@ def terms(text):
     return out
 
 
-def glossary_page(book, texts, pack):
-    """Appendix B: every term, A to Z; a definition several chapters share is listed once with all of them."""
+def glossary_page(book, texts, pack, glossaries=None):
+    """Appendix B: every term, A to Z under a heading per letter, with its kind: each tag overview's Glossary rows
+    (glossaries, {slug: [cells]}), with the part they belong to, then each other Terminology term, a definition several
+    chapters share listed once with all of them, and each chapter's side by side when they differ."""
+    rows, shared = {}, set()
+    for slug in book.order():
+        for cells in (glossaries or {}).get(slug, []):
+            main, every = tagoverview.names(cells[0])
+            shared |= every
+            part = book.part(book.chapters[slug].tag)
+            where = f'[{part_title(book, part, pack)}](#{part_label(part.tag)})'
+            definition = cells[2] if len(cells) > 2 else ''
+            rows.setdefault(tagoverview.letter(main), []).append((main.casefold(), f'| {cells[0]} | {cells[1]} | {definition} ({where}) |'))
     found = {}
     for slug in book.order():
         for term, definition in terms(texts[slug]):
-            key = term.strip('*').strip().casefold()
-            found.setdefault(key, {'term': term, 'defs': {}})['defs'].setdefault(definition, []).append(slug)
-    if not found:
+            main, every = tagoverview.names(term)
+            if every & shared:  # a chapter's instance of a shared term: the Glossary's row stands for it
+                continue
+            found.setdefault(term.strip('*').strip().casefold(), {'term': term, 'main': main, 'defs': {}})['defs'].setdefault(definition, []).append(slug)
+    for key, v in found.items():
+        for d, chapters in v['defs'].items():
+            rows.setdefault(tagoverview.letter(v['main']), []).append((key, f'| {v["term"]} | | {d} ({", ".join(_link(book, c) for c in chapters)}) |'))
+    if not rows:
         return None
-    rows = ''.join(f'| {v["term"]} | {d} ({", ".join(_link(book, c) for c in chapters)}) |\n'
-                   for _, v in sorted(found.items()) for d, chapters in v['defs'].items())
-    return (f'({APPENDICES[1][0]})=\n# {pack.t(APPENDICES[1][1])}\n\n'
-            f'| {pack.t("Term")} | {pack.t("Definition")} |\n|---|---|\n{rows}')
+    out = [f'({APPENDICES[1][0]})=\n# {pack.t(APPENDICES[1][1])}\n']
+    for letter in sorted(rows):
+        out.append(f'({glossary_label(letter)})=\n## {letter}\n\n| {pack.t("Term")} | {pack.t("Kind")} | {pack.t("Definition")} |\n|---|---|---|\n'
+                   + ''.join(f'{line}\n' for _, line in sorted(rows[letter], key=lambda r: r[0])))
+    return '\n'.join(out)
 
 
 def questions_page(book, texts, pack):
@@ -634,7 +708,7 @@ def stage(root, name, version, date, commit, source=None, title=None, author=Non
     author = author or title
     b = model(root)
     pack = language.pack(config.get(root).settings['language']) or language.ENGLISH
-    files, figures, problems, linked_by, texts = {}, [], list(b.problems), {}, {}
+    files, figures, problems, linked_by, texts, glossaries = {}, [], list(b.problems), {}, {}, {}
     parts = {s.tag: s for p in b.parts for s in p.walk()}
     parent = {c.tag: s for s in parts.values() for c in s.sections}
 
@@ -647,6 +721,7 @@ def stage(root, name, version, date, commit, source=None, title=None, author=Non
     for slug in b.order():
         r = rewrite(root, b, slug)
         texts[slug] = r.text
+        glossaries[slug] = r.glossary
         files[f'chapters/{slug}.md'] = head(b, title, trail(b.part_of(b.chapters[slug].tag)), pack) + r.text.rstrip('\n') + '\n' + ENDMARK
         problems += r.problems
         figures += r.figures
@@ -658,7 +733,7 @@ def stage(root, name, version, date, commit, source=None, title=None, author=Non
     for tag, part in parts.items():
         files[f'parts/{tag}.md'] = head(b, title, trail(tag)[:-1], pack) + part_page(b, part, pack, summaries, minutes)
     pages = [(APPENDICES[0][2], sources_page(b, manifest.load(root, 'sources'), linked_by, pack) if linked_by else None),
-             (APPENDICES[1][2], glossary_page(b, texts, pack)), (APPENDICES[2][2], questions_page(b, texts, pack))]
+             (APPENDICES[1][2], glossary_page(b, texts, pack, glossaries)), (APPENDICES[2][2], questions_page(b, texts, pack))]
     for file, text in pages:
         if text:
             files[f'{file}.md'] = head(b, title, [], pack) + text

@@ -85,6 +85,8 @@ it, and how to write it.
 | License | 许可证 |
 | Published | 发布日期 |
 | Cited by | 引用于 |
+| Kind | 类别 |
+| Its terms are in {link}. | 本部分的术语见{link}。 |
 | Known issues | 已知问题 |
 | {n} min read | 阅读约 {n} 分钟 |
 | About {n} min read. | 阅读约 {n} 分钟。 |
