@@ -147,6 +147,30 @@ def check_question_headings(text):
     return out
 
 
+APPENDIX_OWN = ('Glossary', 'FAQ', prerequisites.BEFORE, prerequisites.NEXT)  # Appendix subsections read on their own
+
+
+def unlinked_appendix(text):
+    """The titles of the Appendix's ### subsections that no line outside them links to, the Glossary, an FAQ and the
+    reading-order sections aside. The body should link each item where it's relevant (shared.md, Appendix); one read
+    on its own, an exercise or further reading, needs no link, so lint judges the list (--stats)."""
+    heads = numbering.headings(text)
+    names = list(numbering.anchors(text))  # each heading's anchor, in order, -1 and -2 added to repeats
+    lines = text.split('\n')
+    own, out, appendix = _titles(APPENDIX_OWN), [], False
+    for j, h in enumerate(heads):
+        title = markers.unmark(h.title).replace(' (optional)', '').strip()
+        if h.level <= 2:
+            appendix = title.lower() in _titles(['Appendix'])
+        if not appendix or h.level != 3 or title.lower() in own:
+            continue
+        end = next((k.line for k in heads[j + 1:] if k.level <= 3), len(lines))
+        link = f'#{names[j]})'
+        if not any(link in line for i, line in enumerate(lines) if not h.line <= i < end):
+            out.append(title)
+    return out
+
+
 def check_stated_order(text, tag):
     """A reading order stated in the body (issue #213): the narrative's prerequisites generate it."""
     return [('warning', 'READING_ORDER_IN_BODY', i, f'"{said}" states where this narrative sits in a reading order, which drifts as '
@@ -226,7 +250,8 @@ def check(root, rel, text, settings, offered):
 
 def stats(root, rel, text, offered):
     """The numbers lint grades a narrative's aim with: its body against the budget, the words in each of
-    its template's sections, its subsections, citations by the authority of what they cite, markers and pictures."""
+    its template's sections, its subsections, citations by the authority of what they cite, markers, pictures, and
+    the Appendix subsections nothing links to."""
     name = metadata.read(text)['template']
     template = offered.get(name)
     heads = [h for h in numbering.headings(text) if h.level == 2]
@@ -254,4 +279,4 @@ def stats(root, rel, text, offered):
             'sections': sections, 'citations': by,
             'markers': {'statements': sum(1 for i, _, _ in used if not lines[i].lstrip().startswith('#')),
                         'headings': sum(1 for i, _, _ in used if lines[i].lstrip().startswith('#'))},
-            'pictures': len(figures.pictures(text))}
+            'pictures': len(figures.pictures(text)), 'appendix_unlinked': unlinked_appendix(text)}

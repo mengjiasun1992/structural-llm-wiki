@@ -361,7 +361,7 @@ Narratives are written in plain sentences (`shared-guide.md`, Plain sentences): 
 - an "it" or bare "this" with nothing clear to point at (`SENTENCE_REFERENCE`);
 - a vague word such as `thing` or `very`, or a qualifier a number should replace, such as `significantly` or `recently`; `often`, `soon`, `better` or `faster` only in a paragraph with no number, since one there usually gives the measure (`SENTENCE_VAGUE`);
 - an authority with no name, such as `experts agree` (`SENTENCE_UNSOURCED`);
-- an abbreviation not spelled out at its first use outside the title and Terminology, other than general computing ones such as `CPU` (`ABBREV_UNDEFINED`), and its spelled-out words written again after it (`ABBREV_LONG_FORM`);
+- an abbreviation not spelled out at its first use outside the title and Terminology, other than general computing ones such as `CPU` (`ABBREV_UNDEFINED`), and its spelled-out words written again after it (`ABBREV_LONG_FORM`), neither in the lines generated from other narratives' titles (the Read first line, Before you read and Where to go next);
 - more than 15% of a narrative's sentences in the passive, once it has 20 (`PASSIVE_SHARE`). A single passive sentence is sometimes right, so only the share is reported. `finish-narrative` also adds a Terminology row for each abbreviation an English narrative spells out and the table lacks, its words as written, so Terminology lists every abbreviation without the writer copying each one (issue #238).
 
 On any narrative, `narrative-format` also warns on a mermaid `pie` (`CHART_PIE`) and on an `xychart` axis with no title (`CHART_AXIS`). It warns, too, on what the guide's Pictures asks of a drawing (issue #237): a flowchart label over six words on a line (`MERMAID_LABEL_LONG`), a flowchart of more than fifteen nodes (`PICTURE_CROWDED`), a dark `classDef` or `style` fill (`MERMAID_FILL_DARK`), an SVG font with no generic family to fall back on (`SVG_FONT`), and an SVG without a `<desc>` (`SVG_DESC`). The thresholds are the guide's own words ("a few words", "about a dozen elements"), not measured in a renderer, so they are warnings. Lint judges what a script can't: a paragraph whose point isn't its first sentence, a number with no baseline, three or more numbers compared outside a table, thin or contrary evidence left unsaid, an SVG chart without units.
@@ -413,7 +413,7 @@ Four are shown in the [demo wiki](https://github.com/mengjiasun1992/sllmwiki-dem
 | `case_study` | faithful, causal, transferable; deep on one case: every event cited, the chain from trigger to impact explained, each lesson with when it holds |
 | `tag_overview` | canonical, complete, concise: each shared term and example once, every one two narratives share, an Overview at a glance |
 
-Lint grades each narrative on each axis of its template's aim: met, partly or missed, with the evidence. `sllmwiki narrative-format --stats` helps. It reports the body against its budget, the words, citations and markers per section, and the citations by the authority of what they cite.
+Lint grades each narrative on each axis of its template's aim: met, partly or missed, with the evidence. `sllmwiki narrative-format --stats` helps. It reports the body against its budget, the words, citations and markers per section, and the citations by the authority of what they cite. It also lists the Appendix subsections nothing links to, for lint to judge rather than warn on: most are items the body forgot to link, but an exercise or further reading stands alone.
 
 #### 4.5.5 A wiki's own templates
 

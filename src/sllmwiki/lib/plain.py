@@ -25,7 +25,7 @@ References, SMEs and Metadata sections are not.
 
 import re
 
-from . import language, markers, numbering
+from . import language, markers, metadata, numbering
 from .compat import mask_spans, scan
 
 MAX_WORDS = 30  # the guide asks for most sentences under 20; past 30, one almost always holds two ideas
@@ -144,9 +144,10 @@ def _abbreviations(line, seen, at, longs=None):
 
 
 def _prose(lines):
-    """(index, line, in Terminology) for each line of prose: not code, math, a table, a quote, a heading, nor the
-    References, SMEs or Metadata."""
+    """(index, line, in Terminology) for each line of prose: not code, math, a table, a quote, a heading, the
+    References, SMEs or Metadata, nor what sllmwiki generates from other narratives (metadata.generated_lines)."""
     kinds, _ = scan(lines)
+    generated = metadata.generated_lines(lines)
     terminology = {t.lower() for t in language.names('Terminology')}
     skip, glossary = False, False
     for i, line in enumerate(lines):
@@ -155,7 +156,7 @@ def _prose(lines):
                 section = re.sub(r'^##\s+(?:[0-9.]+\s+)?', '', line).strip()
                 skip, glossary = _skipped(section), section.lower() in terminology
             continue
-        if not skip and kinds[i] == 'text' and not line.lstrip().startswith(('|', '>', '$$', '!')):
+        if not skip and i not in generated and kinds[i] == 'text' and not line.lstrip().startswith(('|', '>', '$$', '!')):
             yield i, line, glossary
 
 

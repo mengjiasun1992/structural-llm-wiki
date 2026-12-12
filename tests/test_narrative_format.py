@@ -179,6 +179,22 @@ class Command(helpers.WikiTestCase):
         how = next(x for x in s['sections'] if x['section'] == 'How does it work?')
         self.assertEqual((how['citations'], how['markers']), (2, 1))
         self.assertIn('no such file', self.nf('nope.md', '--stats').err)
+        self.assertEqual(s['appendix_unlinked'], [])
+        self.assertNotIn('nothing links to', out)
+
+    def test_stats_lists_appendix_subsections_nothing_links_to(self):
+        text = helpers.narrative_text()
+        appendix = ('## 8. Appendix\n\n### 8.1 Glossary\n\nTerms.\n\n### 8.2 Isolation levels\n\nLevels.\n\n'
+                    '### 8.3 Slurm on Kubernetes [→]\n\nSlurm.\n\n#### 8.3.1 More\n\nSee [it](#83-slurm-on-kubernetes).\n\n'
+                    '### 8.4 Try it\n\nTrace one.\n\n### 8.5 FAQ\n\nQuestions.\n\n')
+        at = text.index('## ', text.index('## 7.') + 3)
+        text = text[:at] + appendix + text[at:]
+        self.write(NARRATIVE, text.replace('Requests fail', 'Requests fail ([Try it](#84-try-it))'))
+        path = os.path.join(self.root, NARRATIVE)
+        s = json.loads(self.nf(path, '--stats', '--json').out)['narratives'][0]
+        # the Glossary and an FAQ stand alone; a link from inside its own subsection doesn't count
+        self.assertEqual(s['appendix_unlinked'], ['Isolation levels', 'Slurm on Kubernetes'])
+        self.assertIn('  Appendix subsections nothing links to: Isolation levels; Slurm on Kubernetes', self.nf(path, '--stats').out)
 
     def test_templates_and_skeleton(self):
         r = self.nf('--templates')

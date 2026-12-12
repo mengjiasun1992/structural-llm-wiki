@@ -114,6 +114,17 @@ class Plain(unittest.TestCase):
         self.assertEqual(self.codes(title), [])  # the title spelled it out
         self.assertEqual(self.codes('# What is an RTT?\n\nThe RTT grows.\n'), ['ABBREV_UNDEFINED'])
 
+    def test_generated_lines_are_skipped(self):
+        # they repeat other narratives' titles (issue #226, mengjia-sllmwiki#110): the Read first line and the
+        # reading-order region, but not the writer's own next reads after it
+        text = ('# How does XLA compile?\n\n*About 9 min read. Read first: [What is a TPU?](what-is-a-tpu.md) '
+                '([Before you read](#81-before-you-read)).*\n\n## 1. Answer\n\nAccelerated Linear Algebra (XLA) compiles.\n\n'
+                '## 8. Appendix\n\n<!-- sllmwiki:reading-order: x -->\n\n### 8.1 Before you read\n\n'
+                '- [What is an HBM?](what-is-an-hbm.md) (about 6 min): the memory.\n\n<!-- /sllmwiki:reading-order -->\n\n'
+                '- [Why is an SRAM fast?](x.md): next.\n')
+        found = [(line, m.split('"')[1]) for _, code, line, m in plain.check(text, 'en') if code == 'ABBREV_UNDEFINED']
+        self.assertEqual(found, [(text.split('\n').index('- [Why is an SRAM fast?](x.md): next.') + 1, 'SRAM')])
+
     def test_long_form_after_its_abbreviation(self):
         cases = (  # (text after the title, the long forms reported)
             ('The round-trip time (RTT) grows. The round-trip time shrinks.', []),  # the same line: written once more there
