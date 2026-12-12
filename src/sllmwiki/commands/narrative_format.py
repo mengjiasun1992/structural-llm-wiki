@@ -31,8 +31,9 @@ narrative shares (design doc §4.5, §4.8, §4.10).
   sllmwiki narrative-format <narrative.md> ... --stats [--json]
       The numbers lint grades a narrative's aim with: the body against its budget,
       the words, subsections, citations and markers in each section, citations
-      by the authority of the sources they cite (the reading plan's grades), and
-      pictures.
+      by the authority of the sources they cite (the reading plan's grades),
+      pictures, and the Appendix's ### subsections nothing outside them links to (the
+      Glossary, an FAQ and the reading-order sections aside), for lint to judge.
   sllmwiki narrative-format --templates     the templates this wiki offers, with use_when, budgets and the aim lint
                                       grades on; a problem with one of the wiki's own (exit 1), and a heading
                                       its language pack doesn't translate (a warning)
@@ -221,4 +222,6 @@ def print_stats(root, files, offered, as_json):
         for s in r['sections']:
             print(f'  {s["section"]}: {s["words"]} words, {s["citations"]} citations, {s["markers"]} markers'
                   + (f', {s["subsections"]} subsections' if s['subsections'] else ''))
+        if r['appendix_unlinked']:
+            print(f'  Appendix subsections nothing links to: {"; ".join(r["appendix_unlinked"])}')
     return 0

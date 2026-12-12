@@ -137,6 +137,22 @@ def with_read_first(text, sentence):
     return '\n'.join(lines)
 
 
+def generated_lines(lines):
+    """The indexes of the lines lib/prerequisites.py and lib/tagoverview.py write (see without_generated): they repeat
+    other narratives' titles and takeaways, so this narrative's prose checks skip them."""
+    found = _reading_line(lines)
+    out = {found[0]} if found and found[3] else set()
+    inside = False
+    for i, line in enumerate(lines):
+        if line.startswith((REGION_START, OVERVIEW_START)):
+            inside = True
+        if inside:
+            out.add(i)
+        if line.strip() in (REGION_END, OVERVIEW_END):
+            inside = False
+    return out
+
+
 def without_generated(text):
     """text without what lib/prerequisites.py writes, the reading-order region in the Appendix and the Read first
     sentence under the title, and the list of its narratives lib/tagoverview.py writes into a tag overview's Overview. They're
