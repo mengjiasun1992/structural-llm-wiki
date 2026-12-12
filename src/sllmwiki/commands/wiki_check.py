@@ -28,6 +28,8 @@ Errors:
   TAG_OVERVIEW_LIST_OUTDATED
                             a tag overview's list of the narratives it covers, in its Overview,
                             isn't what the manifest gives (--fix rewrites it)
+  TERM_NAME_CLASH           one name two Glossary rows, in one tag overview or two, define differently:
+                            give each a precise name (lib/tagoverview.py)
   PREREQUISITE_UNKNOWN, PREREQUISITE_CYCLE
                             a recorded prerequisite that is no narrative; narratives that are,
                             through their prerequisites, each other's
@@ -59,7 +61,8 @@ Warnings:
   PAGE_HANDWRITTEN          a page where a generated one would go, left alone
   FIGURE_UNUSED             a figure in narratives/figures/ that no narrative shows
   TERM_NOT_SHARED           a term two or more narratives under a tag overview define in their
-                            Terminology that its Glossary lacks (lib/tagoverview.py)
+                            Terminology that no Glossary holds (lib/tagoverview.py)
+  GLOSSARY_DUPLICATE        a term two tag overviews' Glossaries both hold: keep it in one, link it from the other
   TAG_OTHER_ROOT            a tag most of whose narratives sit under another root: a reader may not
                             look for it where it is (sllmwiki tag-tree review lists it, and more)
 
@@ -177,6 +180,7 @@ def check(root, fix=False, seen_by=None):
     out += prerequisites.sync(root, fix)[0]  # before the links: a new Appendix renumbers the sections after it
     out += tagoverview.sync(root, fix)[0]
     out += tagoverview.unshared(root)
+    out += tagoverview.clashes(root)
     out += figures.unused(root)
     out += xrefs.check_all(root, fix)
     out += book.check(root)

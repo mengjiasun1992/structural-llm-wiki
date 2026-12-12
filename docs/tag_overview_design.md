@@ -18,12 +18,14 @@ an existing narrative, and nothing merged two narratives once they overlapped.
 | Question | Decision | Why |
 |---|---|---|
 | Where do shared terms and examples live? | In one tag overview per parent tag: a narrative on the bundled `tag_overview` template, with Terminology, an Overview, Shared examples and a Glossary | One home per term and example, like every other rule of the skill. One page per tag, so a reader finds its map, examples and terms together |
-| What does it cover? | Its first primary tag and that tag's descendants | It needs no new field: the tag tree already says what is under what. A narrative goes to the overview of its home tag or the nearest ancestor that has one, so each term lives in exactly one overview |
-| What does the Glossary look like? | Every term, A to Z, one table under a ### per first letter (0-9 for the rest), letters without terms left out. Columns: Term (bold full name, abbreviation, similar terms after "also:"), Kind (a short label: algorithm, library, API, RL concept), Definition (canonical, cited), Link (optional) | The owner's structure: the label sets the intuition, the letters break a long list, and a letter heading has an anchor a narrative can link |
+| What does it cover? | Its first primary tag and that tag's descendants | It needs no new field: the tag tree already says what is under what. A narrative goes to the overview of its home tag or the nearest ancestor that has one |
+| Where does a term live? | In exactly one Glossary in the wiki, the one for the tag that introduces it; other overviews and their narratives link to it. The checks look a term up in every Glossary | One definition per term across the wiki, not per tag |
+| What if two tags use one word for different things? | Neither keeps the bare word: each gets a precise name ("policy model", "routing policy"), one row each. Two rows defining one name differently are an error | The precise names resolve the confusion in the narratives too |
+| What does the Glossary look like? | Every term, A to Z, one table under a ### per first letter (0-9 for the rest), letters without terms left out, a letter past 15 rows split into ranges by the next letters (### Pa–Pl). Columns: Term (bold full name, abbreviation, similar terms after "also:"), Kind (one of a fixed list, `KINDS` in `lib/tagoverview.py`, which the guide lists), Definition (canonical, cited), Link (optional) | The owner's structure: the label sets the intuition, the letters break a long list, and a letter heading has an anchor a narrative can link |
 | What does a narrative keep? | Terminology highlights the terms most relevant to it: a Glossary term copied word for word, linked to its letter section, then its own instance after "; here,"; a reused example linked, recapped in one or two sentences, and worked on; the overview as a prerequisite | The reader still never needs the link to follow, and every copy of a term says the same |
 | What counts toward the budget? | Only the Overview. Terminology isn't counted in any template; a section whose skeleton holds a `<reference: …>` line (Shared examples, Glossary) is reference content, reached by anchor | The examples and Glossary grow with the tag; the budget is for what a reader reads through |
 | What does the Overview list? | The tag's narratives in reading order, each with its owns line, generated between markers by `finish-narrative` and `wiki-check --fix` | It is derived from the manifest, so it stays current. Like Before you read, it counts neither as words nor as a change |
-| When is an example its own page? | Past about 400 words or several figures, as an exception, linked from the overview; no separate template | Most examples are a few paragraphs |
+| What does a shared example hold? | The situation only, set up clearly first: the scene, its parts with names and units, the values, every case the narratives use, its labelled picture; no mechanism, which the narrative that owns it works through. About 250 words; one that needs more moves to its own page, linked from the overview, with no template of its own | The details belong in the right narrative; the overview only makes the situation clear |
 | What does a narrative own? | `owns`, one line in its manifest entry (`finish-narrative --owns`), shown on its tag pages and in its overview's list | Overlap shows at a glance, and lint compares the lines within a tag |
 | What happens to overlapping narratives? | Before writing, a question that an existing narrative covers from another angle is asked about: expand, merge or new. A merge removes the absorbed one with `manifest remove narratives <key> --replaced-by <slug>` | The one question a build asks, like a bare topic. The command repoints every link, keeping an anchor only where the target has that section, and moves prerequisites and `built_on` |
 
@@ -36,9 +38,10 @@ an existing narrative, and nothing merged two narratives once they overlapped.
 
 ## 4. Checks
 
-- **`narrative-format`, `SHARED_TERM_DRIFT` (error):** a Terminology row of a narrative under a tag overview whose term, by any name, is in the Glossary, and whose canonical part differs from the Glossary's definition.
-- **`narrative-format`, `GLOSSARY_ORDER` (warning):** in a tag overview, a Glossary row out of alphabetical order, or under a ### that isn't its first letter.
-- **`wiki-check`, `TERM_NOT_SHARED` (warning):** a term two or more narratives under the overview define in their Terminology that the Glossary lacks; marker, annotation and abbreviation rows aside.
+- **`narrative-format`, `SHARED_TERM_DRIFT` (error):** a Terminology row, a tag overview's own included, whose term, by any name, is in a Glossary, and whose canonical part differs from its definition there (the covering overview's when it holds the term).
+- **`narrative-format`, in a tag overview (warnings):** `GLOSSARY_ORDER`, a row out of alphabetical order or under a ### that isn't its letter or range; `GLOSSARY_SECTION_LONG`, a section past 15 rows; `GLOSSARY_KIND_UNKNOWN`, a Kind not in the list; `SHARED_EXAMPLE_LONG`, a shared example past 250 words.
+- **`wiki-check`, `TERM_NAME_CLASH` (error):** one name two Glossary rows, in one overview or two, define differently; `GLOSSARY_DUPLICATE` (warning), a term two Glossaries both hold.
+- **`wiki-check`, `TERM_NOT_SHARED` (warning):** a term two or more narratives under the overview define in their Terminology that no Glossary holds; marker, annotation and abbreviation rows aside.
 - **`wiki-check`, `TAG_OVERVIEW_LIST_OUTDATED` (error):** the overview's generated list isn't what the manifest gives; `--fix` rewrites it.
 - **Lint:** compares the owns lines and Abstracts within a tag; two narratives explaining one mechanism, or one example set up twice, is a decision: merge, or move the example to the overview.
 
@@ -54,6 +57,6 @@ an existing narrative, and nothing merged two narratives once they overlapped.
 ## 6. For the owner to weigh
 
 1. **The instance separator:** "; here," and ". Here,". A narrative that wants a different phrasing must use one of these, or its row is drift.
-2. **"also:" names are matched:** a similar but different term belongs in its own row, or in the Link column, not after "also:".
+2. **"also:" names are matched,** and clash like any name: a similar but different term belongs in its own row, or in the Link column, not after "also:".
 3. **Nested overviews:** an overview under another's tag takes its narratives; the outer Glossary isn't checked for them.
 4. **Merging deletes the figures folder** of the absorbed narrative: copy a figure into the absorbing narrative's folder first.

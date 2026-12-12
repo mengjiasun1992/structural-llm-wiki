@@ -204,8 +204,7 @@ class Generated(Base):
 
 class Budget(Base):
     def test_only_the_overview_counts(self):
-        many = '\n'.join(f'| **Term {i:02}** | Concept | A definition of term number {i} that runs to about twenty words, as a long one does. | |'
-                          for i in range(60))
+        many = '\n'.join(f'| **Term {i:02}** | Concept | {" ".join(["A long definition."] * 20)} | |' for i in range(15))
         self.add_hub(hub_text(GLOSSARY + f'\n\n### 5.2 T\n\n{HEAD}{many}'))
         rel = f'sllmwiki/narratives/{HUB}.md'
         self.assertEqual(self.codes(rel), [])  # no BODY_LENGTH, and the Glossary is in order
@@ -228,11 +227,63 @@ class GlossaryOrder(Base):
         found = [(c, m) for _, c, _, m in tagoverview.check_glossary(hub_text(swapped))]
         self.assertEqual(found, [('GLOSSARY_ORDER', '"actor" comes before "Advantage": keep the Glossary alphabetical')])
         misplaced = good.replace(row.format('actor'), row.format('Critic'))
-        self.assertEqual([m for _, _, _, m in tagoverview.check_glossary(hub_text(misplaced))], ['"Critic" goes under ### C, not ### A'])
+        self.assertEqual([m for _, _, _, m in tagoverview.check_glossary(hub_text(misplaced))], ['"Critic" goes under ### C, or the range holding it, not ### A'])
         loose = hub_text(f'{HEAD}{TERM}')
-        self.assertEqual([m for _, _, _, m in tagoverview.check_glossary(loose)], ['"Retry" goes under ### R, not straight under the Glossary'])
+        self.assertEqual([m for _, _, _, m in tagoverview.check_glossary(loose)], ['"Retry" goes under ### R, or the range holding it, not straight under the Glossary'])
         self.assertIn(('GLOSSARY_ORDER', 32), self.codes(rel, loose))
         self.assertEqual(tagoverview.check_glossary(helpers.narrative_text()), [])  # no ## Glossary: nothing to check
+
+
+class Sections(Base):
+    def test_ranges_long_sections_kinds_and_examples(self):
+        row = '| **{}** | {} | A term. | |'
+        pa = '\n'.join(row.format(f'Pa{chr(97 + i)}', 'concept') for i in range(16))
+        text = hub_text(f'### 5.1 P\n\n{HEAD}{pa}\n')
+        found = [(c, m) for _, c, _, m in tagoverview.check_glossary(text)]
+        self.assertEqual(found, [('GLOSSARY_SECTION_LONG', '### P has 16 rows, over 15: split it into ranges by the next letters, '
+                                                           'such as ### Pa–Pl and ### Pm–Pz')])
+        split = hub_text(f'### 5.1 Pa–Pl\n\n{HEAD}{row.format("Pax", "model")}\n{row.format("Pipeline", "API or protocol")}\n\n'
+                         f'### 5.2 Pm-Pz\n\n{HEAD}{row.format("PPO", "algorithm")}\n{row.format("Pa", "gadget")}\n')
+        found = [(c, m) for _, c, _, m in tagoverview.check_glossary(split)]
+        self.assertEqual(found, [('GLOSSARY_KIND_UNKNOWN', '"gadget" isn\'t a kind the tag overview\'s guide lists: ' + ', '.join(tagoverview.KINDS)),
+                                 ('GLOSSARY_ORDER', '"Pa" goes under ### P, or the range holding it, not ### Pm-Pz')])
+        self.assertTrue(tagoverview.fits('pipeline', 'Pa–Pl') and not tagoverview.fits('policy', 'Pa–Pl') and tagoverview.fits('policy', 'Pm–Pz') and tagoverview.fits('3D', '0-9'))
+        long = hub_text(examples=' '.join(['A client sends a request.'] * 60))
+        self.assertEqual([c for _, c, _, _ in tagoverview.check_glossary(long)], ['SHARED_EXAMPLE_LONG'])
+
+    def test_the_guide_lists_the_kinds(self):
+        guide = helpers.read(helpers.TEMPLATES, 'narratives/tag_overview/guide.md')
+        self.assertIn('**Kinds:** ' + ', '.join(tagoverview.KINDS) + '.', guide)
+
+
+class AcrossOverviews(Base):
+    def setUp(self):
+        super().setUp()
+        self.add_hub()
+        other = hub_text(GLOSSARY.replace('Sending a failed request again', 'A request sent twice'))
+        self.write('sllmwiki/narratives/beta-overview.md', other)
+        self.write('sllmwiki/narratives/manifest.yaml', self.read('sllmwiki/narratives/manifest.yaml')
+                   + '\nbeta-overview:\n  template: tag_overview\n  tags:\n    primary: [leaf-b]\n    supporting: []\n  read: {}\n')
+
+    def test_a_name_two_glossaries_define_differently_clashes(self):
+        found = [(c, f) for _, c, f, _ in tagoverview.clashes(self.root)]
+        self.assertEqual(found, [('TERM_NAME_CLASH', 'sllmwiki/narratives/what-do-the-narratives-on-root-topic-share.md')])
+        r = helpers.run('wiki-check', ['--json', '--visibility', 'private'], cwd=self.root)
+        self.assertIn('neither keeps the bare word', r.out)
+        self.write('sllmwiki/narratives/beta-overview.md', hub_text())  # the same row in both: one belongs elsewhere
+        self.assertEqual([c for _, c, _, _ in tagoverview.clashes(self.root)], ['GLOSSARY_DUPLICATE'])
+
+    def test_a_term_is_looked_up_in_every_glossary(self):
+        self.write('sllmwiki/narratives/beta-overview.md', hub_text(f'### 5.1 B\n\n{HEAD}| **Backoff** | concept | Waiting longer each time. | |'))
+        self.terminology('| **Backoff** | Waiting. |')  # alpha is under the root's overview, which lacks it
+        self.assertEqual([c for c, _ in self.codes() if c == 'SHARED_TERM_DRIFT'], ['SHARED_TERM_DRIFT'])
+        self.assertEqual(tagoverview.unshared(self.root), [])
+
+    def test_an_overviews_own_terminology_matches_its_glossary(self):
+        rel = 'sllmwiki/narratives/beta-overview.md'
+        text = self.read(rel).replace("The tag's terms are in the [Glossary](#5-glossary).",
+                                      '| Term | Definition |\n|---|---|\n| **Retry** | Sending it again. |')
+        self.assertIn(('SHARED_TERM_DRIFT', 11), self.codes(rel, text))
 
 
 class Merge(Base):

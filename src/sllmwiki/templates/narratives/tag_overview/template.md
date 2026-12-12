@@ -13,18 +13,18 @@ abstract_words: [60, 150]
 
 ## 4. Shared examples (optional)
 
-<reference: each example two or more narratives reuse, reached by anchor and outside the budget>
+<reference: each example two or more narratives reuse, its situation only, about 250 words each, reached by anchor and outside the budget>
 
 ### 4.1 <The example's name>
 
-<Its scene: what system, and what goes wrong without the answer. Its parts, each named, with units. The data and starting values. Every case a narrative uses (A, B, C …), each with the values it starts from. Its picture, each part labelled where it acts.>
+<Its scene: what system, and what goes wrong without the answer. Its parts, each named, with units. The starting values. Every case a narrative uses (A, B, C …), each with the values it starts from. Its picture, each part labelled where it acts. No mechanism: the narrative that owns it works it through.>
 
 ## 5. Glossary
 
-<reference: every term of the tag, A to Z, one table per first letter, reached by anchor and outside the budget>
+<reference: every term the tag introduces, A to Z, one table per first letter (or range, past 15 rows), reached by anchor and outside the budget>
 
 ### 5.1 <A letter>
 
 | Term | Kind | Definition | Link |
 |---|---|---|---|
-| **<full name>** (<abbreviation>), also: <similar term> | <a short label: algorithm, library, API, RL concept, hardware …> | <the full canonical definition every narrative copies, cited> | <the narrative or section that explains it, or nothing> |
+| **<full name>** (<abbreviation>), also: <similar term> | <one of the guide's Kinds> | <the full canonical definition every narrative copies, cited> | <the narrative or section that explains it, or nothing> |

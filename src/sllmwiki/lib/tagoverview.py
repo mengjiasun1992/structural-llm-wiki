@@ -6,18 +6,23 @@ narrative is covered by the overview whose tag is its home tag (lib/readingorder
 overviews cover no overview.
 
 The Glossary is one table per first letter, under a ### heading for each (### A, ### B, …; 0-9 for terms that don't
-start with a letter), in alphabetical order: | Term | Kind | Definition | Link |. A term cell is
+start with a letter; a letter past SECTION_ROWS rows split into ranges, ### Pa–Pl), in alphabetical order:
+| Term | Kind | Definition | Link |, its Kind one of KINDS. A term lives in exactly one Glossary in the wiki. A term cell is
 `**full name** (ABBR), also: other name, other name`; a narrative's Terminology row has the same first cell. Its names
 are the bold text without the parenthesized part, each abbreviation in the parentheses, and each name after "also:",
 compared case-insensitively. A definition's canonical part is what comes before its instance, which starts at
 "; here," or ". Here,"; links to the overview (with their text), citations and markers are left out, other links keep
 their text, and spaces, case and the closing punctuation don't count.
 
-  check(root, rel, text)    SHARED_TERM_DRIFT (error): a Terminology row naming a term of its tag overview's Glossary
-                            whose canonical part differs from the Glossary's definition
-  check_glossary(text)      GLOSSARY_ORDER (warning): a Glossary row out of alphabetical order, or under another letter
+  check(root, rel, text)    SHARED_TERM_DRIFT (error): a Terminology row (a tag overview's own included) naming a term of
+                            any Glossary whose canonical part differs from that Glossary's definition
+  check_glossary(text)      in a tag overview, warnings: GLOSSARY_ORDER, a row out of alphabetical order or under another
+                            letter or range; GLOSSARY_SECTION_LONG, a section past SECTION_ROWS rows; GLOSSARY_KIND_UNKNOWN,
+                            a Kind not in KINDS; SHARED_EXAMPLE_LONG, a shared example past EXAMPLE_WORDS words
   unshared(root)            TERM_NOT_SHARED (warning): a term two or more narratives under a tag overview define in their
-                            Terminology that its Glossary lacks (marker, annotation and abbreviation rows aside)
+                            Terminology that no Glossary holds (marker, annotation and abbreviation rows aside)
+  clashes(root)             TERM_NAME_CLASH (error): one name two Glossary rows define differently; GLOSSARY_DUPLICATE
+                            (warning): a term two Glossaries both hold, which belongs in one
   sync(root, write)         TAG_OVERVIEW_LIST_OUTDATED (error): an overview's generated list of its narratives, in reading
                             order, each with its owns line, isn't current; with write, rewritten
 """
@@ -32,6 +37,11 @@ from .util import read_text, write_text
 TEMPLATE = 'tag_overview'
 GLOSSARY, OVERVIEW = 'Glossary', 'Overview'
 OTHER = '0-9'  # the Glossary's heading for terms that don't start with a letter
+SECTION_ROWS = 15  # past this many rows, a letter's section splits into ranges by the next letters (### Pa–Pl)
+EXAMPLE_WORDS = 250  # a shared example's budget: it sets up the situation; one that needs more is its own page
+# The Glossary's Kind labels, which the tag_overview guide lists (test_tagoverview keeps them equal): extend both together
+KINDS = ('concept', 'algorithm', 'model', 'library', 'framework', 'service', 'API or protocol', 'hardware', 'metric', 'data')
+_RANGE = re.compile(r'([A-Za-z]{1,3})\s*[–-]\s*([A-Za-z]{1,3})\Z')
 START = metadata.OVERVIEW_START + ': written by sllmwiki finish-narrative and wiki-check from the manifest; edit owns lines with finish-narrative --owns -->'
 END = metadata.OVERVIEW_END
 _CELL = re.compile(r'(?<!\\)\|')
@@ -112,25 +122,53 @@ def letter(name):
     return first.upper() if first.isalpha() else OTHER
 
 
+def fits(name, heading):
+    """Whether a term belongs under a Glossary heading: its letter, 0-9, or a range by the next letters (Pa–Pl)."""
+    m = _RANGE.match(heading.strip())
+    if m and len(m.group(1)) + len(m.group(2)) > 2:
+        lo, hi, key = m.group(1).casefold(), m.group(2).casefold(), name.strip().casefold()
+        return lo <= key[:len(lo)] and key[:len(hi)] <= hi
+    return heading.strip() == letter(name)
+
+
 def check_glossary(text):
-    """[(severity, code, line, message)]: GLOSSARY_ORDER for each Glossary row out of alphabetical order, or under a
-    ### heading that isn't its first letter."""
+    """[(severity, code, line, message)] for a tag overview's Glossary and Shared examples (see the module's doc)."""
+    from .narrativecheck import words
+    out = []
+    span = _span(text, 'Shared examples', 2)
+    lines = text.split('\n')
+    for h in [h for h in numbering.headings(text) if h.level == 3 and span and span[0] < h.line < span[1]]:
+        end = next((x.line for x in numbering.headings(text) if x.line > h.line and x.level <= 3), span[1])
+        n = words(lines[h.line + 1:min(end, span[1])])
+        if n > EXAMPLE_WORDS:
+            out.append(('warning', 'SHARED_EXAMPLE_LONG', h.line + 1, f'"{h.title}" has {n} words, over {EXAMPLE_WORDS}: set up only the '
+                                                                     'situation, and move the working-through to the narrative that owns it, '
+                                                                     'or the example to a page of its own'))
     span = _span(text, GLOSSARY, 2)
     if not span:
-        return []
+        return out
     heads = [h for h in numbering.headings(text) if h.level == 3 and span[0] < h.line < span[1]]
-    out, last = [], None
+    kinds = {k.casefold() for k in KINDS}
+    last, count = None, {}
     for i, row in rows(text, GLOSSARY):
         main = names(row[0])[0]
-        under = next((h.title for h in reversed(heads) if h.line < i), None)
-        if under != letter(main):  # a misplaced row is reported once, and the order goes on from the row before it
-            out.append(('warning', 'GLOSSARY_ORDER', i + 1, f'"{main}" goes under ### {letter(main)}, not '
-                                                            + (f'### {under}' if under else 'straight under the Glossary')))
+        head = next((h for h in reversed(heads) if h.line < i), None)
+        count[head.line if head else None] = count.get(head.line if head else None, 0) + 1
+        if len(row) > 1 and row[1].strip().casefold() not in kinds:
+            out.append(('warning', 'GLOSSARY_KIND_UNKNOWN', i + 1, f'"{row[1]}" isn\'t a kind the tag overview\'s guide lists: '
+                                                                  f'{", ".join(KINDS)}'))
+        if not head or not fits(main, head.title):  # a misplaced row is reported once, and the order goes on from the row before it
+            out.append(('warning', 'GLOSSARY_ORDER', i + 1, f'"{main}" goes under ### {letter(main)}, or the range holding it, not '
+                                                            + (f'### {head.title}' if head else 'straight under the Glossary')))
             continue
         if last is not None and main.casefold() < last.casefold():
             out.append(('warning', 'GLOSSARY_ORDER', i + 1, f'"{main}" comes before "{last}": keep the Glossary alphabetical'))
         last = main
-    return out
+    for h in heads:
+        if count.get(h.line, 0) > SECTION_ROWS:
+            out.append(('warning', 'GLOSSARY_SECTION_LONG', h.line + 1, f'### {h.title} has {count[h.line]} rows, over {SECTION_ROWS}: '
+                                                                       'split it into ranges by the next letters, such as ### Pa–Pl and ### Pm–Pz'))
+    return sorted(out, key=lambda f: f[2])
 
 
 def overviews(narratives):
@@ -169,48 +207,81 @@ def _tree(root):
     return tagtree.Tree(manifest.load(root, 'tags'), {}, manifest.load(root, 'narratives'))
 
 
-def _shared(root, overview):
-    """{name: (main name, canonical definition)} of an overview's Glossary (its third column), every name of each row."""
-    path = os.path.join(root, layout.NARRATIVES, f'{overview}.md')
-    text = read_text(path) if os.path.isfile(path) else ''
+def entries(root):
+    """[(overview, line, main name, {names}, canonical definition)] of every Glossary row in the wiki, by overview."""
+    out = []
+    for overview in sorted(overviews(manifest.load(root, 'narratives'))):
+        path = os.path.join(root, layout.NARRATIVES, f'{overview}.md')
+        if not os.path.isfile(path):
+            continue
+        for i, row in rows(read_text(path), GLOSSARY):
+            main, every = names(row[0])
+            out.append((overview, i + 1, main, every, canonical(row[2] if len(row) > 2 else row[-1], overview)))
+    return out
+
+
+def _index(root):
+    """{name: [entries naming it]}."""
     out = {}
-    for _, row in rows(text, GLOSSARY):
-        main, every = names(row[0])
-        definition = row[2] if len(row) > 2 else row[-1]
-        for n in every:
-            out.setdefault(n, (main, canonical(definition, overview)))
+    for e in entries(root):
+        for n in e[3]:
+            out.setdefault(n, []).append(e)
     return out
 
 
 def check(root, rel, text):
     """[(severity, code, line, message)]: SHARED_TERM_DRIFT for each Terminology row whose canonical part differs from
-    the definition its tag overview's Glossary gives the term."""
+    the definition a Glossary gives the term: the covering overview's when it holds the term, else the first that does."""
     slug = os.path.splitext(os.path.basename(rel))[0]
     tree = _tree(root)
-    if slug not in tree.narratives or slug in overviews(tree.narratives):
+    if slug not in tree.narratives:
         return []
-    overview = overview_of(tree, slug)
-    if not overview:
+    index = _index(root)
+    if not index:
         return []
-    shared = _shared(root, overview)
+    own = slug if slug in overviews(tree.narratives) else overview_of(tree, slug)
     out = []
     for i, row in rows(text, 'Terminology'):
-        _, every = names(row[0])
-        found = next((shared[n] for n in sorted(every) if n in shared), None)
-        if found and canonical(row[1], overview) != found[1]:
-            out.append(('error', 'SHARED_TERM_DRIFT', i + 1, f'"{found[0]}" is defined in the Glossary of the tag overview {overview}: copy '
+        found = [e for n in sorted(names(row[0])[1]) for e in index.get(n, [])]
+        if not found:
+            continue
+        overview, _, main, _, definition = next((e for e in found if e[0] == own), found[0])
+        if canonical(row[1], overview) != definition:
+            out.append(('error', 'SHARED_TERM_DRIFT', i + 1, f'"{main}" is defined in the Glossary of the tag overview {overview}: copy '
                                                             'its definition word for word and link it there, then add this narrative\'s '
                                                             'instance after "; here,"'))
     return out
 
 
+def clashes(root):
+    """[(severity, code, file, message)]: TERM_NAME_CLASH for a name two Glossary rows define differently, and
+    GLOSSARY_DUPLICATE for a term two Glossaries both hold alike."""
+    out, seen = [], set()
+    for name, found in sorted(_index(root).items()):
+        for a, b in ((a, b) for k, a in enumerate(found) for b in found[k + 1:]):
+            pair = (a[:2], b[:2])
+            if pair in seen:
+                continue
+            seen.add(pair)
+            where = f'{a[0]} line {a[1]} and {b[0]} line {b[1]}'
+            if a[4] != b[4]:
+                out.append(('error', 'TERM_NAME_CLASH', f'{layout.NARRATIVES}/{b[0]}.md',
+                            f'"{name}" means different things in {where}: neither keeps the bare word; give each a precise name '
+                            '(such as "policy model" and "routing policy"), one row each'))
+            elif a[0] != b[0]:
+                out.append(('warning', 'GLOSSARY_DUPLICATE', f'{layout.NARRATIVES}/{b[0]}.md',
+                            f'"{a[2]}" is in two Glossaries ({where}): keep it in the one for the tag that introduces it, and link '
+                            'it from the other'))
+    return out
+
+
 def unshared(root):
     """[(severity, code, file, message)]: TERM_NOT_SHARED for each term two or more narratives under a tag overview define
-    that its Glossary lacks."""
+    that no Glossary holds."""
     tree = _tree(root)
+    shared = set(_index(root))
     out = []
     for overview, slugs in sorted(members(tree).items()):
-        shared = _shared(root, overview)
         seen = {}
         for slug in sorted(slugs):
             path = os.path.join(root, layout.NARRATIVES, f'{slug}.md')
@@ -218,7 +289,7 @@ def unshared(root):
                 continue
             for _, row in rows(read_text(path), 'Terminology'):
                 main, every = names(row[0])
-                if not main or _ABBREVIATION.match(main) or every & set(shared):
+                if not main or _ABBREVIATION.match(main) or every & shared:
                     continue
                 entry = seen.setdefault(main.casefold(), (main, []))
                 if slug not in entry[1]:
