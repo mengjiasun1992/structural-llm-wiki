@@ -10,7 +10,7 @@ For each question, `sllmwiki search narratives "<keywords>"`. Decide, without as
 - **expand:** one answers part of it, or has newer sources to take in; update that narrative;
 - **new:** no narrative asks this question, and `steps/narrative.md` §1's rule doesn't make it a section or FAQ entry of one (an expand); write one.
 
-When one covers the same mechanism or topic from a different angle, ask the owner, before step 2, whether to expand it, merge the two or write a new one (`steps/narrative.md` §1): the one question a build asks.
+Then check each new or expanded question for overlap, as `steps/narrative.md` §1 says: its planned owns line, main sources, key terms and outline against those of the narratives under its tags. When one shares most of them, ask the owner, before step 2, whether to expand it, merge the two or write a new one: the one question a build asks.
 
 Stop if every question is a reuse: reply with the narratives that answer them.
 
