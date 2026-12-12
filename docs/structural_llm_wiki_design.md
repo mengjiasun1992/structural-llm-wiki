@@ -495,11 +495,11 @@ The wiki keeps verbatim copies, so the skill follows a source policy ("Source po
 
 The judgment is the agent's. The agent reads the source's license or terms and records them (`--license`, `--license-url`). The scripts enforce what can be checked:
 
-- `fetch-source` asks GitHub whether the repository is public. It asks through `gh` only, never with a web request of its own; without it, the answer is "can't say", and `Config.toml`'s `visibility` decides.
+- Who can see the wiki is the owner's declaration, `Config.toml`'s `visibility`, which `init` asks; the skill asks no host. A wiki with no remote is private; CI, which knows, passes `--visibility` to `wiki-check`.
 - `fetch-source` refuses to save a copy whose recorded license isn't open in a public wiki. `--allow-restricted "<who, when>"` records the owner's permission instead, as the source's `permission`. Under `links-only`, `fetch-source` refuses any copy at all.
 - `wiki-check` fails the wiki's CI (`SOURCE_POLICY`) on any saved copy a public wiki may not hold, and on any saved source without its URL and license.
 
-GitHub can't say when the wiki is on another host, when `gh` is signed out, or when GitHub is unreachable. The wiki then counts as public, unless `Config.toml`'s `visibility` declares it private (§4.9). A declaration never loosens what GitHub shows. A repository GitHub shows as public is public whatever `visibility` says, and `wiki-check` reports the contradiction (`VISIBILITY_MISMATCH`). A private repository declared public follows the public policy, to stay ready to publish.
+Without a declaration, a wiki with a remote counts as public, the stricter policy (§4.9). A declaration never loosens what CI shows: a repository CI reports public is public whatever `visibility` says, and `wiki-check` reports the contradiction (`VISIBILITY_MISMATCH`). A private repository declared public follows the public policy, to stay ready to publish.
 
 ### 4.8 Markdown everyone renders alike, and Obsidian
 
@@ -527,7 +527,7 @@ The wiki's CI also runs markdownlint, with rules that catch markdown that render
 
 With the add-on off, nothing Obsidian-specific is written.
 
-**The index.** `sllmwiki/.SLLMWIKI_INDICES.md` is GitHub's map. It holds a mermaid diagram of the tag tree, and the same tree as a nested list of links to the tag pages. GitHub draws a mermaid diagram in an iframe on another host, where a relative `click` link resolves to a missing page (issue #199). So when origin is on GitHub, each node opens its tag page by an absolute URL, `https://github.com/<owner>/<repo>/blob/HEAD/…`. `HEAD` names the default branch, so a clone and a CI checkout write the same index. Without a GitHub remote the nodes don't click, and the list opens the pages. `wiki-check` and `narrative-format` report a relative `click` link on any page (`MERMAID_RELATIVE_CLICK`). The wiki's README links to it.
+**The index.** `sllmwiki/.SLLMWIKI_INDICES.md` is GitHub's map. It holds a mermaid diagram of the tag tree, and the same tree as a nested list of links to the tag pages. GitHub draws a mermaid diagram in an iframe on another host, where a relative `click` link resolves to a missing page (issue #199). So each node opens its tag page by an absolute URL from `Config.toml`'s `browse` template, a file's web page on the default branch with `{path}` filled in, which `init` asks the owner for, suggesting one from the remote. A template on the default branch (on GitHub, `…/blob/HEAD/{path}`) makes a clone and a CI checkout write the same index. Without one, the nodes don't click, and the list opens the pages. `wiki-check` and `narrative-format` report a relative `click` link on any page (`MERMAID_RELATIVE_CLICK`). The wiki's README links to it.
 
 **Reading paths** (issue #206). A tag tree is a map, not a path: it says what a narrative is about, not what to read first. So the index adds, under the tree, a numbered **reading path** per root, computed from the prerequisites (§4.5.2) and always current (`lib/readingorder.py`):
 
@@ -547,7 +547,7 @@ A wiki can keep a `Config.toml` in `sllmwiki/`. Every setting has a default, so 
 ```toml
 [structural-llm-wiki-settings]
 source_copies = "allow"     # "allow": a private wiki keeps reference copies, a public one only openly licensed sources (§4.7); "links-only": no copies, every source a link
-visibility = ""             # "private" or "public": who can see the wiki when GitHub can't say (§4.7); "": ask GitHub, and count as public when it can't say
+visibility = ""             # "private" or "public": who can see the wiki (§4.7), asked by init; "": count as public
 audience = "sllmwiki/.templates/audience.md"  # who the wiki is written for, before the skill and its guides (§4.5.7); "": none
 max_quote_words = 50        # the longest quotation a narrative may take from a source
 smes_exclude = []           # never listed as SMEs, such as the wiki's owner or bots: ["@alice", "dependabot"]
@@ -621,7 +621,7 @@ An annotation is a third kind of statement, beside a source's and the narrative'
 > [* 2026-11-16 mengjiasun1992] The whole network reads like a function of if-blocks…
 ```
 
-- **The marker** is `[* <YYYY-MM-DD> <github username>]`: when and whose. The date comes first, at a fixed width, so annotations scan by time like a log. The username, of any length, comes last, so several readers' annotations stay apart. The space after `*` keeps every renderer from starting emphasis there (checked on GitHub and markdown-it, which MyST uses). So the marker is typed as it shows. It has no `@`, so rendering the narrative notifies no one.
+- **The marker** is `[* <YYYY-MM-DD> <username>]`: when and whose. The date comes first, at a fixed width, so annotations scan by time like a log. The username, of any length, comes last, so several readers' annotations stay apart. The space after `*` keeps every renderer from starting emphasis there (checked on GitHub and markdown-it, which MyST uses). So the marker is typed as it shows. It has no `@`, so rendering the narrative notifies no one.
 - **Intent first.** The agent writes an annotation only from what that reader said, after the two agree on what it means. A conflict with the sources is raised then and settled before anything is written. The agent reframes the annotation in the narrative's style. A run doesn't pause, so inside a run the pull request's checklist lists every annotation added or reframed ("Annotations: each says what you meant"). An annotation whose meaning is unclear waits in the summary's decisions.
 - **A section's footnote, never inline.** An annotation is a quote block of its own at the end of the section's own text, before the next heading. One section is the finest grain, which keeps the narrative's text clean. An annotation on the whole narrative goes in an Appendix section, such as "In my own words". Several annotations on one section are separate quote blocks, newest first.
 - **The agreed understanding, not a transcript.** An annotation states what the reader and the agent agreed, in the reader's framing (their analogies, their pseudocode), with any correction folded in. It is never the reader's first words beside a list of corrections, which reads as confused. It holds no citation or marker.

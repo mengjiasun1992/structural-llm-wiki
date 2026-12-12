@@ -22,9 +22,9 @@ class Defaults(helpers.WikiTestCase):
 
     def test_the_review_table(self):
         # how a run posts its review, the owner's answer in init (docs/any_git_host_design.md)
-        self.assertEqual(config.Config().review, {'enabled': True, 'publish': '', 'checks': 'local'})
+        self.assertEqual(config.Config().review, {'enabled': True, 'publish': '', 'checks': 'local', 'browse': ''})
         c = config.parse('[structural-llm-wiki-review]\nenabled = false\npublish = "tool create {branch}"\n')
-        self.assertEqual(c.review, {'enabled': False, 'publish': 'tool create {branch}', 'checks': 'local'})
+        self.assertEqual(c.review, {'enabled': False, 'publish': 'tool create {branch}', 'checks': 'local', 'browse': ''})
         with self.assertRaises(config.ConfigError) as e:
             config.parse('[structural-llm-wiki-review]\nenabled = "no"\npublsh = "x"\n')
         self.assertTrue(any('review.enabled must be' in p for p in e.exception.problems))

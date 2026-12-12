@@ -5,7 +5,7 @@
 [structural-llm-wiki-settings]
 source_copies = "allow"     # the source policy: "allow" keeps reference copies in a private wiki, only openly licensed ones in a public one; "links-only" keeps no copies
 audience = "sllmwiki/.templates/audience.md"  # who this wiki is written for, over the skill and its guides; a markdown file outside the Obsidian vault, or "" for none
-visibility = ""             # "private" or "public": who can see this wiki when GitHub can't say (another host, gh signed out, GitHub unreachable); a repository GitHub shows public is always public
+visibility = ""             # "private" or "public": who can see this wiki, for the source policy; "": unknown, which counts as public
 max_quote_words = 50        # the longest quotation a narrative may take from a source
 smes_exclude = []           # never listed as SMEs, such as this wiki's owner or bots: ["@alice", "dependabot"]
 markers = true              # false: no [→] or [?] markers in narratives
@@ -37,3 +37,4 @@ create = ""                 # the command that creates a release on your host, w
 enabled = true              # false: post no review; the description, its checklist unticked, goes in a final commit
 publish = ""                # the command, with {base}, {branch}, {title} and {body} (the description's file); it prints the link. "": hand off to you
 checks = "local"            # "local": a run runs sllmwiki ci before posting; "auto": your CI runs it on every review
+browse = ""                 # a file's web page on the default branch, with {path}: the index's map then links to each tag's page; "": no links

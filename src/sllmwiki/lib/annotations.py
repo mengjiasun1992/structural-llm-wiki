@@ -5,7 +5,7 @@ is true.
 
 An annotation is a quote block at the end of a section's own text, after
 everything else and before the next heading, its first line starting with the
-marker [* <YYYY-MM-DD> <github username>]:
+marker [* <YYYY-MM-DD> <username>]:
 
     > [* 2026-11-16 mengjiasun1992] The whole network reads like if-blocks…
 
@@ -113,7 +113,7 @@ def check(text, on=False, names=None):
     for i, col, m in marks:
         dm = _DATE_USER.match(m.group(1))
         if not dm or not _valid_date(dm.group(1)):
-            out.append(('error', 'ANNOTATION_FORMAT', i + 1, f'"{m.group(0)}": an annotation starts [* <YYYY-MM-DD> <github username>]'))
+            out.append(('error', 'ANNOTATION_FORMAT', i + 1, f'"{m.group(0)}": an annotation starts [* <YYYY-MM-DD> <username>]'))
         elif not _starts_quote(lines[i], col):
             out.append(('error', 'ANNOTATION_INLINE', i + 1, f'"{m.group(0)}": an annotation is a quote block of its own, starting with its '
                                                              'marker (> [* date username] …), never inside a paragraph'))

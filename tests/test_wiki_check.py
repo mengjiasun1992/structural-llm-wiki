@@ -37,14 +37,16 @@ class Pages(helpers.WikiTestCase):
         self.assertIn('1. [What is alpha?](../narratives/what-is-alpha.md) · 1 min (supporting)', text)
         self.assertIn('(abstract not written yet): ' + ' '.join(['long'] * 30) + '…', text)
 
-    def test_index_clicks_on_github(self):
+    def test_index_clicks_from_the_browse_template(self):
+        # the map's nodes open their pages by the wiki's own browse URL (Config.toml, asked by init): no host is named
         tree = tagtree.load(self.root)
-        text = wikiindex.render(tree, wikiindex.questions(self.root, tree), ('o', 'wiki'), wikiindex.minutes(self.root, tree))
-        self.assertIn('    click t1 "https://github.com/o/wiki/blob/HEAD/sllmwiki/tags/leaf-a.md"\n', text)
+        browse = 'https://code.example/o/wiki/-/blob/HEAD/{path}'
+        text = wikiindex.render(tree, wikiindex.questions(self.root, tree), browse, wikiindex.minutes(self.root, tree))
+        self.assertIn('    click t1 "https://code.example/o/wiki/-/blob/HEAD/sllmwiki/tags/leaf-a.md"\n', text)
         self.assertEqual(mermaid.check_clicks(text), [])
-        helpers.git(self.root, 'init', '-q')
-        helpers.git(self.root, 'remote', 'add', 'origin', 'git@github.com:o/wiki.git')
-        self.assertEqual(wikiindex.pages(self.root)[layout.INDEX], text)  # what sync writes, from origin
+        self.assertNotIn('click', wikiindex.pages(self.root)[layout.INDEX])  # none set: no clicks, the list below links
+        self.write('sllmwiki/Config.toml', f'[structural-llm-wiki-review]\nbrowse = "{browse}"\n')
+        self.assertEqual(wikiindex.pages(self.root)[layout.INDEX], text)  # what sync writes, from Config.toml
         for line in text.split('\n'):
             if line.startswith('  - [') or line.startswith('- ['):
                 target = line.split('](')[1].split(')')[0]

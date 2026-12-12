@@ -66,8 +66,9 @@ Warnings:
   TAG_OTHER_ROOT            a tag most of whose narratives sit under another root: a reader may not
                             look for it where it is (sllmwiki tag-tree review lists it, and more)
 
---visibility skips asking GitHub who can see the wiki, and stands for its answer;
-Config.toml's visibility decides only when GitHub can't say. Exit code: 0 with no
+--visibility stands for who can see the wiki, as CI knows it; otherwise
+Config.toml's visibility decides, and a wiki with a remote and none declared
+counts as public. Exit code: 0 with no
 errors, 1 with errors, 2 on a usage error.
 """
 
