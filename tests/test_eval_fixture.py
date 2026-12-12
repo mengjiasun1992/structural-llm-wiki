@@ -51,5 +51,18 @@ class Graders(unittest.TestCase):
             if 'max:' in front:
                 self.assertIn('min:', front, path)
 
+
+class Cases(unittest.TestCase):
+    def test_each_case_names_itself_and_a_scaffold_that_exists(self):
+        # an empty case.yaml runs with no fixture: every run then finds no wiki, and every grader fails for that alone
+        for path in glob.glob(os.path.join(helpers.REPO, 'evals', '*', 'case.yaml')):
+            folder = os.path.dirname(path)
+            with open(path, encoding='utf-8') as f:
+                text = f.read()
+            self.assertIn(f'name: {os.path.basename(folder)}\n', text, path)
+            script = text.split('scaffold_script:', 1)[1].split()[0] if 'scaffold_script:' in text else None
+            self.assertTrue(script and os.path.isfile(os.path.join(folder, script)), path)
+
+
 if __name__ == '__main__':
     unittest.main()
