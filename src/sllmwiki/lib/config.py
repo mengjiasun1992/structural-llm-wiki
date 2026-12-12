@@ -30,6 +30,7 @@
     enabled = true
     publish = ""
     checks = "local"
+    browse = ""
 
 Every setting has a default, so the file is optional. Tables whose names don't
 start with structural-llm-wiki- belong to other tools and are left alone; a
@@ -56,7 +57,7 @@ REVIEW = PREFIX + 'review'
 
 DEFAULTS = {
     'source_copies': 'allow',  # "allow": private wikis keep copies, public ones only openly licensed; "links-only": none
-    'visibility': '',          # who can see the wiki, when the repository can't say: "private" or "public"; "": ask it (lib/policy.py)
+    'visibility': '',          # who can see the wiki: "private" or "public"; "": unknown, which counts as public (lib/policy.py)
     'audience': AUDIENCE,      # the audience profile's path in the repository, kept out of the Obsidian vault; "": none
     'max_quote_words': 50,     # the longest quotation a narrative may take from a source
     'smes_exclude': [],        # people and bots never listed as SMEs
@@ -86,6 +87,7 @@ REVIEW_DEFAULTS = {  # how a run posts its review (docs/any_git_host_design.md),
     'enabled': True,  # false: post none; the description, its checklist unticked, goes in a final commit
     'publish': '',    # the command, with {base}, {branch}, {title} and {body} filled in; "": hand off to the owner
     'checks': 'local',  # "local": publish pr runs sllmwiki ci before posting; "auto": the wiki's CI runs it on every review
+    'browse': '',     # a file's web page on the default branch, with {path}: the index's map links to the tag pages; "": no links
 }
 CHECKS = ('local', 'auto')
 

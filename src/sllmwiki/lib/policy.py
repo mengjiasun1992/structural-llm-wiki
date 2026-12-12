@@ -10,7 +10,6 @@ see the wiki is the repository's answer; Config.toml's visibility decides only
 when the repository can't say (resolve).
 """
 
-import re
 import subprocess
 
 # SPDX ids (and public-domain) whose terms let anyone share a copy
@@ -39,37 +38,13 @@ def is_open(license):
     return (license or '').strip().lower() in OPEN_LICENSES
 
 
-GITHUB_URL = re.compile(r'github(?:\.com|-[\w.-]+)?[:/]([^/\s:]+)/([^/\s]+?)(?:\.git)?/?\s*\Z')  # github.com, or an SSH host alias like github-work
-
-
-def github_repo(url):
-    """(owner, repo) for a GitHub remote URL, an SSH host alias included; None for another host."""
-    m = GITHUB_URL.search(url or '')
-    return (m.group(1), m.group(2)) if m else None
-
-
-def origin_repo(root):
-    """(owner, repo) of the wiki's origin on GitHub, as configured (before any insteadOf), or None."""
-    p = subprocess.run(['git', 'config', '--get', 'remote.origin.url'], cwd=root, capture_output=True, text=True, check=False)
-    return github_repo(p.stdout.strip()) if p.returncode == 0 else None
-
-
 def observed(root):
-    """Who can see the wiki, as the repository shows it: 'public', 'private' (also a wiki with
-    no remote, which only its owner has), or 'unknown' (a remote off GitHub, or gh isn't there or
-    signed in to say), which counts as public."""
-    repo = origin_repo(root)
-    if repo is None:
-        has_remote = subprocess.run(['git', 'remote'], cwd=root, capture_output=True, text=True, check=False).stdout.strip()
-        return 'unknown' if has_remote else 'private'
-    try:
-        p = subprocess.run(['gh', 'repo', 'view', f'{repo[0]}/{repo[1]}', '--json', 'visibility', '-q', '.visibility'],
-                           capture_output=True, text=True, check=False, timeout=30)
-        if p.returncode == 0 and p.stdout.strip():
-            return 'public' if p.stdout.strip().upper() == 'PUBLIC' else 'private'
-    except (OSError, subprocess.TimeoutExpired):
-        pass
-    return 'unknown'  # no web request on the user's behalf: Config.toml's visibility decides, else the stricter public (issue #253)
+    """Who can see the wiki, as far as the repository shows it without asking any host: 'private' for a wiki with
+    no remote, which only its owner has, else 'unknown', which Config.toml's visibility settles (init asks it) and
+    which otherwise counts as public, the stricter policy (docs/any_git_host_design.md). CI, which knows, passes
+    --visibility."""
+    has_remote = subprocess.run(['git', 'remote'], cwd=root, capture_output=True, text=True, check=False).stdout.strip()
+    return 'unknown' if has_remote else 'private'
 
 
 def resolve(seen, declared=''):
@@ -104,7 +79,7 @@ def may_copy(source_copies, seen_by, license, permission=None):
         return True, f'{license} is an open license'
     if permission:
         return True, f'the owner gave permission to keep this copy: {permission}'
-    who = 'a public wiki' if seen_by == 'public' else 'a wiki whose visibility GitHub couldn\'t confirm'
+    who = 'a public wiki' if seen_by == 'public' else 'a wiki whose visibility isn\'t declared'
     hint = '' if seen_by == 'public' else ' (if it is private, the owner can declare visibility = "private" in Config.toml)'
     return False, (f'{who}{hint} keeps copies of openly licensed sources only, and {license or "an unknown license"} isn\'t one: record it as a '
                    'link (sllmwiki manifest put-source --kind link), or ask the owner for permission and rerun with --allow-restricted')

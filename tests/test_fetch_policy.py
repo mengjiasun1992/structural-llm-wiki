@@ -107,34 +107,23 @@ def completed(stdout='', code=0):
 
 
 class Visibility(unittest.TestCase):
-    def run_with(self, remote, gh=None, remotes='origin\n'):
+    def run_with(self, remotes='origin\n'):
+        calls = []
+
         def fake_run(cmd, **kw):
-            if cmd[:3] == ['git', 'config', '--get']:
-                return completed(remote or '', 0 if remote else 2)
-            if cmd[:2] == ['git', 'remote']:
-                return completed(remotes)
-            if isinstance(gh, Exception):
-                raise gh
-            return gh or completed('', 1)
-        with mock.patch.object(policy.subprocess, 'run', side_effect=fake_run):
-            return policy.visibility('/wiki')
+            calls.append(cmd)
+            return completed(remotes)
+        with mock.patch.object(policy.subprocess, 'run', side_effect=fake_run), \
+                mock.patch('urllib.request.urlopen', side_effect=AssertionError('no web request')):
+            seen = policy.visibility('/wiki')
+        self.assertEqual([c[:2] for c in calls], [['git', 'remote']])  # git only: no host's tool, no web request
+        return seen
 
-    def test_gh_answers(self):
-        self.assertEqual(self.run_with('git@github.com:o/r.git', completed('PUBLIC\n')), 'public')
-        self.assertEqual(self.run_with('https://github.com/o/r', completed('PRIVATE\n')), 'private')
-
-    def test_without_gh_no_web_request(self):
-        # gh can't say: unknown, which Config.toml's visibility settles, never a request to the host's API (issue #253)
-        with mock.patch('urllib.request.urlopen', side_effect=AssertionError('no web request')):
-            self.assertEqual(self.run_with('https://github.com/o/r.git', OSError()), 'unknown')
-            self.assertEqual(self.run_with('https://github.com/o/r.git', completed('', 1)), 'unknown')
-            self.assertEqual(self.run_with('https://github.com/o/r.git', subprocess.TimeoutExpired('gh', 1)), 'unknown')
-
-    def test_no_remote_or_another_host(self):
-        self.assertEqual(self.run_with(None, remotes=''), 'private')
-        self.assertEqual(self.run_with('https://gitlab.example.com/o/r.git'), 'unknown')
-        self.assertEqual(self.run_with('git@github-work:o/r.git', completed('PRIVATE\n')), 'private')  # an SSH host alias
-
+    def test_no_host_is_asked(self):
+        # who can see a wiki is the owner's declaration (Config.toml, asked by init) or CI's --visibility: no host's
+        # tool or API is asked (docs/any_git_host_design.md)
+        self.assertEqual(self.run_with(''), 'private')  # no remote: only its owner has it
+        self.assertEqual(self.run_with(), 'unknown')  # Config.toml's visibility settles it, else the stricter public
 
 class Declared(unittest.TestCase):
     def test_resolve(self):
@@ -191,7 +180,7 @@ class MayCopy(unittest.TestCase):
         self.assertIn('--allow-restricted', why)
         ok, why = policy.may_copy('allow', 'unknown', None)
         self.assertFalse(ok)
-        self.assertIn('couldn\'t confirm', why)
+        self.assertIn('visibility isn\'t declared', why)
         self.assertIn('visibility = "private"', why)  # how an owner of a private wiki says so
         self.assertNotIn('visibility = "private"', policy.may_copy('allow', 'public', None)[1])
         self.assertIn('an unknown license', why)

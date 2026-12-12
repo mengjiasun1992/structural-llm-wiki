@@ -70,7 +70,7 @@ def excluded(name, email, exclude):
 
 def owners(repo, paths):
     """{owner: [patterns]} from the repository's CODEOWNERS rules that cover any of the paths."""
-    for where in ('.github/CODEOWNERS', 'CODEOWNERS', 'docs/CODEOWNERS'):
+    for where in ('CODEOWNERS', 'docs/CODEOWNERS', '.github/CODEOWNERS', '.gitlab/CODEOWNERS', '.gitea/CODEOWNERS'):  # each host's place
         full = os.path.join(repo, where)
         if os.path.isfile(full):
             break
