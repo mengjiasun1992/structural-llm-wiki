@@ -11,7 +11,8 @@ narrative shares (design doc §4.5, §4.8, §4.10).
         in a narrative a tag overview covers, and in the overview, Terminology rows that give only
         this narrative's context to Glossary terms: a term no Glossary holds (TERM_NOT_IN_GLOSSARY),
         a row restating the Glossary's definition or citing (SHARED_TERM_DRIFT), no line before the
-        table linking the Glossary (TERMINOLOGY_LINK_MISSING, a warning); elsewhere, a row worded
+        table linking the Glossary (TERMINOLOGY_LINK_MISSING, a warning); everywhere, a link to a
+        tag overview's Glossary letter section instead of its Glossary section (GLOSSARY_LETTER_LINK, a warning); elsewhere, a row worded
         otherwise than the Glossary that holds its term (SHARED_TERM_DRIFT: give only the instance,
         "here, ...", or the definition word for word); a term named by an alias the Glossary lists
         after "also:" (TERM_NOT_PRIMARY: an error in Terminology, a warning in the prose); in a tag overview,
