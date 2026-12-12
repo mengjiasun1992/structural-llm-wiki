@@ -79,7 +79,7 @@ def _indent(line):
 
 def scan(lines):
     """A kind for each line: 'front', 'fence' (opening, body and closing fence lines),
-    'indented', 'math' ($$ lines and their body) or 'text'; and the set of text
+    'indented', 'math' (a display formula: from a line starting with $$ to the next ending with it) or 'text'; and the set of text
     lines inside a list. A fence opener is marked 'open'."""
     kinds = ['text'] * len(lines)
     if lines and lines[0].strip() == '---':
@@ -100,7 +100,7 @@ def scan(lines):
             continue
         if math:
             kinds[i] = 'math'
-            math = line.strip() != '$$'
+            math = not line.rstrip().endswith('$$')  # the block closes at the next line ending with $$ (issue #263)
             continue
         if not line.strip():
             blank = True
@@ -112,7 +112,9 @@ def scan(lines):
         m = _FENCE.match(line)
         if m:
             kinds[i], fence = 'open', m.group(2)
-        elif line.strip() == '$$':
+        elif line.lstrip().startswith('$$') and not (len(line.strip()) > 4 and line.rstrip().endswith('$$')):
+            # a display formula opens a block, $$ alone or with the formula after it, so the $$ that closes the latter
+            # never opens another (issue #263); one closed on its own line ($$x$$) stays text, for the rules on it
             kinds[i], math = 'math', True
         if _LIST.match(line):
             in_list = True

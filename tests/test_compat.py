@@ -136,6 +136,22 @@ class Rules(unittest.TestCase):
         self.assertEqual(codes, {r.code for r in RULES})
 
 
+class DisplayMath(unittest.TestCase):
+    # where a display formula opens and closes, for every check that reads lines by their kind (issue #263)
+    def test_cases(self):
+        cases = [  # (lines, their kinds)
+            (['$$\\mathbb{D} = \\dots,', '$$', '', '## After'], ['math', 'math', 'text', 'text']),  # the issue's shape
+            (['$$', 'x = 1', '$$', '## After'], ['math', 'math', 'math', 'text']),
+            (['$$x = 1', 'y = 2 $$', '## After'], ['math', 'math', 'text']),  # closed by a line ending with $$
+            (['$$ x $$', '## After'], ['text', 'text']),  # one line, open and closed: text, for DOLLAR_MATH and others
+            (['$$', 'x', '## Never closed'], ['math', 'math', 'math']),
+            (['```', '$$', '```', '## After'], ['open', 'fence', 'fence', 'text']),  # in code, $$ is code
+        ]
+        for lines, kinds in cases:
+            with self.subTest(lines=lines):
+                self.assertEqual(compat.scan(lines)[0], kinds)
+
+
 class Code(unittest.TestCase):
     """What the table can't show about code and lists."""
 

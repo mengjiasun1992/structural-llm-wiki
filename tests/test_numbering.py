@@ -110,3 +110,12 @@ class Lead(unittest.TestCase):
         self.assertEqual(nb.section(page, 'nope'), None)
         with_heading = '# Gamma\n\nIntro.\n\n## Lead\n\nThe lead section.\n'
         self.assertEqual(nb.section(with_heading, 'lead'), (4, 8))  # a heading named Lead keeps its meaning
+
+
+class AfterDisplayMath(unittest.TestCase):
+    def test_headings_after_a_formula_opened_on_its_text_line(self):
+        # TRL's GRPO docs: $$ and the formula on one line, $$ alone to close; every heading after it was lost (issue #263)
+        doc = ('# GRPO\n\n## Estimating the KL divergence\n\n$$\\mathbb{D}_{\\text{KL}} = \\dots - 1,\n$$\n\n'
+               '### Computing the loss\n\nText.\n\n## Logged metrics\n\nMore.\n')
+        self.assertEqual(list(nb.anchors(doc)), ['grpo', 'estimating-the-kl-divergence', 'computing-the-loss', 'logged-metrics'])
+        self.assertIsNotNone(nb.section(doc, 'computing-the-loss'))
