@@ -2,8 +2,9 @@
 
   sllmwiki doctor [--updates]
 
-git is required; gh, signed in, is recommended (without it, a run prints the
-link to open its pull request). Python 3.9 or later is running this. Prints
+git is required, and Python 3.9 or later is running this. No review system's
+tool is checked here: init works out the wiki's review system first, then asks
+the owner about its tool (docs/any_git_host_design.md). Prints
 what's missing with the command that installs it on this machine, from its
 package manager; a command starting with sudo, the owner runs.
 --updates also asks PyPI for the latest sllmwiki release, the plugin's too,
@@ -26,8 +27,8 @@ from sllmwiki.lib.layout import Cli
 cli = Cli('sllmwiki doctor', 'usage: sllmwiki doctor [--updates]')
 PYPI = 'https://pypi.org/pypi/sllmwiki/json'  # the latest release: the package and the plugin share its version
 UPGRADE = 'claude plugin marketplace update structural-llm-wiki && claude plugin update sllmwiki@structural-llm-wiki'
-DOWNLOADS = {'git': 'https://git-scm.com/downloads', 'gh': 'https://cli.github.com'}
-WINGET = {'git': 'Git.Git', 'gh': 'GitHub.cli'}
+DOWNLOADS = {'git': 'https://git-scm.com/downloads'}
+WINGET = {'git': 'Git.Git'}
 LINUX = ('apt-get', 'dnf', 'yum', 'pacman', 'zypper', 'apk')  # the package managers looked for, in order
 
 
@@ -41,19 +42,15 @@ def _run(*cmd):
 
 
 def install_hint(tool):
-    """The command that installs git or gh here, with this machine's package manager, or where to get it."""
+    """The command that installs git here, with this machine's package manager, or where to get it."""
     system = platform.system()
     if system == 'Darwin':
-        if shutil.which('brew'):
-            return f'brew install {tool}'
-        if tool == 'git':
-            return "xcode-select --install (Apple's command line tools: git)"
-        return f'install Homebrew (https://brew.sh), then: brew install {tool}'
+        return f'brew install {tool}' if shutil.which('brew') else "xcode-select --install (Apple's command line tools: git)"
     if system == 'Linux':
         pm = next((m for m in LINUX if shutil.which(m)), None)
         if not pm:
             return DOWNLOADS[tool]
-        pkg = 'github-cli' if tool == 'gh' and pm in ('pacman', 'apk') else tool
+        pkg = tool
         sudo = '' if hasattr(os, 'geteuid') and os.geteuid() == 0 else 'sudo '
         return {'apt-get': f'{sudo}apt-get install -y {pkg}', 'pacman': f'{sudo}pacman -S --noconfirm {pkg}',
                 'apk': f'{sudo}apk add {pkg}'}.get(pm, f'{sudo}{pm} install -y {pkg}')
@@ -75,19 +72,6 @@ def checks():
                                'or allow the sandbox to run it'))
     else:
         out.append(('missing', f'git (required): {install_hint("git")}'))
-    code, text = _run('gh', 'auth', 'status')
-    if code is None:
-        out.append(('warning', f'gh (recommended, to open pull requests): {install_hint("gh")}'))
-    elif code != 0:
-        out.append(('warning', "gh isn't signed in (recommended): gh auth login"))
-    else:
-        out.append(('ok', 'gh, signed in'))
-        # Over HTTPS, gh's token can't push .github/workflows/ (init's CI) without the
-        # workflow scope. Tokens that don't list their scopes aren't judged.
-        _, remote = _run('git', 'remote', 'get-url', 'origin')
-        if remote.startswith('https://github.com/') and 'Token scopes:' in text and "'workflow'" not in text:
-            out.append(('warning', "gh's token lacks the workflow scope, so a push can't add or change .github/workflows/: "
-                                   'gh auth refresh -h github.com -s workflow'))
     return out
 
 

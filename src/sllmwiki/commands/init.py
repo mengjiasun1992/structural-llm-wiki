@@ -57,7 +57,8 @@ def action_ref():
 
 
 # The settings init asks the owner about: the rest keep their defaults until edited
-ASK = ('language', 'source_copies', 'pdf_book', 'epub_book', 'html_book', 'title', 'author', 'obsidian', 'markers', 'picture_formats', 'smes_exclude')
+ASK = ('language', 'source_copies', 'pdf_book', 'epub_book', 'html_book', 'title', 'author', 'obsidian', 'markers', 'picture_formats', 'smes_exclude',
+       'enabled', 'publish')
 
 
 def settings_of(text):

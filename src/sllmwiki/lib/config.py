@@ -25,6 +25,10 @@
     title = ""
     author = ""
 
+    [structural-llm-wiki-review]
+    enabled = true
+    publish = ""
+
 Every setting has a default, so the file is optional. Tables whose names don't
 start with structural-llm-wiki- belong to other tools and are left alone; a
 problem in ours makes load() raise ConfigError, which wiki-check reports as
@@ -46,6 +50,7 @@ SETTINGS = PREFIX + 'settings'
 TEMPLATES = PREFIX + 'templates'
 ADDONS = PREFIX + 'addons'
 RELEASE = PREFIX + 'release'
+REVIEW = PREFIX + 'review'
 
 DEFAULTS = {
     'source_copies': 'allow',  # "allow": private wikis keep copies, public ones only openly licensed; "links-only": none
@@ -74,6 +79,11 @@ RELEASE_DEFAULTS = {  # what a release attaches (docs/book_design.md §3)
     'author': '',        # its author; empty: the title
 }
 
+REVIEW_DEFAULTS = {  # how a run posts its review (docs/any_git_host_design.md), the owner's answer in init
+    'enabled': True,  # false: post none; the description, its checklist unticked, goes in a final commit
+    'publish': '',    # the command, with {base}, {branch}, {title} and {body} filled in; "": hand off to the owner
+}
+
 
 class ConfigError(Exception):
     def __init__(self, problems):
@@ -84,13 +94,14 @@ class ConfigError(Exception):
 class Config:
     """settings: DEFAULTS merged with the file; templates: {name: {max_words, abstract_words}}
     for the keys the file sets; addons: ADDON_DEFAULTS merged with the file; release:
-    RELEASE_DEFAULTS merged with the file."""
+    RELEASE_DEFAULTS merged with the file; review: REVIEW_DEFAULTS merged with the file."""
 
-    def __init__(self, settings=None, templates=None, addons=None, release=None):
+    def __init__(self, settings=None, templates=None, addons=None, release=None, review=None):
         self.settings = {**DEFAULTS, **(settings or {})}
         self.templates = templates or {}
         self.addons = {**ADDON_DEFAULTS, **(addons or {})}
         self.release = {**RELEASE_DEFAULTS, **(release or {})}
+        self.review = {**REVIEW_DEFAULTS, **(review or {})}
 
     def book_formats(self):
         """The formats a release builds: 'html' for html_book, and so on."""
@@ -198,6 +209,18 @@ def _release(table, problems):
     return out
 
 
+def _review(table, problems):
+    out = {}
+    for key, value in table.items():
+        if key not in REVIEW_DEFAULTS:
+            problems.append(f'unknown setting {REVIEW}.{key}{_hint(key, list(REVIEW_DEFAULTS))}')
+        elif type(value) is not type(REVIEW_DEFAULTS[key]):
+            problems.append(f'{REVIEW}.{key} must be {_kind(REVIEW_DEFAULTS[key])}')
+        else:
+            out[key] = value
+    return out
+
+
 def parse(text):
     """The Config for a Config.toml's text; raises ConfigError listing every problem."""
     try:
@@ -206,7 +229,7 @@ def parse(text):
         raise ConfigError([f'{CONFIG}: {e}']) from None
     problems = []
     parts = {}
-    readers = {SETTINGS: _settings, TEMPLATES: _templates, ADDONS: _addons, RELEASE: _release}
+    readers = {SETTINGS: _settings, TEMPLATES: _templates, ADDONS: _addons, RELEASE: _release, REVIEW: _review}
     for name, table in data.items():
         if not name.startswith(PREFIX):
             continue  # another tool's table
@@ -218,7 +241,7 @@ def parse(text):
             parts[name] = readers[name](table, problems)
     if problems:
         raise ConfigError([f'{CONFIG}: {p}' for p in problems])
-    return Config(parts.get(SETTINGS), parts.get(TEMPLATES), parts.get(ADDONS), parts.get(RELEASE))
+    return Config(parts.get(SETTINGS), parts.get(TEMPLATES), parts.get(ADDONS), parts.get(RELEASE), parts.get(REVIEW))
 
 
 def load(root):
