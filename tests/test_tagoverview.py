@@ -197,6 +197,16 @@ class Drift(Base):
         self.write(ALPHA, self.read(ALPHA).replace(LINK + '\n\n', ''))
         self.assertEqual(self.codes(), [])  # marker rows only: nothing to link
 
+    def test_a_link_to_a_glossary_letter(self):
+        self.add_hub()
+        text = self.read(ALPHA)
+        n = len(text.split('\n'))
+        letters = [(c, line) for c, line in self.codes(ALPHA, text + f'\nSee [Retry]({HUB}.md#51-r).\n') if c == 'GLOSSARY_LETTER_LINK']
+        self.assertEqual(letters, [('GLOSSARY_LETTER_LINK', n + 1)])  # its number shifts when a letter is added
+        for fine in (f'{HUB}.md#5-glossary', f'{HUB}.md#3-overview', f'{HUB}.md#41-the-flaky-checkout'):
+            with self.subTest(link=fine):
+                self.assertNotIn('GLOSSARY_LETTER_LINK', [c for c, _ in self.codes(ALPHA, text + f'\nSee [it]({fine}).\n')])
+
     def test_without_an_overview_terms_are_defined_as_before(self):
         self.add_hub(primary='leaf-b')  # alpha, under leaf-a, has no overview
         self.terminology('| **Backoff** | Waiting longer after each failure. |')

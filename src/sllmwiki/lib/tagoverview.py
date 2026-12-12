@@ -23,7 +23,9 @@ their text, and spaces, case and the closing punctuation don't count.
                             SHARED_TERM_DRIFT for a row naming a Glossary term that restates its definition otherwise
                             (a link and the instance alone pass). Everywhere, TERM_NOT_PRIMARY: a Terminology row
                             (error) or prose (warning) using an "also:" alias instead of the row's primary name, an
-                            alias that is only its abbreviation aside
+                            alias that is only its abbreviation aside; GLOSSARY_LETTER_LINK (warning), a link to another
+                            tag overview's Glossary letter or range section, whose number shifts when a letter is added,
+                            instead of its Glossary section
   abbreviations(root, primary, template)
                             the abbreviations a Glossary gives its terms, for a narrative an overview covers:
                             finish-narrative adds no Terminology row for them
@@ -42,7 +44,7 @@ their text, and spaces, case and the closing punctuation don't count.
 import os
 import re
 
-from . import annotations, compat, language, layout, manifest, markers, metadata, numbering, prerequisites, readingorder, tagtree
+from . import annotations, compat, language, layout, manifest, markers, metadata, numbering, prerequisites, readingorder, tagtree, xrefs
 from .compat import mask_code_spans
 from .util import read_text, write_text
 
@@ -289,6 +291,20 @@ def _links_glossary(text, slug, found):
                for t in targets)
 
 
+def _letter_links(root, rel, text, found):
+    """GLOSSARY_LETTER_LINK findings: links to a letter or range section of a tag overview's (found, its slugs) Glossary."""
+    out = []
+    for i, m, target in xrefs.links(root, rel, text):
+        span = _span(target, GLOSSARY, 2) if target is not None and os.path.splitext(os.path.basename(m.group('file')))[0] in found else None
+        heads = numbering.anchors(target) if span else {}
+        h = heads.get(m.group('anchor'))
+        if h and h.level > 2 and span[0] < h.line < span[1]:
+            glossary = next(a for a, x in heads.items() if x.line == span[0])
+            out.append(('warning', 'GLOSSARY_LETTER_LINK', i + 1, f'link the Glossary section ({m.group("file")}#{glossary}), not '
+                                                                  f'#{m.group("anchor")}: adding a letter renumbers the letters after it'))
+    return out
+
+
 def abbreviations(root, primary, template=None):
     """{abbreviation, lowercase} each Glossary gives a term in parentheses, for a narrative a tag overview covers (by
     its primary tags, as members()) or a tag overview (by its template); otherwise empty, and finish-narrative defines its
@@ -312,7 +328,7 @@ def check(root, rel, text):
     """[(severity, code, line, message)] for the narrative's Terminology and prose (see the module's doc): under a tag
     overview, TERM_NOT_IN_GLOSSARY, TERMINOLOGY_LINK_MISSING and SHARED_TERM_DRIFT for a row restating its Glossary
     definition; elsewhere SHARED_TERM_DRIFT for a row whose canonical part is neither empty, the term's full name, nor
-    the definition a Glossary gives the term; TERM_NOT_PRIMARY for an "also:" alias."""
+    the definition a Glossary gives the term; TERM_NOT_PRIMARY for an "also:" alias; GLOSSARY_LETTER_LINK."""
     from . import plain
     slug = os.path.splitext(os.path.basename(rel))[0]
     tree = _tree(root)
@@ -320,11 +336,11 @@ def check(root, rel, text):
         return []
     found_overviews = overviews(tree.narratives)
     own = slug if slug in found_overviews else overview_of(tree, slug)
+    out = _letter_links(root, rel, text, found_overviews)
     index = _index(root)
     if not index and not own:
-        return []
+        return out
     alias = _aliases(index)
-    out = []
     terms = rows(text, 'Terminology')
     if own and terms and not _links_glossary(text, slug, found_overviews):
         out.append(('warning', 'TERMINOLOGY_LINK_MISSING', _span(text, 'Terminology', 2)[0] + 1,
