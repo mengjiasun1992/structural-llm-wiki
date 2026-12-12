@@ -45,6 +45,8 @@ class Publish(helpers.WikiTestCase):
         # these tests write stand-in files a wiki wouldn't hold; publish pr's wiki-check has its own tests below
         self.nocheck = mock.patch('sllmwiki.commands.wiki_check.check', return_value=[])
         self.nocheck.start()
+        self.noci = mock.patch('sllmwiki.commands.ci.checks', return_value=[])  # sllmwiki ci's own tests are test_ci
+        self.noci.start()
 
     def tearDown(self):
         mock.patch.stopall()
@@ -384,6 +386,25 @@ class Publish(helpers.WikiTestCase):
         self.assertIn('can\'t read the summary', self.pub('summary', 'tags', '--file', '/nope.json').err)
         path = helpers.write(self.outside, 's.json', json.dumps({'title': 'Tags'}))
         self.assertEqual(self.pub('summary', 'tags', '--file', path).code, 0)
+
+    def test_checks_before_posting_unless_ci_runs_them(self):
+        # nothing else runs them on this review: publish pr runs sllmwiki ci on what the run changed (issue #252)
+        self.noci.stop()
+        self.pub('start', 'run', '--title', 'T', '--prompt', 'p')
+        self.write('sllmwiki/narratives/broken.md', 'No title, no template.\n')
+        self.assertEqual(self.pub('commit', 'narrative', '--subject', 'Broken').code, 0)
+        r = self.pub('pr')
+        self.assertEqual(r.code, 1)
+        self.assertIn('the checks fail on what this run changed', r.err)
+        self.assertIn('## narrative-format', r.err)
+        self.assertFalse(os.path.exists(self.log) and 'pr create' in open(self.log).read())  # nothing posted
+        command = f'{os.path.join(self.bin, "gh")} pr create --base {{base}} --head {{branch}} --title {{title}} --body-file {{body}}'
+        self.write('sllmwiki/Config.toml', helpers.read(self.root, 'sllmwiki/Config.toml') + 'checks = "auto"\n')
+        self.assertIn(command, helpers.read(self.root, 'sllmwiki/Config.toml'))
+        self.pub('commit', 'init', '--subject', 'CI runs the checks')
+        r = self.pub('pr')  # the wiki's CI checks every review: posted, for CI to report
+        self.assertEqual(r.code, 0, r.err)
+        self.assertIn('posted https://github.com/o/r/pull/7', r.out)
 
     def test_a_review_it_cant_post_is_handed_off(self):
         # a run doesn't pause: it pushes, says why the review wasn't posted, and how to post it by hand

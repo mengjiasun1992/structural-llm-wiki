@@ -28,6 +28,7 @@
     [structural-llm-wiki-review]
     enabled = true
     publish = ""
+    checks = "local"
 
 Every setting has a default, so the file is optional. Tables whose names don't
 start with structural-llm-wiki- belong to other tools and are left alone; a
@@ -82,7 +83,9 @@ RELEASE_DEFAULTS = {  # what a release attaches (docs/book_design.md §3)
 REVIEW_DEFAULTS = {  # how a run posts its review (docs/any_git_host_design.md), the owner's answer in init
     'enabled': True,  # false: post none; the description, its checklist unticked, goes in a final commit
     'publish': '',    # the command, with {base}, {branch}, {title} and {body} filled in; "": hand off to the owner
+    'checks': 'local',  # "local": publish pr runs sllmwiki ci before posting; "auto": the wiki's CI runs it on every review
 }
+CHECKS = ('local', 'auto')
 
 
 class ConfigError(Exception):
@@ -216,6 +219,8 @@ def _review(table, problems):
             problems.append(f'unknown setting {REVIEW}.{key}{_hint(key, list(REVIEW_DEFAULTS))}')
         elif type(value) is not type(REVIEW_DEFAULTS[key]):
             problems.append(f'{REVIEW}.{key} must be {_kind(REVIEW_DEFAULTS[key])}')
+        elif key == 'checks' and value not in CHECKS:
+            problems.append(f'{REVIEW}.checks must be one of {", ".join(CHECKS)}')
         else:
             out[key] = value
     return out

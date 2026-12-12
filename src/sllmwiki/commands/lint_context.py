@@ -21,26 +21,19 @@ Exit code: 0, 1 when a narrative isn't found, 2 on a usage error.
 """
 
 import argparse
-import contextlib
-import io
 import os
 
 from sllmwiki.commands import cited_sections, narrative_format, prerequisites, tag_tree, wiki_check
 from sllmwiki.lib import layout, manifest, search
 from sllmwiki.lib.layout import Cli
+from sllmwiki.lib.util import run_main
 
 cli = Cli('sllmwiki lint-context', 'usage: sllmwiki lint-context <narrative> ... [--claims-only]')
 
 
 def run(command, argv):
     """What command.main(argv) printed, stdout then stderr; a command that exits (cli.fail) is caught, not passed on."""
-    out, err = io.StringIO(), io.StringIO()
-    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-        try:
-            command.main(argv)
-        except SystemExit:
-            pass
-    return (out.getvalue() + err.getvalue()).rstrip('\n')
+    return run_main(command, argv)[1]
 
 
 def first_sections(text, n=2):

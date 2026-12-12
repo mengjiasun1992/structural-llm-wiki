@@ -35,3 +35,4 @@ author = ""                 # its author; empty: the title
 [structural-llm-wiki-review]
 enabled = true              # false: post no review; the description, its checklist unticked, goes in a final commit
 publish = ""                # the command, with {base}, {branch}, {title} and {body} (the description's file); it prints the link. "": hand off to you
+checks = "local"            # "local": a run runs sllmwiki ci before posting; "auto": your CI runs it on every review

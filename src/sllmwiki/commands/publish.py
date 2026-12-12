@@ -27,7 +27,9 @@
       First runs sllmwiki wiki-check --fix, commits what it fixed as
       "wiki-check fixes", and refuses while an error remains in a file the
       run's branch changed (an error elsewhere is listed, not this run's to
-      fix) (issue #233). Writes the review's description from the summaries:
+      fix) (issue #233); unless Config.toml's checks is "auto" (CI runs them
+      on every review), runs sllmwiki ci --changed and refuses while one fails.
+      Writes the review's description from the summaries:
       the review checklist first, then the decisions, then each step's report,
       then what the run cost: its time, and its turns and tokens from the
       session's transcript (--cost USD adds dollars, when the caller knows
@@ -68,7 +70,7 @@ import shlex
 import shutil
 import subprocess
 
-from sllmwiki.commands import wiki_check
+from sllmwiki.commands import ci, wiki_check
 from sllmwiki.lib import config, layout, narrativecheck, runstats, schema, summarytables, templates, wikiindex, yamlmerge
 from sllmwiki.lib.gitrepo import default_branch, has_remote
 from sllmwiki.lib.layout import Cli
@@ -430,6 +432,11 @@ def pr(root, cost=None, link=None):
         print(f'recorded the review {link}')
         return
     check_wiki(root, state)
+    if config.get(root).review['checks'] != 'auto':  # nothing else runs them on this review: run them here
+        failed = [(name, text) for name, passed, text in ci.checks(root, changed=True, wiki=False) if not passed]
+        if failed:
+            cli.fail('the checks fail on what this run changed; fix them, commit, and run publish pr again:\n'
+                     + '\n'.join(f'## {name}\n{text}' for name, text in failed))
     if cost is not None:
         state['cost'] = cost
         save_state(root, state)
