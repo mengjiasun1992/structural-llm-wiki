@@ -34,7 +34,7 @@ Follow `steps/smes.md` for the questions' tags; it says when there's no one to f
 
 ## 6. Narratives
 
-For each question that isn't a reuse, follow `steps/narrative.md`, without pausing for its overlap check: when it finds a narrative this build already wrote, expand that one; when it finds another run's unmerged one (`<slug>@<branch>`), write this one and list the pair in the summary's decisions, for the owner to merge or keep.
+For each question that isn't a reuse, follow `steps/narrative.md`, its overlap check included, now that the sources are saved; don't pause for what it finds: when it finds a narrative this build already wrote, expand that one; when it finds another run's unmerged one (`<slug>@<branch>`), write this one and list the pair in the summary's decisions, for the owner to merge or keep.
 
 ## 7. Lint
 
