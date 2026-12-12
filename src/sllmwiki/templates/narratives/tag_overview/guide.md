@@ -4,7 +4,7 @@
 
 **Takeaway:** a reader of any narrative under the tag finds each shared term and example defined once, in one place.
 
-**Aim:** canonical, complete, concise. Canonical: each term defined once, from the source that defines it most exactly, cited, under a name that means one thing; each example's situation set up once, with every value its narratives use. Complete: every term two or more of the tag's narratives define, and every example two or more reuse. Concise: an Overview a reader takes in at a glance, and examples that set the scene without explaining it.
+**Aim:** canonical, complete, concise. Canonical: each term defined once, from the source that defines it most exactly, cited, under a name that means one thing; each example's situation set up once, with every value its narratives use. Complete: every term the tag's narratives list in Terminology, and every example two or more reuse. Concise: an Overview a reader takes in at a glance, and examples that set the scene without explaining it.
 
 A tag overview answers no question of its own: it is what the narratives under a parent tag share (`shared.md`, Shared context). It covers its first primary tag and every tag under it, so record that tag first (`--primary <parent tag>`); a narrative belongs to the overview of its own tag or its nearest ancestor that has one. Title it "What do the narratives on <tag> share?".
 
@@ -14,7 +14,7 @@ Present tense, neutral: a reference, not a story. Definitions in the defining so
 
 ## Structure
 
-- **Terminology:** only the terms the Overview and the Shared examples need, each copied from the Glossary that holds it, as in any narrative.
+- **Terminology:** only the terms the Overview and the Shared examples need, as in any narrative under the tag (`shared.md`, Shared context): its line before the table links this page's own Glossary section by its anchor.
 - **Overview:** one paragraph on what the tag is, then what it covers and how its narratives connect, with its map. When that paragraph and the shared examples can't make the tag clear, write a "What is <tag>?" narrative on `concept_brief_overview` and link it here; otherwise there is none. `finish-narrative` and `wiki-check --fix` write the list of its narratives after your text, in reading order, each with its owns line: never edit it.
 - **Shared examples:** one ### each, for an example two or more narratives reuse; one only one narrative uses stays in it. It sets up the situation only, clearly and first: the scene and what goes wrong without the answer, its parts with names and units, the starting values and the assumptions behind them, every case a narrative uses, and its labelled picture. Narratives recap it and refer back here for its values and assumptions. It explains no mechanism: the working-through belongs in the narrative that owns that mechanism. About 250 words each; one that needs more moves to a page of its own, linked from here.
 - **Glossary:** every term the tag introduces, A to Z, under a ### per first letter (### A, ### B, …; ### 0-9 for the rest), letters with no terms left out. A letter past 15 rows splits into ranges by the next letters (### Pa–Pl, ### Pm–Pz). It replaces the Appendix's Glossary, which you leave out. Its four columns:
@@ -37,11 +37,11 @@ Cite each definition and each fact of an example to the section that states it, 
 
 Only the Overview counts toward the budget, and Terminology, as in every template, doesn't; the Glossary is reference, as long as the tag needs.
 
-The checks: `narrative-format` compares each Terminology row, this overview's included, with the Glossary row that holds the same term, in any overview (`SHARED_TERM_DRIFT`): any of their names match, case aside, and the definition, up to "; here," or ". Here,", must be empty (a link to the Glossary and the instance alone) or the Glossary's word for word, links to the overview, citations, markers, case, spaces and the closing period aside. What follows "here," is the narrative's own instance. Here it warns on a row out of order or under the wrong letter or range (`GLOSSARY_ORDER`), a section past 15 rows (`GLOSSARY_SECTION_LONG`), a Kind not listed (`GLOSSARY_KIND_UNKNOWN`) and an example past 250 words (`SHARED_EXAMPLE_LONG`). `wiki-check` reports one name two rows define differently (`TERM_NAME_CLASH`, an error), a term in two Glossaries (`GLOSSARY_DUPLICATE`), and a term two narratives under the tag define that no Glossary holds (`TERM_NOT_SHARED`), abbreviations aside: add it here.
+The checks: `narrative-format` reads each Terminology row under the tag, this overview's included, against the Glossaries, matching any of a term's names, case aside: a term in none is an error (`TERM_NOT_IN_GLOSSARY`), abbreviation rows aside; a row restating its Glossary definition, by citing or by opening with the definition's words, is an error (`SHARED_TERM_DRIFT`); a table with no line before it linking a Glossary is a warning (`TERMINOLOGY_LINK_MISSING`). `finish-narrative` adds no Terminology row for an abbreviation a Glossary gives its term. Here it warns on a row out of order or under the wrong letter or range (`GLOSSARY_ORDER`), a section past 15 rows (`GLOSSARY_SECTION_LONG`), a Kind not listed (`GLOSSARY_KIND_UNKNOWN`) and an example past 250 words (`SHARED_EXAMPLE_LONG`). `wiki-check` reports one name two rows define differently (`TERM_NAME_CLASH`, an error), a term in two Glossaries (`GLOSSARY_DUPLICATE`), and a term two narratives under the tag define that no Glossary holds (`TERM_NOT_SHARED`), abbreviations aside: add it here.
 
 ## Checklist
 
 - [ ] Its first primary tag is the parent tag it covers.
-- [ ] Every term two or more of its narratives define is in one Glossary, A to Z, with its kind, one cited definition and no instance, under a name that means one thing.
+- [ ] Every term its narratives list in Terminology is in one Glossary, A to Z, with its kind, one cited definition and no instance, under a name that means one thing.
 - [ ] Every example two or more narratives reuse sets up its situation once, with every case and value they use and its picture, and explains no mechanism.
 - [ ] The Overview is short, with its map, and says how the narratives connect.

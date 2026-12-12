@@ -172,6 +172,9 @@ class AbbreviationRows(unittest.TestCase):
         self.assertEqual(n, 2)  # RB is listed already
         self.assertIn('| **Retry budget (RB)** | A cap. |\n| **MSG** | Model Serving Gateway. |\n| **CI** | Continuous integration. |\n', text)
         self.assertEqual(plain.add_rows(text, 'en'), (text, 0))  # a second run adds nothing
+        text, n = plain.add_rows(self.DOC, 'en', defined={'msg'})  # a tag overview's Glossary gives MSG its term
+        self.assertEqual(n, 1)
+        self.assertNotIn('| **MSG** |', text)
 
     def test_a_terminology_without_a_table_and_none(self):
         doc = '# Q\n\n## 2. Terminology\n\nNone yet.\n\n## 3. Background\n\nA network interface card (NIC) sends it.\n'

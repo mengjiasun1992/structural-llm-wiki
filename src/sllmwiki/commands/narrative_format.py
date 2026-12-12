@@ -8,10 +8,13 @@ narrative shares (design doc §4.5, §4.8, §4.10).
         order, and its diagrams, in the narrative's language; heading numbers; the Abstract's word range and
         the body's budget; citations (numbered in order, listed, pointing at an
         existing section of a saved source); the markers; leftover <placeholders>;
-        a Terminology row worded otherwise than the Glossary that holds its term (SHARED_TERM_DRIFT:
-        give only the instance, "here, ...", or the Glossary's definition word for word), and a
-        term named by an alias the Glossary lists after "also:" (TERM_NOT_PRIMARY: an error in
-        Terminology, a warning in the prose); in a tag overview,
+        in a narrative a tag overview covers, and in the overview, Terminology rows that give only
+        this narrative's context to Glossary terms: a term no Glossary holds (TERM_NOT_IN_GLOSSARY),
+        a row restating the Glossary's definition or citing (SHARED_TERM_DRIFT), no line before the
+        table linking the Glossary (TERMINOLOGY_LINK_MISSING, a warning); elsewhere, a row worded
+        otherwise than the Glossary that holds its term (SHARED_TERM_DRIFT: give only the instance,
+        "here, ...", or the definition word for word); a term named by an alias the Glossary lists
+        after "also:" (TERM_NOT_PRIMARY: an error in Terminology, a warning in the prose); in a tag overview,
         warnings for a Glossary row out of order or under the wrong letter or range (GLOSSARY_ORDER),
         a letter's section past 15 rows (GLOSSARY_SECTION_LONG), a Kind its guide doesn't list
         (GLOSSARY_KIND_UNKNOWN) and a shared example past 250 words (SHARED_EXAMPLE_LONG);

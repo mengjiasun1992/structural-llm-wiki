@@ -13,7 +13,8 @@ and rebuilds the Citations list to match; repairs links to a renumbered
 section, in another narrative or in this one; moves references and markers inside their
 sentence, before its closing punctuation; writes the renderer escapes; converts old markers
 and adds a Terminology row for each marker the narrative uses (when markers are on), and for each abbreviation
-its English prose spells out ("continuous integration (CI)") that the table lacks; defines
+its English prose spells out ("continuous integration (CI)") that the table lacks, but none for one a tag
+overview's Glossary gives the term it covers (lib/tagoverview.py); defines
 readers' annotations in Terminology when a narrative has some (when reader_annotations is on); sets the
 Metadata's dates and, for a new narrative, version 1.0 and its first history
 entry, or with --bump, the next version and --note as its history entry (not again when
@@ -150,7 +151,7 @@ def main(argv):
         text, n = markers.add_rows(text, language.for_narrative(text, settings['language'])[1])
         done += [f'defined {n} marker(s) in Terminology'] if n else []
     tag, pack = language.for_narrative(text, settings['language'])
-    text, n = plain.add_rows(text, tag, pack)
+    text, n = plain.add_rows(text, tag, pack, tagoverview.abbreviations(root, primary, metadata.read(text)['template']))
     done += [f'defined {n} abbreviation(s) in Terminology, from where the text spells them out'] if n else []
     if settings['reader_annotations']:
         text, n = annotations.add_row(text, language.for_narrative(text, settings['language'])[1])
