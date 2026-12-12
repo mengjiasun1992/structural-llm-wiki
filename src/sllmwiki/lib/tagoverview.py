@@ -14,10 +14,19 @@ compared case-insensitively. A definition's canonical part is what comes before 
 "; here," or ". Here,"; links to the overview (with their text), citations and markers are left out, other links keep
 their text, and spaces, case and the closing punctuation don't count.
 
-  check(root, rel, text)    SHARED_TERM_DRIFT (error): a Terminology row (a tag overview's own included) naming a term of
-                            any Glossary that restates its definition otherwise (a link and the instance alone pass);
-                            TERM_NOT_PRIMARY: a Terminology row (error) or prose (warning) using an "also:" alias
-                            instead of the row's primary name, an alias that is only its abbreviation aside
+  check(root, rel, text)    for a narrative a tag overview covers, and the overview itself, whose Terminology only gives
+                            context to Glossary terms: TERM_NOT_IN_GLOSSARY (error), a row whose term no Glossary holds
+                            (marker, annotation and abbreviation rows aside); TERMINOLOGY_LINK_MISSING (warning), no
+                            line before the table linking a Glossary; SHARED_TERM_DRIFT (error), a row restating the
+                            Glossary's definition (it carries a citation, or its canonical part opens with the whole
+                            definition, is its first three words or more, or shares its first PREFIX_WORDS). Elsewhere,
+                            SHARED_TERM_DRIFT for a row naming a Glossary term that restates its definition otherwise
+                            (a link and the instance alone pass). Everywhere, TERM_NOT_PRIMARY: a Terminology row
+                            (error) or prose (warning) using an "also:" alias instead of the row's primary name, an
+                            alias that is only its abbreviation aside
+  abbreviations(root, primary, template)
+                            the abbreviations a Glossary gives its terms, for a narrative an overview covers:
+                            finish-narrative adds no Terminology row for them
   check_glossary(text)      in a tag overview, warnings: GLOSSARY_ORDER, a row out of alphabetical order or under another
                             letter or range; GLOSSARY_SECTION_LONG, a section past SECTION_ROWS rows; GLOSSARY_KIND_UNKNOWN,
                             a Kind not in KINDS; SHARED_EXAMPLE_LONG, a shared example past EXAMPLE_WORDS words
@@ -41,6 +50,7 @@ TEMPLATE = 'tag_overview'
 GLOSSARY, OVERVIEW = 'Glossary', 'Overview'
 OTHER = '0-9'  # the Glossary's heading for terms that don't start with a letter
 SECTION_ROWS = 15  # past this many rows, a letter's section splits into ranges by the next letters (### Pa–Pl)
+PREFIX_WORDS = 5  # a Terminology row opening with the definition's first this many words restates it
 EXAMPLE_WORDS = 250  # a shared example's budget: it sets up the situation; one that needs more is its own page
 # The Glossary's Kind labels, which the tag_overview guide lists (test_tagoverview keeps them equal): extend both together
 KINDS = ('concept', 'algorithm', 'model', 'library', 'framework', 'service', 'API or protocol', 'hardware', 'metric', 'data')
@@ -258,34 +268,88 @@ def _aliases(index):
     return out
 
 
+def restates(context, definition, primary):
+    """Whether a covered narrative's Terminology context (canonical, as canonical()) restates the Glossary's definition:
+    opening with the whole definition, being its first three words or more, or sharing its first PREFIX_WORDS words;
+    the context empty or only the term's name (an abbreviation row) aside. Compared word by word, punctuation aside."""
+    if not context or not definition or context == canonical(primary):
+        return False
+    a, b = re.findall(r"[\w'’-]+", context), re.findall(r"[\w'’-]+", definition)
+    return a[:len(b)] == b or (len(a) >= 3 and b[:len(a)] == a) or (min(len(a), len(b)) >= PREFIX_WORDS and a[:PREFIX_WORDS] == b[:PREFIX_WORDS])
+
+
+def _links_glossary(text, slug, found):
+    """Whether a line of the Terminology section before its table links a tag overview (found, its slugs): the Glossary
+    its terms come from, or this overview's own by its anchor."""
+    span = _span(text, 'Terminology', 2)
+    lines = text.split('\n')[span[0] + 1:span[1]]
+    before = '\n'.join(lines[:next(i for i, line in enumerate(lines) if line.strip().startswith('|'))])  # rows() found a table
+    targets = [m.group(2) for m in _LINK.finditer(before)]
+    return any((os.path.splitext(os.path.basename(t.split('#')[0]))[0] in found and '#' in t) or (slug in found and t.startswith('#'))
+               for t in targets)
+
+
+def abbreviations(root, primary, template=None):
+    """{abbreviation, lowercase} each Glossary gives a term in parentheses, for a narrative a tag overview covers (by
+    its primary tags, as members()) or a tag overview (by its template); otherwise empty, and finish-narrative defines its
+    abbreviations as before."""
+    tree = _tree(root)
+    home = readingorder.home(tree, primary)
+    tags = set(overviews(tree.narratives).values())
+    if template != TEMPLATE and not (home and any(t in tags for t in [home] + tree.ancestors(home))):
+        return set()
+    out = set()
+    for overview in sorted(overviews(tree.narratives)):
+        path = os.path.join(root, layout.NARRATIVES, f'{overview}.md')
+        if os.path.isfile(path):
+            for _, row in rows(read_text(path), GLOSSARY):
+                head = _ALSO.split(_LINK.sub(lambda m: m.group(1), row[0]).replace('**', '').replace('`', ''))[0]
+                out |= {' '.join(a.split()).casefold() for g in re.findall(r'\(([^)]*)\)', head) for a in re.split(r'[,;]', g) if a.strip()}
+    return out
+
+
 def check(root, rel, text):
-    """[(severity, code, line, message)]: SHARED_TERM_DRIFT for each Terminology row whose canonical part is neither empty
-    (a link and this narrative's instance), the term's full name (an abbreviation row finish-narrative adds), nor the
-    definition a Glossary gives the term (the covering overview's when it
-    holds the term, else the first that does); TERM_NOT_PRIMARY for a Terminology row (an error) or prose (a warning)
-    that names a term by an alias its Glossary row lists after "also:"."""
+    """[(severity, code, line, message)] for the narrative's Terminology and prose (see the module's doc): under a tag
+    overview, TERM_NOT_IN_GLOSSARY, TERMINOLOGY_LINK_MISSING and SHARED_TERM_DRIFT for a row restating its Glossary
+    definition; elsewhere SHARED_TERM_DRIFT for a row whose canonical part is neither empty, the term's full name, nor
+    the definition a Glossary gives the term; TERM_NOT_PRIMARY for an "also:" alias."""
     from . import plain
     slug = os.path.splitext(os.path.basename(rel))[0]
     tree = _tree(root)
     if slug not in tree.narratives:
         return []
+    found_overviews = overviews(tree.narratives)
+    own = slug if slug in found_overviews else overview_of(tree, slug)
     index = _index(root)
-    if not index:
+    if not index and not own:
         return []
-    own = slug if slug in overviews(tree.narratives) else overview_of(tree, slug)
     alias = _aliases(index)
     out = []
-    for i, row in rows(text, 'Terminology'):
+    terms = rows(text, 'Terminology')
+    if own and terms and not _links_glossary(text, slug, found_overviews):
+        out.append(('warning', 'TERMINOLOGY_LINK_MISSING', _span(text, 'Terminology', 2)[0] + 1,
+                    'open Terminology with one line linking the Glossary its terms come from, such as "Definitions: '
+                    f'[Glossary]({own}.md#<its Glossary section>)."'))
+    for i, row in terms:
         main = names(row[0])[0]
         found = [e for n in sorted(names(row[0])[1]) for e in index.get(n, [])]
         if not found:
+            if own and main and not _ABBREVIATION.match(main):
+                out.append(('error', 'TERM_NOT_IN_GLOSSARY', i + 1, f'"{main}" is in no Glossary: add it to the Glossary of the tag '
+                                                                   f'overview {own} in this run, then list it here with only this '
+                                                                   'narrative\'s context'))
             continue
         overview, _, primary, _, definition, _ = next((e for e in found if e[0] == own), found[0])
         if main.casefold() in alias:
             out.append(('error', 'TERM_NOT_PRIMARY', i + 1, f'"{main}" is an alias: write the term as '
                                                            + ' or '.join(f'"{p}"' for p in alias[main.casefold()]) + ', the Glossary\'s name'))
         mine = canonical(row[1], overview)
-        if mine and mine != definition and mine != canonical(primary):  # an abbreviation row only spells out the name
+        if own:
+            if _CITE.search(row[1]) or restates(mine, definition, primary):
+                out.append(('error', 'SHARED_TERM_DRIFT', i + 1, f'"{primary}" is defined in the Glossary of the tag overview {overview}: '
+                                                                'keep only what it is in this narrative, without its definition or a '
+                                                                'citation, or leave the cell empty'))
+        elif mine and mine != definition and mine != canonical(primary):  # an abbreviation row only spells out the name
             out.append(('error', 'SHARED_TERM_DRIFT', i + 1, f'"{primary}" is defined in the Glossary of the tag overview {overview}: link '
                                                             'it there and give only this narrative\'s instance ("here, …"), or copy the '
                                                             'definition word for word'))

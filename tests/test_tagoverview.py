@@ -3,6 +3,7 @@ and merging a narrative into another (sllmwiki manifest remove narratives <key> 
 
 import json
 import os
+import re
 import unittest
 
 import helpers
@@ -80,8 +81,10 @@ class Base(helpers.WikiTestCase):
         return [(c, n) for _, c, n, _ in narrativecheck.check(self.root, rel, text, config.DEFAULTS, templates.available(self.root)[0])]
 
     def terminology(self, rows, rel=ALPHA):
+        """The narrative's Terminology table holding rows instead of the ones it has (its first at line 11)."""
         text = self.read(rel)
-        self.write(rel, text.replace('| **Retry** | Sending a failed request again. |', rows))
+        self.write(rel, re.sub(r'(## 2\. Terminology\n\n)(?:.*\n\n)?(\| Term \| Definition \|\n\|---\|---\|\n)(?:\|.*\n)+',
+                               lambda m: m.group(1) + m.group(2) + rows + '\n', text, count=1))
 
 
 class Parsing(unittest.TestCase):
@@ -130,31 +133,96 @@ class Membership(Base):
         self.assertEqual(tagoverview.sync(self.root), ([], []))
 
 
+LINK = f'Definitions: [Root topic Glossary]({HUB}.md#5-glossary).'
+
+
 class Drift(Base):
-    def test_a_copied_definition_passes(self):
+    def linked(self, rows, rel=ALPHA):
+        """Terminology opening with the line linking the Glossary, then rows (their first at line 13)."""
+        self.terminology(rows, rel)
+        self.write(rel, self.read(rel).replace('| Term | Definition |', f'{LINK}\n\n| Term | Definition |', 1))
+
+    def test_context_only_passes(self):
         self.add_hub()
         self.assertEqual(self.codes(f'sllmwiki/narratives/{HUB}.md'), [])  # the hub itself passes narrative-format
-        self.assertEqual(self.codes(), [])
-        self.terminology(f'| **RT** | Sending a failed request again ([Glossary]({HUB}.md#51-r)); here, each alpha call. |')
-        self.assertEqual(self.codes(), [])
-        self.terminology(f'| [**Retry**]({HUB}.md#51-r) | Here, each alpha call. |', )
-        self.assertEqual(self.codes(), [])  # a link and the instance alone: the definition isn't repeated
-        self.terminology('| **RT** | Retry. |')
-        self.assertEqual(self.codes(), [])  # the abbreviation row finish-narrative adds spells out the name: no drift
+        for row in ('| **Retry** | Each alpha call that fails with a timeout. |', '| **Retry** | |', '| **RT** | Retry. |',
+                    '| **Retry** | Here, each alpha call. |', '| **Retry** | The second try of the 8-billion-weight model scoring A and B. |',
+                    '| **Retry** | Sending, here, of each checkout request. |'):
+            with self.subTest(row=row):
+                self.linked(row)
+                self.assertEqual(self.codes(), [])
 
-    def test_wording_drift_is_an_error(self):
+    def test_a_restated_definition_is_drift(self):
         self.add_hub()
-        self.terminology('| **Retries**, also: retry | Sending a request again; here, each alpha call. |')
-        found = [(c, n) for c, n in self.codes() if c == 'SHARED_TERM_DRIFT']
-        self.assertEqual(found, [('SHARED_TERM_DRIFT', 11)])
+        for row in ('| **Retry** | Sending a failed request again. |',  # word for word: still a restatement
+                    '| **Retry** | Sending a failed request again; here, each alpha call. |',
+                    '| **Retry** | Sending a failed request again after a timeout. |',  # opens with the whole definition
+                    '| **Retry** | Sending a failed request. |',  # its first words
+                    '| **Retries**, also: retry | Each alpha call [\\[1\\]](../sources/alpha-doc.md#details). |'):  # a citation
+            with self.subTest(row=row):
+                self.linked(row)
+                self.assertEqual([(c, n) for c, n in self.codes() if c == 'SHARED_TERM_DRIFT'], [('SHARED_TERM_DRIFT', 13)])
         r = helpers.run('narrative-format', [ALPHA, '--json'], cwd=self.root)
         self.assertEqual(r.code, 1)
-        self.assertIn('give only this narrative\'s instance', r.out)
+        self.assertIn('keep only what it is in this narrative', r.out)
 
-    def test_a_term_the_hub_lacks_is_not_checked(self):
+    def test_restates(self):
+        definition = 'the model that scores two answers by human preference'
+        self.assertTrue(tagoverview.restates('the model that scores two answers', definition, 'Reward model'))
+        self.assertTrue(tagoverview.restates('the model that scores two responses, by preference', definition, 'Reward model'))
+        self.assertFalse(tagoverview.restates('the 8-billion-weight model that scores answers a and b', definition, 'Reward model'))
+        self.assertFalse(tagoverview.restates('the model', definition, 'Reward model'))  # too short to be its definition
+        self.assertFalse(tagoverview.restates('reward model', definition, 'Reward model'))  # an abbreviation row
+        self.assertFalse(tagoverview.restates('', definition, 'Reward model'))
+
+    def test_a_term_no_glossary_holds_is_an_error(self):
         self.add_hub()
+        self.linked('| **Backoff** | Waiting longer after each failure. |\n| **CI** | Continuous integration. |')
+        found = [(c, n, m) for _, c, n, m in narrativecheck.check(self.root, ALPHA, self.read(ALPHA), config.DEFAULTS,
+                                                                  templates.available(self.root)[0])]
+        self.assertEqual([(c, n) for c, n, _ in found], [('TERM_NOT_IN_GLOSSARY', 13)])  # an abbreviation row aside
+        self.assertIn(f'add it to the Glossary of the tag overview {HUB} in this run', found[0][2])
+
+    def test_the_line_linking_the_glossary(self):
+        self.add_hub()
+        self.terminology('| **Retry** | Each alpha call. |')
+        self.assertEqual(self.codes(), [('TERMINOLOGY_LINK_MISSING', 7)])
+        text = self.read(ALPHA).replace('| Term | Definition |', 'Definitions: [Glossary](what-is-alpha.md#5-glossary).\n\n| Term | Definition |')
+        self.assertEqual(self.codes(ALPHA, text), [('TERMINOLOGY_LINK_MISSING', 7)])  # not a tag overview
+        text = self.read(ALPHA).replace('| Term | Definition |', f'Definitions: [Glossary](./{HUB}.md).\n\n| Term | Definition |')
+        self.assertEqual(self.codes(ALPHA, text), [('TERMINOLOGY_LINK_MISSING', 7)])  # no section
+        text = self.read(ALPHA) + f'\nAfter the table, [Glossary]({HUB}.md#5-glossary).\n'
+        self.assertIn(('TERMINOLOGY_LINK_MISSING', 7), self.codes(ALPHA, text))  # after the table doesn't count
+        self.linked('| **[→]** | Ours. |')
+        self.write(ALPHA, self.read(ALPHA).replace(LINK + '\n\n', ''))
+        self.assertEqual(self.codes(), [])  # marker rows only: nothing to link
+
+    def test_without_an_overview_terms_are_defined_as_before(self):
+        self.add_hub(primary='leaf-b')  # alpha, under leaf-a, has no overview
         self.terminology('| **Backoff** | Waiting longer after each failure. |')
         self.assertEqual(self.codes(), [])
+        self.terminology(f'| **Retry** | Sending a failed request again ([Glossary]({HUB}.md#5-glossary)); here, each alpha call. |')
+        self.assertEqual(self.codes(), [])
+        self.terminology('| **Retry** | Sending a request again; here, each alpha call. |')
+        self.assertEqual(self.codes(), [('SHARED_TERM_DRIFT', 11)])
+        r = helpers.run('narrative-format', [ALPHA, '--json'], cwd=self.root)
+        self.assertIn('give only this narrative\'s instance', r.out)
+
+    def test_abbreviations_the_glossary_gives(self):
+        self.add_hub(hub_text(GLOSSARY.replace('**Retry** (RT)', '**Retry** (RT, RE)')))
+        self.assertEqual(tagoverview.abbreviations(self.root, ['leaf-a']), {'rt', 're'})
+        self.assertEqual(tagoverview.abbreviations(self.root, ['other'], 'tag_overview'), {'rt', 're'})
+        self.assertEqual(tagoverview.abbreviations(self.root, ['other']), set())  # a tag no overview covers
+
+    def test_finish_narrative_adds_no_row_for_them(self):
+        policy = '| **Retry policy** (RP) | concept | The rule that says when to send a request again. | |'
+        self.add_hub(hub_text(f'{GLOSSARY}\n{policy}'))
+        self.write(ALPHA, self.read(ALPHA).replace('Requests fail, and alpha systems send them again.',
+                                                  'Requests fail, and a retry policy (RP) sends them again, under continuous integration (CI).'))
+        r = helpers.run('finish-narrative.py', ['what-is-alpha', '--root', self.root])
+        self.assertIn('defined 1 abbreviation(s) in Terminology', r.out)
+        self.assertNotIn('| **RP** |', self.read(ALPHA))
+        self.assertIn('| **CI** | Continuous integration. |', self.read(ALPHA))
 
 
 class Primary(Base):
@@ -305,15 +373,16 @@ class AcrossOverviews(Base):
 
     def test_a_term_is_looked_up_in_every_glossary(self):
         self.write('sllmwiki/narratives/beta-overview.md', hub_text(f'### 5.1 B\n\n{HEAD}| **Backoff** | concept | Waiting longer each time. | |'))
-        self.terminology('| **Backoff** | Waiting. |')  # alpha is under the root's overview, which lacks it
+        self.terminology('| **Backoff** | Waiting longer each time, here. |')  # alpha is under the root's overview, which lacks it
         self.assertEqual([c for c, _ in self.codes() if c == 'SHARED_TERM_DRIFT'], ['SHARED_TERM_DRIFT'])
         self.assertEqual(tagoverview.unshared(self.root), [])
 
     def test_an_overviews_own_terminology_matches_its_glossary(self):
         rel = 'sllmwiki/narratives/beta-overview.md'
         text = self.read(rel).replace("The tag's terms are in the [Glossary](#5-glossary).",
-                                      '| Term | Definition |\n|---|---|\n| **Retry** | Sending it again. |')
+                                      '| Term | Definition |\n|---|---|\n| **Retry** | Sending it again [\\[1\\]](../sources/alpha-doc.md#details). |')
         self.assertIn(('SHARED_TERM_DRIFT', 11), self.codes(rel, text))
+        self.assertNotIn(('TERMINOLOGY_LINK_MISSING', 7), self.codes(rel, text.replace('| Term |', 'Definitions: [Glossary](#5-glossary).\n\n| Term |')))
 
 
 class Merge(Base):

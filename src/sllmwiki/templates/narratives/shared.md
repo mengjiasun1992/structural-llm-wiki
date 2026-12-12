@@ -6,7 +6,7 @@ A narrative answers one question, for its template's reader. It starts from `sll
 
 - **Title:** the question, exactly as asked.
 - **Abstract:** one sentence on the problem and who has it, the answer in two or three, then 3-5 key takeaways, each a line the reader should remember; all within the template's word range, so a reader can stop there.
-- **Terminology:** only the terms the whole narrative leans on, one line each; `sllmwiki finish-narrative` adds a row for each abbreviation the text spells out. Define any other term in a clause where it's first used, and put it in the Appendix's Glossary when a reader may need it again.
+- **Terminology:** only the terms the whole narrative leans on, one line each (under a tag overview, see Shared context); `sllmwiki finish-narrative` adds a row for each abbreviation the text spells out. Define any other term in a clause where it's first used, and put it in the Appendix's Glossary when a reader may need it again.
 - **Appendix** (when needed): what a reader may want but doesn't need to follow the answer: the Glossary, a derivation, an example beyond the key ones, a table of values, a lesser variant. Each item is a ### subsection that still serves the question, and the body links to it where it's relevant. Its Before you read and Where to go next come first, written by `sllmwiki finish-narrative` from the prerequisites, the narratives whose concepts this one uses without explaining them, and from the narratives that need this one; it also points to them under the title. Add your own next reads, the questions this one opens, under Where to go next.
 - **SMEs** (when known): who to ask, the evidence, and one specific question each.
 - **References:** the sources read in full, then the Citations list, which gives each citation number its target once.
@@ -14,9 +14,9 @@ A narrative answers one question, for its template's reader. It starts from `sll
 
 ## Other narratives
 
-When the narrative mentions a concept another narrative covers, say it in a sentence consistent with that narrative, under its name, and link to it there, to its section where one fits: the link replaces a second explanation, not that sentence, since a reader may not have read it. A concept the narrative uses without explaining makes that narrative a prerequisite. Never state the narrative's own place in a reading order ("read it second", "the first of three"): its prerequisites generate the order, which stays current as narratives are added. The reading plan names the related narratives.
+When the narrative mentions a concept another narrative covers, say it in a sentence consistent with that narrative, under its name, and link to it there, to its section where one fits: the link replaces a second explanation, not that sentence, since a reader may not have read it. A concept the narrative uses without explaining makes that narrative a prerequisite. Never state the narrative's own place in a reading order ("read it second", "the first of three"): its prerequisites generate the order, which stays current as narratives are added.
 
-**Shared context.** Write for a reader who read the prerequisite long ago: never lean on it to set up an example or a term ("as before"). Under a tag with a tag overview (the `tag_overview` template), the overview is a prerequisite and holds what its narratives share. A term its Glossary holds goes in Terminology under the Glossary's primary name, linked to its letter section, with only this narrative's instance ("here, …"). A shared example, with its assumptions, is recapped in a sentence or two (a diagram when it helps) and linked; then say what this narrative zooms into. A new term or a single-use example is set up here in full. `narrative-format` checks the names and definitions.
+**Shared context.** Write for a reader who read the prerequisite long ago: never lean on it to set up an example or a term ("as before"). Under a tag with a tag overview (the `tag_overview` template), the overview is a prerequisite and holds what its narratives share. Terminology then lists only terms a Glossary defines, bold, by its primary name, after one line linking that Glossary's section ("Definitions: [<tag> Glossary](<overview>.md#<its-section>)."); a row's second column says only what the term is in this narrative, or stays empty. A term no Glossary holds goes into the overview's Glossary in this run, not here. A shared example, with its assumptions, is recapped in a sentence or two (a diagram when it helps) and linked; then say what this narrative zooms into. A single-use example is set up here in full. `narrative-format` checks the rows.
 
 ## Citations
 
@@ -42,4 +42,4 @@ Explain in your own words and the narrative's language. Quote only a definition 
 
 ## Formatting
 
-Write plain markdown without Obsidian-only syntax (wikilinks, highlights); `sllmwiki finish-narrative` adds the heading numbers and escapes and records the narrative, and `sllmwiki narrative-format` reports the rest.
+Write plain markdown; `sllmwiki finish-narrative` adds the heading numbers and escapes and records the narrative, and `sllmwiki narrative-format` reports the rest.

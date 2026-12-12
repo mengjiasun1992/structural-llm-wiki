@@ -177,16 +177,17 @@ def spelled_out(text, tag):
     return [(word, words) for word, _, words in sorted(longs.values(), key=lambda v: v[1])]
 
 
-def add_rows(text, tag, pack=None):
+def add_rows(text, tag, pack=None, defined=()):
     """(text, rows added): a Terminology row for each abbreviation the prose spells out and Terminology doesn't
-    list yet, its words as written there, so the table lists every abbreviation without the writer copying it."""
+    list yet, its words as written there, so the table lists every abbreviation without the writer copying it;
+    none for those in defined (lowercase), which a tag overview's Glossary already gives its term."""
     span = numbering.section(text, 'Terminology')
     if not span:
         return text, 0
     lines = text.split('\n')
     cells = [line.split('|')[1] for line in lines[span[0]:span[1]] if line.lstrip().startswith('|') and line.count('|') > 1]
     need = [(word, words) for word, words in spelled_out(text, tag)
-            if not any(re.search(r'\b' + re.escape(word) + r'\b', c) for c in cells)]
+            if word.casefold() not in defined and not any(re.search(r'\b' + re.escape(word) + r'\b', c) for c in cells)]
     rows = [f'| **{word}** | {words[0].upper() + words[1:]}. |' for word, words in need]
     return markers.append_rows(text, rows, pack), len(rows)
 
