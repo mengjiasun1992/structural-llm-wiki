@@ -94,6 +94,19 @@ class Parsing(unittest.TestCase):
         self.assertEqual(tagoverview.names('**Reward model (RM, PM)**'), ('Reward model', {'reward model', 'rm', 'pm'}))
         self.assertEqual(tagoverview.names('[**PPO**](hub.md#4-shared-terms)'), ('PPO', {'ppo'}))
 
+    def test_also_in_parentheses(self):  # narratives often write the also-list inside the parentheses
+        for cell, main, every, also in (
+                ('**Verifier** (also: checker)', 'Verifier', {'verifier', 'checker'}, {'checker'}),
+                ('**Trajectory** (also: rollout, episode)', 'Trajectory', {'trajectory', 'rollout', 'episode'}, {'rollout', 'episode'}),
+                ('**Trajectory** (Also: rollout; episode)', 'Trajectory', {'trajectory', 'rollout', 'episode'}, {'rollout', 'episode'}),
+                ('**Fully Sharded Data Parallel** (FSDP), also: ZeRO-3', 'Fully Sharded Data Parallel',
+                 {'fully sharded data parallel', 'fsdp', 'zero-3'}, {'zero-3'}),
+                ('**Reward model** (RM; also: scorer)', 'Reward model', {'reward model', 'rm', 'scorer'}, {'scorer'}),
+                ('**Reward model** (RM)', 'Reward model', {'reward model', 'rm'}, set())):
+            with self.subTest(cell=cell):
+                self.assertEqual(tagoverview.names(cell), (main, every))
+                self.assertEqual(tagoverview.aliases(cell), also)
+
     def test_canonical(self):
         base = tagoverview.canonical('Sending a failed request again [\\[1\\]](../sources/a.md#b).')
         self.assertEqual(base, 'sending a failed request again')
