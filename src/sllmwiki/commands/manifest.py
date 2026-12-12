@@ -32,7 +32,7 @@ directory), and rewrites the index and tag pages after it writes. Exit code: 0 d
 import argparse
 import json
 
-from sllmwiki.lib import areas, manifest, prerequisites, wikiindex
+from sllmwiki.lib import manifest, prerequisites, tagoverview, wikiindex
 from sllmwiki.lib.layout import Cli
 from sllmwiki.lib.util import comma_list, today
 
@@ -139,7 +139,7 @@ def main(argv):
                 cli.usage('--replaced-by merges narratives: remove narratives <key> --replaced-by <slug>')
             changed = manifest.replace_narrative(root, args.key, args.replaced_by)
             prerequisites.sync(root, write=True)
-            areas.sync(root, write=True)
+            tagoverview.sync(root, write=True)
             print(f'removed narrative {args.key}, replaced by {args.replaced_by}; '
                   + (f'pointed {sum(n for _, n in changed)} link(s) at it in {", ".join(s for s, _ in changed)}' if changed else 'no links pointed at it'))
         else:

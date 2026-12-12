@@ -1,4 +1,4 @@
-"""Tests for lib/areas.py: area hubs, their shared terms and generated lists (docs/area_hub_design.md), the owns line,
+"""Tests for lib/tagoverview.py: tag overviews, their Glossary and generated lists (docs/tag_overview_design.md), the owns line,
 and merging a narrative into another (sllmwiki manifest remove narratives <key> --replaced-by <slug>)."""
 
 import json
@@ -6,14 +6,16 @@ import os
 import unittest
 
 import helpers
-from sllmwiki.lib import areas, config, manifest, metadata, narrativecheck, tagtree, templates
+from sllmwiki.lib import config, manifest, metadata, narrativecheck, tagoverview, tagtree, templates
 
 HUB = 'what-do-the-narratives-on-root-topic-share'
 ALPHA = 'sllmwiki/narratives/what-is-alpha.md'
-TERM = '| **Retry** (re-send, resend) | Sending a failed request again [\\[1\\]](../sources/alpha-doc.md#details). | [What is alpha?](what-is-alpha.md) |'
+TERM = '| **Retry** (RT), also: re-send, resend | Concept | Sending a failed request again [\\[1\\]](../sources/alpha-doc.md#details). | [What is alpha?](what-is-alpha.md) |'
+HEAD = '| Term | Kind | Definition | Link |\n|---|---|---|---|\n'
+GLOSSARY = f'### 5.1 R\n\n{HEAD}{TERM}'
 
 
-def hub_text(rows=TERM, examples='A client sends a checkout request that fails twice, then succeeds.'):
+def hub_text(glossary=GLOSSARY, examples='A client sends a checkout request that fails twice, then succeeds.'):
     return f'''# What do the narratives on root-topic share?
 
 ## 1. Abstract
@@ -22,30 +24,28 @@ def hub_text(rows=TERM, examples='A client sends a checkout request that fails t
 
 ## 2. Terminology
 
-The area's terms are in [Shared terms](#4-shared-terms).
+The tag's terms are in the [Glossary](#5-glossary).
 
 ## 3. Overview
 
-The area covers how alpha systems retry and how beta caches keep data close.
+The tag covers how alpha systems retry and how beta caches keep data close.
 
 ```mermaid
 graph LR
     A[Alpha retries] --> B[Beta caching]
 ```
 
-*Figure 3-1: The area's two topics.*
+*Figure 3-1: The tag's two topics.*
 
-## 4. Shared terms
+## 4. Shared examples
 
-| Term | Canonical definition | Used by |
-|---|---|---|
-{rows}
-
-## 5. Shared examples
-
-### 5.1 The flaky checkout
+### 4.1 The flaky checkout
 
 {examples}
+
+## 5. Glossary
+
+{glossary}
 
 ## 6. References
 
@@ -60,7 +60,7 @@ graph LR
 ## 7. Metadata
 
 - **Version:** 1.0
-- **Template:** area
+- **Template:** tag_overview
 - **Created:** 2026-10-01
 - **Last modified:** 2026-10-02
 - **History:**
@@ -72,7 +72,7 @@ class Base(helpers.WikiTestCase):
     def add_hub(self, text=None, primary='root-topic'):
         self.write(f'sllmwiki/narratives/{HUB}.md', text or hub_text())
         self.write('sllmwiki/narratives/manifest.yaml', self.read('sllmwiki/narratives/manifest.yaml')
-                   + f'\n{HUB}:\n  template: area\n  tags:\n    primary: [{primary}]\n    supporting: []\n  read:\n'
+                   + f'\n{HUB}:\n  template: tag_overview\n  tags:\n    primary: [{primary}]\n    supporting: []\n  read:\n'
                      f'    alpha-doc: {helpers.md5(helpers.ALPHA.encode())}\n')
 
     def codes(self, rel=ALPHA, text=None):
@@ -86,46 +86,48 @@ class Base(helpers.WikiTestCase):
 
 class Parsing(unittest.TestCase):
     def test_names(self):
-        self.assertEqual(areas.names('**Reward model** (RM, preference model)'), ('Reward model', {'reward model', 'rm', 'preference model'}))
-        self.assertEqual(areas.names('[**PPO**](hub.md#4-shared-terms)'), ('PPO', {'ppo'}))
+        self.assertEqual(tagoverview.names('**Reward model** (RM), also: preference model; scorer'),
+                         ('Reward model', {'reward model', 'rm', 'preference model', 'scorer'}))
+        self.assertEqual(tagoverview.names('**Reward model (RM, PM)**'), ('Reward model', {'reward model', 'rm', 'pm'}))
+        self.assertEqual(tagoverview.names('[**PPO**](hub.md#4-shared-terms)'), ('PPO', {'ppo'}))
 
     def test_canonical(self):
-        base = areas.canonical('Sending a failed request again [\\[1\\]](../sources/a.md#b).')
+        base = tagoverview.canonical('Sending a failed request again [\\[1\\]](../sources/a.md#b).')
         self.assertEqual(base, 'sending a failed request again')
         for same in ('sending a failed  request again', 'Sending a failed request again ([shared](hub.md#4-shared-terms)); here, each alpha call.',
                      'Sending a [failed](x.md) request again [→]. Here, the checkout.', 'Sending a failed request again ([shared](./hub.md)).'):
             with self.subTest(definition=same):
-                self.assertEqual(areas.canonical(same, 'hub'), base)
-        self.assertNotEqual(areas.canonical('Sending a request again.'), base)
-        self.assertNotEqual(areas.canonical('Sending a failed request again, where it is cheap'), base)  # no instance marker: drift
+                self.assertEqual(tagoverview.canonical(same, 'hub'), base)
+        self.assertNotEqual(tagoverview.canonical('Sending a request again.'), base)
+        self.assertNotEqual(tagoverview.canonical('Sending a failed request again, where it is cheap'), base)  # no instance marker: drift
 
     def test_rows(self):
         text = ('## 2. Terminology\n\n| Term | Definition |\n|---|---|\n| **Retry** | Again. |\n| **[→]** | Ours. |\n'
                 '| **[\\* date username]** | A reader\'s. |\n| **Lone** |\n\n## 3. Next\n\n| **Other** | x |\n')
-        self.assertEqual(areas.rows(text, 'Terminology'), [(4, '**Retry**', 'Again.')])
-        self.assertEqual(areas.rows(text, 'Missing'), [])
+        self.assertEqual(tagoverview.rows(text, 'Terminology'), [(4, ['**Retry**', 'Again.'])])
+        self.assertEqual(tagoverview.rows(text, 'Missing'), [])
 
 
 class Membership(Base):
-    def test_hubs_and_the_nearest_area(self):
+    def test_overviews_and_the_nearest_tag(self):
         self.add_hub()
         helpers.add_narrative(self.root, 'what-is-beta', 'What is beta?', primary=('leaf-b',))
         tree = tagtree.Tree(manifest.load(self.root, 'tags'), {}, manifest.load(self.root, 'narratives'))
-        self.assertEqual(areas.hubs(tree.narratives), {HUB: 'root-topic'})
-        self.assertEqual(areas.members(tree), {HUB: ['what-is-alpha', 'what-is-beta']})
-        self.write('sllmwiki/narratives/leaf-hub.md', hub_text())  # a nearer hub takes leaf-a's narratives
+        self.assertEqual(tagoverview.overviews(tree.narratives), {HUB: 'root-topic'})
+        self.assertEqual(tagoverview.members(tree), {HUB: ['what-is-alpha', 'what-is-beta']})
+        self.write('sllmwiki/narratives/leaf-hub.md', hub_text())  # a nearer overview takes leaf-a's narratives
         self.write('sllmwiki/narratives/manifest.yaml', self.read('sllmwiki/narratives/manifest.yaml')
-                   + '\nleaf-hub:\n  template: area\n  tags:\n    primary: [leaf-a]\n    supporting: []\n  read: {}\n')
+                   + '\nleaf-hub:\n  template: tag_overview\n  tags:\n    primary: [leaf-a]\n    supporting: []\n  read: {}\n')
         tree = tagtree.Tree(manifest.load(self.root, 'tags'), {}, manifest.load(self.root, 'narratives'))
-        self.assertEqual(areas.hub_of(tree, 'what-is-alpha'), 'leaf-hub')
-        self.assertEqual(areas.hub_of(tree, 'what-is-beta'), HUB)
-        self.assertIsNone(areas.hub_of(tree, HUB))
+        self.assertEqual(tagoverview.overview_of(tree, 'what-is-alpha'), 'leaf-hub')
+        self.assertEqual(tagoverview.overview_of(tree, 'what-is-beta'), HUB)
+        self.assertIsNone(tagoverview.overview_of(tree, HUB))
 
     def test_no_hub_no_findings(self):
         self.terminology('| **Retry** | Something else entirely. |')
         self.assertNotIn('SHARED_TERM_DRIFT', [c for c, _ in self.codes()])
-        self.assertEqual(areas.unshared(self.root), [])
-        self.assertEqual(areas.sync(self.root), ([], []))
+        self.assertEqual(tagoverview.unshared(self.root), [])
+        self.assertEqual(tagoverview.sync(self.root), ([], []))
 
 
 class Drift(Base):
@@ -133,12 +135,12 @@ class Drift(Base):
         self.add_hub()
         self.assertEqual(self.codes(f'sllmwiki/narratives/{HUB}.md'), [])  # the hub itself passes narrative-format
         self.assertEqual(self.codes(), [])
-        self.terminology(f'| **re-send** | Sending a failed request again ([shared]({HUB}.md#4-shared-terms)); here, each alpha call. |')
+        self.terminology(f'| **re-send** | Sending a failed request again ([Glossary]({HUB}.md#51-r)); here, each alpha call. |')
         self.assertEqual(self.codes(), [])
 
     def test_wording_drift_is_an_error(self):
         self.add_hub()
-        self.terminology('| **Retries** (retry) | Sending a request again; here, each alpha call. |')
+        self.terminology('| **Retries**, also: retry | Sending a request again; here, each alpha call. |')
         found = [(c, n) for c, n in self.codes() if c == 'SHARED_TERM_DRIFT']
         self.assertEqual(found, [('SHARED_TERM_DRIFT', 11)])
         r = helpers.run('narrative-format', [ALPHA, '--json'], cwd=self.root)
@@ -158,36 +160,36 @@ class Unshared(Base):
         rows = '| **Backoff** | Waiting longer after each failure. |\n| **CI** | Continuous integration. |'
         for rel in (ALPHA, 'sllmwiki/narratives/what-is-beta.md'):
             self.terminology(rows, rel)
-        found = areas.unshared(self.root)
+        found = tagoverview.unshared(self.root)
         self.assertEqual([(c, f) for _, c, f, _ in found], [('TERM_NOT_SHARED', f'sllmwiki/narratives/{HUB}.md')])
         self.assertIn('"Backoff" is defined in what-is-alpha, what-is-beta', found[0][3])
         r = helpers.run('wiki-check', ['--json', '--visibility', 'private'], cwd=self.root)
         self.assertIn('TERM_NOT_SHARED', r.out)
-        self.write(f'sllmwiki/narratives/{HUB}.md', hub_text(TERM + '\n| **Backoff** (back-off) | Waiting longer after each failure. | both |'))
-        self.assertEqual(areas.unshared(self.root), [])
+        self.write(f'sllmwiki/narratives/{HUB}.md', hub_text(f'### 5.1 B\n\n{HEAD}| **Backoff**, also: back-off | Concept | Waiting longer after each failure. | |\n\n' + GLOSSARY.replace('5.1 R', '5.2 R')))
+        self.assertEqual(tagoverview.unshared(self.root), [])
 
 
 class Generated(Base):
     def test_the_list_of_narratives(self):
         self.add_hub()
         helpers.add_narrative(self.root, 'what-is-beta', 'What is beta?', primary=('leaf-b',))
-        found, changed = areas.sync(self.root)
-        self.assertEqual(([c for _, c, _, _ in found], changed), (['AREA_LIST_OUTDATED'], []))
+        found, changed = tagoverview.sync(self.root)
+        self.assertEqual(([c for _, c, _, _ in found], changed), (['TAG_OVERVIEW_LIST_OUTDATED'], []))
         r = helpers.run('wiki-check', ['--fix', '--json', '--visibility', 'private'], cwd=self.root)
-        self.assertNotIn('AREA_LIST_OUTDATED', r.out)
+        self.assertNotIn('TAG_OVERVIEW_LIST_OUTDATED', r.out)
         text = self.read(f'sllmwiki/narratives/{HUB}.md')
         self.assertIn('1. [What is alpha?](what-is-alpha.md) (about 1 min)\n2. [What is beta?](what-is-beta.md) (about 1 min)', text)
-        self.assertLess(text.index(areas.START), text.index('## 4. Shared terms'))
-        self.assertGreater(text.index(areas.START), text.index('*Figure 3-1'))
+        self.assertLess(text.index(tagoverview.START), text.index('## 4. Shared examples'))
+        self.assertGreater(text.index(tagoverview.START), text.index('*Figure 3-1'))
         self.assertEqual(metadata.without_generated(text).count('what-is-beta.md'), 0)  # neither words nor a change
         self.assertEqual(self.codes(f'sllmwiki/narratives/{HUB}.md'), [])
-        self.assertEqual(areas.sync(self.root), ([], []))
+        self.assertEqual(tagoverview.sync(self.root), ([], []))
 
     def test_owns_is_recorded_shown_and_kept(self):
         self.add_hub()
         r = helpers.run('finish-narrative', ['what-is-alpha', '--owns', 'How  alpha retries, step by step', '--no-prerequisites',
                                              '--root', self.root])
-        self.assertIn('rewrote the list of narratives in 1 area hub(s)', r.out)
+        self.assertIn('rewrote the list of narratives in 1 tag overview(s)', r.out)
         self.assertEqual(manifest.load(self.root, 'narratives')['what-is-alpha']['owns'], 'How alpha retries, step by step')
         self.assertIn('(about 1 min): How alpha retries, step by step', self.read(f'sllmwiki/narratives/{HUB}.md'))
         self.assertIn('what-is-alpha.md) · 1 min: How alpha retries, step by step', self.read('sllmwiki/tags/leaf-a.md'))
@@ -196,22 +198,41 @@ class Generated(Base):
         r = helpers.run('finish-narrative', ['what-is-alpha', '--owns', ' ', '--root', self.root])
         self.assertEqual(r.code, 2)
 
-    def test_a_hub_without_an_overview_gets_no_list(self):
-        self.assertEqual(areas.render('# Q\n\n## 1. Abstract\n\nText.\n', [areas.START, areas.END]), '# Q\n\n## 1. Abstract\n\nText.\n')
+    def test_a_page_without_an_overview_section_gets_no_list(self):
+        self.assertEqual(tagoverview.render('# Q\n\n## 1. Abstract\n\nText.\n', [tagoverview.START, tagoverview.END]), '# Q\n\n## 1. Abstract\n\nText.\n')
 
 
 class Budget(Base):
     def test_only_the_overview_counts(self):
-        many = '\n'.join(f'| **Term {i}** | A definition of term number {i} that runs to about twenty words, as a long one does in a table. | x |'
-                         for i in range(60))
-        self.add_hub(hub_text(TERM + '\n' + many))
+        many = '\n'.join(f'| **Term {i:02}** | Concept | A definition of term number {i} that runs to about twenty words, as a long one does. | |'
+                          for i in range(60))
+        self.add_hub(hub_text(GLOSSARY + f'\n\n### 5.2 T\n\n{HEAD}{many}'))
         rel = f'sllmwiki/narratives/{HUB}.md'
-        self.assertNotIn('BODY_LENGTH', [c for c, _ in self.codes(rel)])
+        self.assertEqual(self.codes(rel), [])  # no BODY_LENGTH, and the Glossary is in order
         offered = templates.available(self.root)[0]
         stats = narrativecheck.stats(self.root, rel, self.read(rel), offered)
         self.assertLess(stats['body_words'], 100)
-        long = hub_text().replace('The area covers', ' '.join(['Word.'] * 700) + ' The area covers')
+        long = hub_text().replace('The tag covers', ' '.join(['Word.'] * 700) + ' The tag covers')
         self.assertIn('BODY_LENGTH', [c for c, _ in self.codes(rel, long)])
+
+
+class GlossaryOrder(Base):
+    def test_rows_in_order_under_their_letter(self):
+        rel = f'sllmwiki/narratives/{HUB}.md'
+        row = '| **{}** | Concept | A term. | |'
+        good = (f'### 5.1 0-9\n\n{HEAD}{row.format("3D parallelism")}\n\n### 5.2 A\n\n{HEAD}{row.format("actor")}\n{row.format("Advantage")}\n\n'
+                + GLOSSARY.replace('5.1 R', '5.3 R'))
+        self.add_hub(hub_text(good))
+        self.assertEqual(self.codes(rel), [])
+        swapped = good.replace(row.format('actor') + '\n' + row.format('Advantage'), row.format('Advantage') + '\n' + row.format('actor'))
+        found = [(c, m) for _, c, _, m in tagoverview.check_glossary(hub_text(swapped))]
+        self.assertEqual(found, [('GLOSSARY_ORDER', '"actor" comes before "Advantage": keep the Glossary alphabetical')])
+        misplaced = good.replace(row.format('actor'), row.format('Critic'))
+        self.assertEqual([m for _, _, _, m in tagoverview.check_glossary(hub_text(misplaced))], ['"Critic" goes under ### C, not ### A'])
+        loose = hub_text(f'{HEAD}{TERM}')
+        self.assertEqual([m for _, _, _, m in tagoverview.check_glossary(loose)], ['"Retry" goes under ### R, not straight under the Glossary'])
+        self.assertIn(('GLOSSARY_ORDER', 32), self.codes(rel, loose))
+        self.assertEqual(tagoverview.check_glossary(helpers.narrative_text()), [])  # no ## Glossary: nothing to check
 
 
 class Merge(Base):

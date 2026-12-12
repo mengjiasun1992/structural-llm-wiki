@@ -46,7 +46,6 @@ the narrative step follows it.
 | Tensions and trade-offs | |
 | Classic case studies | |
 | Applying them | |
-| Shared terms | |
 | Shared examples | |
 | Background | |
 | The core idea | |

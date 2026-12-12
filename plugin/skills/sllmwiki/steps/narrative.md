@@ -24,7 +24,7 @@ Read in that order, each source once, and only what the plan says: whole sources
 - **Language:** write in the wiki's language (Config.toml's `language`, English by default), or in the one the user asks for: add `--language <tag>`, which writes it into Metadata, puts the headings in that language and names the pack's Writing rules to follow.
 - **Where:** save the narrative as `sllmwiki/narratives/<question-slug>.md`.
 - **Updating:** keep the narrative's version history and say what changed. After a guide change, or when asked to rework it, plan it again: a new spine and outline from the guides, with the old text only a quarry of cited facts. Keep no heading, question form or section boundary because it was there.
-- **Area hub:** in an area with a hub (`shared.md`, Shared context), use its terms and examples. When two of the area's narratives would define the same term or reuse an example (`wiki-check`'s `TERM_NOT_SHARED`), move it into the hub, or start the hub on the `area` template when there is none.
+- **Tag overview:** under a tag with a tag overview (`shared.md`, Shared context), use its Glossary and examples. When two narratives under it would define the same term or reuse an example (`wiki-check`'s `TERM_NOT_SHARED`), move it into the overview, or start one on the `tag_overview` template for their parent tag when there is none.
 - **Readers' annotations** (when `reader_annotations` is on): add the ones a reader gave, as `shared.md` says. Inside a run, one whose meaning is unclear or that conflicts with the sources waits: it goes in the summary's decisions.
 
 ## 4. Finish

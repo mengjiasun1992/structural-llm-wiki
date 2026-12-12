@@ -1,12 +1,12 @@
 """The checks sllmwiki narrative-format and sllmwiki finish-narrative run on a narrative
 (design doc §4.5, §4.8, §4.10): template sections, diagrams, numbers, lengths,
 citations, markers, readers' annotations, placeholders, doubled punctuation, plain sentences, a reading order stated in the body,
-shared terms worded as their area hub words them (lib/areas.py) and markdown every renderer reads alike."""
+shared terms worded as their tag overview's Glossary words them, that Glossary in order (lib/tagoverview.py), and markdown every renderer reads alike."""
 
 import os
 import re
 
-from . import annotations, areas, citations, compat, figures, language, layout, manifest, markers, mdlinks, mermaid, metadata, numbering, plain, prerequisites, quotes, smes, xrefs
+from . import annotations, citations, compat, figures, language, layout, manifest, markers, mdlinks, mermaid, metadata, numbering, plain, prerequisites, quotes, smes, tagoverview, xrefs
 from .compat import mask_code_spans, mask_spans, scan
 
 PLACEHOLDER = re.compile(r'<(?!https?://|mailto:|/|!--)[^<>\n]*\s[^<>\n]*>')
@@ -101,7 +101,8 @@ def body_lines(text):
 
 def budget_lines(text, template=None):
     """The lines the body's budget counts: body_lines() without readers' annotations, what is generated from other
-    narratives, and the template's reference sections (a <reference: ...> line in its skeleton), reached by anchor."""
+    narratives, and the template's reference sections (a <reference: ...> line in its skeleton), reached by anchor.
+    Terminology is never counted, as in every template."""
     text = metadata.without_generated(annotations.without(text))
     reference = [s for s in template.sections() if s.reference] if template else []
     if reference:
@@ -204,7 +205,8 @@ def check(root, rel, text, settings, offered):
     tag = language.for_narrative(text, settings['language'])[0]
     out += plain.check(text, tag)
     out += check_stated_order(text, tag)
-    out += areas.check(root, rel, text)
+    out += tagoverview.check(root, rel, text)
+    out += tagoverview.check_glossary(text) if name == tagoverview.TEMPLATE else []
     lines = text.split('\n')
     kinds, _ = scan(lines)
     for i, line in enumerate(lines):

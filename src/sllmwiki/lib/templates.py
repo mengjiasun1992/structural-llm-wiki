@@ -8,8 +8,8 @@ narrative follows is shared-skeleton.md with the body put where it says
 required sections, in order; a heading ending in "(optional)" may be left out;
 <...> in a heading matches any text; a section holding a <picture: ...> line
 needs a picture, in whatever form shows it best; a section holding a <reference: ...> line
-is reference content, reached by its anchor and left out of the body's budget (the area
-template's Shared terms and Shared examples). A wiki's own template in sllmwiki/.templates/<name>/ is offered next to
+is reference content, reached by its anchor and left out of the body's budget (the
+tag_overview template's Shared examples and Glossary). A wiki's own template in sllmwiki/.templates/<name>/ is offered next to
 the bundled ones, and one with a bundled template's name replaces it.
 Config.toml's [structural-llm-wiki-templates.<name>] tables set budgets over a
 template's header.

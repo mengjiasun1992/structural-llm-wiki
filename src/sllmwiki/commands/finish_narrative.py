@@ -25,12 +25,12 @@ and the model that wrote a new version (this session's, or --model), and its
 prerequisites, pinned: the narratives whose concepts it uses without explaining
 them, its direct ones only (--prerequisite, repeated; refused when one is no
 narrative or makes a cycle; --no-prerequisites clears them), and its owns line
-(--owns: what it covers, in one line, shown beside it on its tag pages and in its area
-hub's list; kept when not given); writes the
+(--owns: what it covers, in one line, shown beside it on its tag pages and in its tag
+overview's list; kept when not given); writes the
 model, the reading plan and the words into the Metadata, and the minutes into the
 reading-time line under the title when the narrative has one (*About 5 min read.*); regenerates the index and tag
 pages, the Before you read and Where to go next of the narratives its prerequisites changed, and the list of
-narratives in each area hub's Overview (lib/areas.py); then checks it with narrative-format,
+narratives in each tag overview's Overview (lib/tagoverview.py); then checks it with narrative-format,
 renders its mermaid diagrams (as narrative-format --render-mermaid, each only once until it changes), and prints what's left.
 When the narrative records no prerequisites and none are given (nor --no-prerequisites), it also lists the candidates (sllmwiki
 prerequisites propose): record the direct ones by running it again with --prerequisite (issue #236).
@@ -46,7 +46,7 @@ import argparse
 import os
 
 from sllmwiki.commands import prerequisites as propose_cmd
-from sllmwiki.lib import areas, citations, compat, figures, language, layout, manifest, markers, mermaid, metadata, annotations, numbering, plain, prerequisites, readingplan, runstats, templates, wikiindex, xrefs
+from sllmwiki.lib import citations, compat, figures, language, layout, manifest, markers, mermaid, metadata, annotations, numbering, plain, prerequisites, readingplan, runstats, tagoverview, templates, wikiindex, xrefs
 from sllmwiki.lib.narrativecheck import check as check_narrative
 from sllmwiki.lib.layout import Cli
 from sllmwiki.lib.util import comma_list, dumps, read_text, today, write_text
@@ -190,9 +190,9 @@ def main(argv):
         done.append(f'rewrote Before you read and Where to go next in {len(changed)} narrative(s): {", ".join(changed)}')
         xrefs.check_all(root, fix=True)  # a new Appendix renumbers the sections after it
         text = read_text(path)
-    changed = areas.sync(root, write=True)[1]
+    changed = tagoverview.sync(root, write=True)[1]
     if changed:
-        done.append(f'rewrote the list of narratives in {len(changed)} area hub(s): {", ".join(changed)}')
+        done.append(f'rewrote the list of narratives in {len(changed)} tag overview(s): {", ".join(changed)}')
         text = read_text(path)
     changed = wikiindex.sync(root, write=True)[1]
     done += [f'regenerated {len(changed)} page(s): {", ".join(changed)}'] if changed else []

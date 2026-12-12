@@ -410,8 +410,8 @@ def stated_order(text, tag=language.DEFAULT):
         run.clear()
 
     for i in range(start, end):
-        if lines[i].startswith(metadata.AREA_START) or generated:  # an area hub's generated list is the order, kept current
-            generated = lines[i].strip() != metadata.AREA_END
+        if lines[i].startswith(metadata.OVERVIEW_START) or generated:  # a tag overview's generated list is the order, kept current
+            generated = lines[i].strip() != metadata.OVERVIEW_END
             continue
         line = compat.mask_spans(lines[i]) if kinds[i] == 'text' else ''
         if _ITEM.match(line):

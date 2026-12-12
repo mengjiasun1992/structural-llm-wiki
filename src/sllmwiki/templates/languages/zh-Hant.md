@@ -41,7 +41,6 @@ narrative written in it, and how to write it.
 | Tensions and trade-offs | 張力與取捨 |
 | Classic case studies | 經典案例 |
 | Applying them | 實際應用 |
-| Shared terms | 共享術語 |
 | Shared examples | 共享範例 |
 | Background | 背景知識 |
 | The core idea | 核心概念 |

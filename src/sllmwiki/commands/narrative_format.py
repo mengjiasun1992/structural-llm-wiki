@@ -8,8 +8,10 @@ narrative shares (design doc §4.5, §4.8, §4.10).
         order, and its diagrams, in the narrative's language; heading numbers; the Abstract's word range and
         the body's budget; citations (numbered in order, listed, pointing at an
         existing section of a saved source); the markers; leftover <placeholders>;
-        a Terminology row worded otherwise than its area hub's Shared terms (SHARED_TERM_DRIFT:
-        the definition before "; here," must be the hub's, word for word; lib/areas.py);
+        a Terminology row worded otherwise than its tag overview's Glossary (SHARED_TERM_DRIFT:
+        the definition before "; here," must be the Glossary's, word for word), and, in a tag
+        overview, a Glossary out of alphabetical order or under the wrong letter (GLOSSARY_ORDER;
+        lib/tagoverview.py);
         and markdown every renderer reads alike, links included.
       --fix-numbering renumbers the headings and figure captions; --fix-citations numbers citations
       1, 2, 3... by first use and rebuilds the Citations list to match, each link's target deciding what

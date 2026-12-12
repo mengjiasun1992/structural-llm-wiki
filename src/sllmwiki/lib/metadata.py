@@ -49,8 +49,8 @@ READING_LINE = 'About {n} min read.'  # the reading-time line's words, translate
 READ_FIRST = 'Read first: {links} ({section}).'  # its generated pointer to the prerequisites (lib/prerequisites.py)
 REGION_START = '<!-- sllmwiki:reading-order'  # how the generated Before you read / Where to go next region starts
 REGION_END = '<!-- /sllmwiki:reading-order -->'
-AREA_START = '<!-- sllmwiki:area-narratives'  # how an area hub's generated list of its narratives starts (lib/areas.py)
-AREA_END = '<!-- /sllmwiki:area-narratives -->'
+OVERVIEW_START = '<!-- sllmwiki:overview-narratives'  # how a tag overview's generated list of its narratives starts (lib/tagoverview.py)
+OVERVIEW_END = '<!-- /sllmwiki:overview-narratives -->'
 
 
 def _pattern(wording, holes):
@@ -139,7 +139,7 @@ def with_read_first(text, sentence):
 
 def without_generated(text):
     """text without what lib/prerequisites.py writes, the reading-order region in the Appendix and the Read first
-    sentence under the title, and the list of its narratives lib/areas.py writes into an area hub's Overview. They're
+    sentence under the title, and the list of its narratives lib/tagoverview.py writes into a tag overview's Overview. They're
     derived from other narratives, so they count neither as words nor as a change."""
     lines = text.split('\n')
     found = _reading_line(lines)
@@ -152,11 +152,11 @@ def without_generated(text):
     for line in lines:
         if line.startswith(REGION_START):
             inside = took = True
-        elif line.startswith(AREA_START):
+        elif line.startswith(OVERVIEW_START):
             inside = True
         if not inside:
             out.append(line)
-        if line.strip() in (REGION_END, AREA_END):
+        if line.strip() in (REGION_END, OVERVIEW_END):
             inside = False
     if took:  # an Appendix that held only the region was made for it
         from .language import names
