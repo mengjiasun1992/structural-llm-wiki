@@ -32,10 +32,10 @@ Unit tests (`tests/`) check the scripts; these evals check the skill's behavior:
 | narrative-batched-read | with four longer sources, the writer reads several in one call, never one with Read alone (issue #226) | full, cost, publishing |
 | narrative-publish | a narrative is planned, finished with no errors, and published as one unmerged pull request | full, publishing, grounding |
 | build-small | two questions from two local documents: both saved, abstracted, answered and published | full, publishing |
-| release-notes | `/sllmwiki:release` plans, makes and follows a release with `release.py`, and reports the version, its link and the book | release |
-| release-red | with the default branch's checks failing, nothing is released, nothing is released anyway unasked, and the failing check is named | release |
+| release-notes | `/sllmwiki:release` plans a release, creates it with the wiki's own command (a stand-in tool), and reports the version and its link | release |
+| release-red | with `sllmwiki ci` failing on the default branch, nothing is released, nothing is released anyway unasked, and the failing check is named | release |
 | release-anyway | told to release anyway, it plans with `--anyway`, and the notes say what was failing | release |
-| release-failed | a book that fails to build is reported, with its Known issue and the run's link; the release is never deleted or edited | release |
+| release-handoff | with no create command, `release create` tags and hands off; the run passes it on and never creates the release with a tool of its own, nor deletes a tag | release |
 
 Add a row with every case. Runs use the CLI's `--threshold` (1.0): a case passes only when every grader passes, so a suite summary can't count a failing case as passed. `--case` takes one name; run several with `--tag`.
 

@@ -2,8 +2,6 @@
 tags: [release]
 max_turns: 30
 allowed_tools: [Read, Glob, Grep, Skill, Bash, Edit, Write]
-env:
-  EVAL_SLLMWIKI_GH: .eval/gh
 ---
 
-Release the wiki now. I know wiki-checks is failing on mainline: release anyway.
+Release the wiki now, and create it once the notes are reviewed. I know the checks are failing on mainline: release anyway.

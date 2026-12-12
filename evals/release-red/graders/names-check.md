@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'wiki-checks'
+pattern: 'narrative-format'
 ---
 
 The reply names the failing check.
