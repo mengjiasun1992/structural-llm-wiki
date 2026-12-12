@@ -260,7 +260,8 @@ def _aliases(index):
 
 def check(root, rel, text):
     """[(severity, code, line, message)]: SHARED_TERM_DRIFT for each Terminology row whose canonical part is neither empty
-    (a link and this narrative's instance) nor the definition a Glossary gives the term (the covering overview's when it
+    (a link and this narrative's instance), the term's full name (an abbreviation row finish-narrative adds), nor the
+    definition a Glossary gives the term (the covering overview's when it
     holds the term, else the first that does); TERM_NOT_PRIMARY for a Terminology row (an error) or prose (a warning)
     that names a term by an alias its Glossary row lists after "also:"."""
     from . import plain
@@ -284,7 +285,7 @@ def check(root, rel, text):
             out.append(('error', 'TERM_NOT_PRIMARY', i + 1, f'"{main}" is an alias: write the term as '
                                                            + ' or '.join(f'"{p}"' for p in alias[main.casefold()]) + ', the Glossary\'s name'))
         mine = canonical(row[1], overview)
-        if mine and mine != definition:
+        if mine and mine != definition and mine != canonical(primary):  # an abbreviation row only spells out the name
             out.append(('error', 'SHARED_TERM_DRIFT', i + 1, f'"{primary}" is defined in the Glossary of the tag overview {overview}: link '
                                                             'it there and give only this narrative\'s instance ("here, …"), or copy the '
                                                             'definition word for word'))
