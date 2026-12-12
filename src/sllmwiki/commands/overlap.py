@@ -113,9 +113,10 @@ def weights(sets):
 
 
 def similarity(a, b, w):
-    """The weighted Jaccard of two sets: the weight they share over the weight of both."""
-    union = sum(w[x] for x in a | b)
-    return sum(w[x] for x in a & b) / union if union else 0.0
+    """The weighted Jaccard of two sets: the weight they share over the weight of both. fsum, so a tie stays a tie
+    whatever order the sets iterate in (Python 3.9's sum depends on it)."""
+    union = math.fsum(w[x] for x in a | b)
+    return math.fsum(w[x] for x in a & b) / union if union else 0.0
 
 
 def rarest(items, w):
@@ -130,7 +131,7 @@ def by_sources(secs, plan, keep=None):
     for n, mine in srcs.items():
         shared = plan & mine
         if shared and (keep is None or n in keep):
-            out.append((sum(w[x] for x in shared), n, rarest(shared, w)))
+            out.append((math.fsum(w[x] for x in shared), n, rarest(shared, w)))
     return sorted(out, key=lambda r: (-r[0], r[1]))
 
 

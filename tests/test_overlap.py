@@ -192,6 +192,15 @@ class Units(unittest.TestCase):
         self.assertAlmostEqual(overlap.similarity({'a', 'c'}, {'c', 'b'}, w), 2 / 4)
         self.assertEqual(overlap.similarity(set(), set(), w), 0.0)
 
+    def test_a_tie_stays_a_tie_whatever_the_order(self):
+        # the same weights met in another order: Python 3.9's sum gave 0.37500000000000006 and 0.37499999999999994,
+        # which flipped two tied pairs on CI
+        a, b = {1, 2, 3}, {1, 2, 3, 4}
+        self.assertEqual(overlap.similarity(a, b, {1: .1, 2: .2, 3: .3, 4: 1.0}),
+                         overlap.similarity(a, b, {1: .3, 2: .2, 3: .1, 4: 1.0}))
+        self.assertEqual(overlap.by_sources({'n1': {'a#x', 'b#x', 'c#x'}, 'n2': {'d#x', 'e#x', 'f#x'}}, set('abcdef'))[0][0],
+                         overlap.by_sources({'n1': {'a#x', 'b#x', 'c#x'}, 'n2': {'d#x', 'e#x', 'f#x'}}, set('abcdef'))[1][0])
+
 
 if __name__ == "__main__":
     unittest.main()
