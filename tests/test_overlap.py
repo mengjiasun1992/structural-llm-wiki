@@ -50,6 +50,7 @@ class Overlap(helpers.WikiTestCase):
         self.assertEqual([f['narrative'] for f in found],
                          ['how-does-beta-cache', 'when-does-beta-expire', 'why-does-alpha-back-off'])  # all cite beta-doc, ties by name
         self.assertEqual(found[0]['shared'], ['beta-doc'])
+        self.assertEqual(self.found('--sources', 'alpha-doc,beta-doc'), self.found('--sources', 'alpha-doc', 'beta-doc'))
         tagged = self.found('--sources', 'beta-doc', '--tag', 'leaf-a')
         self.assertEqual([f['narrative'] for f in tagged], ['why-does-alpha-back-off'])
 

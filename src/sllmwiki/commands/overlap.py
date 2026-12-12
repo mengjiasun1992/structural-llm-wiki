@@ -6,7 +6,7 @@ source sections they cite (issue #256), so an overlap is seen before it is writt
   sllmwiki overlap --tag TAG [--branches] [--limit N] [--json] [--root <wiki>]
 
 --sources, before writing a narrative: the narratives that cite the most of these
-sources (a reading plan's high-relevance ones, or the ones it will rely on most);
+sources (spaces or commas between them) (a reading plan's high-relevance ones, or the ones it will rely on most);
 --tag keeps those filed under the tag or a tag under it. --slug, before updating
 one: the narratives that share the most of its cited sections. --tag alone, for
 a tag's lint: the pairs of narratives filed under it that share the most cited
@@ -182,6 +182,7 @@ def main(argv):
         return (tree.narratives.get(n) or {}).get('owns') or ''
 
     if args.sources:
+        args.sources = [s for arg in args.sources for s in arg.split(',') if s]  # agents write a list either way
         unknown = [s for s in args.sources if s not in tree.sources]
         if unknown:
             cli.fail('no source ' + ', '.join(unknown))
