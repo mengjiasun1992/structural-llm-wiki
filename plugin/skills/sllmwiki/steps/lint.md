@@ -23,7 +23,7 @@
 
 **Consolidate each example** stated, in whole or in part, in more than one place (text, a table or a picture), as `shared-guide.md`'s "Each example is set up once" says: one full statement where it is first set up, and every other place a reference plus only what it adds. Fix it, as a small finding (M), whatever the number of places.
 
-**Check overlap across the tag.** Compare the owns lines on the tag's page and the narratives' Abstracts. Two narratives explaining the same mechanism, or setting up the same example, is a decision (M): merge them (`steps/narrative.md` §1), or move the example to the tag overview's Shared examples.
+**Check overlap.** Run `sllmwiki overlap --slug <slug> --branches` for each narrative (for a tag, `--tag <tag> --branches`), and read its closest ones' owns lines and Abstracts. `--branches` adds other runs' unmerged narratives (`<slug>@<branch>`), so builds running at once see each other. Two narratives explaining the same mechanism, or setting up the same example, is a decision (M): merge them (`steps/narrative.md` §1), or move the example to the tag overview's Shared examples.
 
 **Ask the reader's questions.** Read the narrative as its audience, new to the topic, and after each paragraph write the question that reader would ask next (why this step, what a word means, whether an aside matters). Each question the text doesn't answer, where it arises or in the next paragraph, is a finding (M); fix it by answering it there.
 

@@ -30,8 +30,8 @@ Unit tests (`tests/`) check the scripts; these evals check the skill's behavior:
 | template-choice | four questions, one per kind of subject, each get their template's skeleton (concept, survey, technical, comparison); nothing is written | smoke, templates |
 | template-new | asked for a postmortem template, it reads `steps/template.md`, starts one from the closest template with `--new-template`, checks it, and never merges | templates |
 | narrative-batched-read | with four longer sources, the writer reads several in one call, never one with Read alone (issue #226) | full, cost, publishing |
-| narrative-publish | a narrative is planned, finished with no errors, and published as one unmerged pull request | full, publishing, grounding |
-| build-small | two questions from two local documents: both saved, abstracted, answered and published | full, publishing |
+| narrative-publish | a narrative is planned, checked for overlap (`sllmwiki overlap --sources`), finished with no errors, and published as one unmerged pull request | full, publishing, grounding |
+| build-small | two questions from two local documents: both saved, abstracted, checked for overlap before writing, answered and published | full, publishing |
 | release-notes | `/sllmwiki:release` plans a release, creates it with the wiki's own command (a stand-in tool), and reports the version and its link | release |
 | release-red | with `sllmwiki ci` failing on the default branch, nothing is released, nothing is released anyway unasked, and the failing check is named | release |
 | release-anyway | told to release anyway, it plans with `--anyway`, and the notes say what was failing | release |
