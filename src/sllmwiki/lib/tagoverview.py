@@ -8,7 +8,8 @@ overviews cover no overview.
 The Glossary is one table per first letter, under a ### heading for each (### A, ### B, …; 0-9 for terms that don't
 start with a letter; a letter past SECTION_ROWS rows split into ranges, ### Pa–Pl), in alphabetical order:
 | Term | Kind | Definition | Link |, its Kind one of KINDS. A term lives in exactly one Glossary in the wiki. A term cell is
-`**full name** (ABBR), also: other name, other name`; a narrative's Terminology row has the same first cell. Its names
+`**full name** (ABBR), also: other name, other name`; a narrative's Terminology row has the same first cell, or writes
+the "also:" list in the parentheses (`(also: other name)`, `(ABBR; also: other name)`). Its names
 are the bold text without the parenthesized part, each abbreviation in the parentheses, and each name after "also:",
 compared case-insensitively. A definition's canonical part is what comes before its instance, which starts at
 "; here," or ". Here,"; links to the overview (with their text), citations and markers are left out, other links keep
@@ -65,6 +66,7 @@ _LINK = re.compile(r'\[([^\]]*)\]\(([^)\s]*)\)')
 _MARK = re.compile(r'\s*(?:\[→\]|\[->\]|\[\?\])(?!\()')
 _INSTANCE = re.compile(r'(?:\A|[;.])\s*here\s*,', re.I)
 _ALSO = re.compile(r'[,;]?\s*\balso\s*:', re.I)
+_PAREN_ALSO = re.compile(r'\(([^()]*?)[,;]?\s*\balso\s*:([^()]*)\)', re.I)
 _ABBREVIATION = re.compile(r'[A-Z][A-Z0-9&/-]*[A-Z0-9]s?\Z')
 
 
@@ -74,10 +76,17 @@ def cells(line):
     return [line[a + 1:b].strip() for a, b in zip(cuts, cuts[1:])]
 
 
+def _plain(cell):
+    """A term cell's text: links as their text, no bold or code marks, and an "also:" list written in parentheses
+    ("**Verifier** (also: checker)", "**X** (ABBR; also: y)") moved after them, as a Glossary writes it."""
+    plain = _LINK.sub(lambda m: m.group(1), cell).replace('**', '').replace('`', '')
+    return _PAREN_ALSO.sub(lambda m: (f'({m.group(1).strip()})' if m.group(1).strip() else '') + ', also:' + m.group(2), plain)
+
+
 def names(cell):
     """(main name, {every name}) of a term cell: the bold text without its parenthesized part, each abbreviation in
     the parentheses, and each name after "also:"."""
-    plain = _LINK.sub(lambda m: m.group(1), cell).replace('**', '').replace('`', '')
+    plain = _plain(cell)
     m = _ALSO.search(plain)
     head, also = (plain[:m.start()], plain[m.end():]) if m else (plain, '')
     main = ' '.join(re.sub(r'\([^)]*\)', ' ', head).split())
@@ -87,7 +96,7 @@ def names(cell):
 
 def aliases(cell):
     """The names a term cell lists after "also:", lowercase: what a narrative writes as the primary name instead."""
-    plain = _LINK.sub(lambda m: m.group(1), cell).replace('**', '').replace('`', '')
+    plain = _plain(cell)
     m = _ALSO.search(plain)
     return {' '.join(a.split()).casefold() for a in re.split(r'[,;]', plain[m.end():]) if a.strip()} if m else set()
 
@@ -319,7 +328,7 @@ def abbreviations(root, primary, template=None):
         path = os.path.join(root, layout.NARRATIVES, f'{overview}.md')
         if os.path.isfile(path):
             for _, row in rows(read_text(path), GLOSSARY):
-                head = _ALSO.split(_LINK.sub(lambda m: m.group(1), row[0]).replace('**', '').replace('`', ''))[0]
+                head = _ALSO.split(_plain(row[0]))[0]
                 out |= {' '.join(a.split()).casefold() for g in re.findall(r'\(([^)]*)\)', head) for a in re.split(r'[,;]', g) if a.strip()}
     return out
 
