@@ -160,10 +160,6 @@ class Plain(unittest.TestCase):
             self.assertFalse(plain.PASSIVE.search(line), line)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class AbbreviationRows(unittest.TestCase):
     # finish-narrative lists each abbreviation the prose spells out in Terminology (issue #238)
     DOC = ('# What is the Model Context Protocol (MCP)?\n\n## 1. Abstract\n\nA client and a server talk.\n\n'
@@ -204,3 +200,7 @@ class FinishAddsThem(helpers.WikiTestCase):
         r = helpers.run('finish-narrative.py', ['what-is-alpha', '--root', self.root])
         self.assertIn('defined 1 abbreviation(s) in Terminology', r.out)
         self.assertIn('| **RP** | Retry policy. |', helpers.read(self.root, rel))
+
+
+if __name__ == '__main__':
+    unittest.main()

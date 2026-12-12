@@ -88,10 +88,6 @@ class Sections(unittest.TestCase):
         self.assertIsNone(nb.section(DOC, 'nothing'))
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class Lead(unittest.TestCase):
     # a page's lead text, the paragraphs under its # title before the first section, cited as #lead (issue #250)
     def test_cases(self):
@@ -119,3 +115,13 @@ class AfterDisplayMath(unittest.TestCase):
                '### Computing the loss\n\nText.\n\n## Logged metrics\n\nMore.\n')
         self.assertEqual(list(nb.anchors(doc)), ['grpo', 'estimating-the-kl-divergence', 'computing-the-loss', 'logged-metrics'])
         self.assertIsNotNone(nb.section(doc, 'computing-the-loss'))
+
+    def test_headings_after_a_formula_closed_with_text_after_it(self):
+        # Wikipedia's Attention (machine learning): $$...$$. on one line hid every heading after it (issue #278)
+        doc = ('# Attention\n\n## Overview\n\n$${\\begin{aligned}(XW_{v})^{T}\\end{aligned}}$$.\n\n'
+               '## Standard scaled dot-product attention\n\nText.\n\n## Multi-head attention\n\nMore.\n')
+        self.assertEqual(list(nb.anchors(doc)), ['attention', 'overview', 'standard-scaled-dot-product-attention', 'multi-head-attention'])
+
+
+if __name__ == '__main__':
+    unittest.main()

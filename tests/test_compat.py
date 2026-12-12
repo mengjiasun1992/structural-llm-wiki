@@ -144,6 +144,10 @@ class DisplayMath(unittest.TestCase):
             (['$$', 'x = 1', '$$', '## After'], ['math', 'math', 'math', 'text']),
             (['$$x = 1', 'y = 2 $$', '## After'], ['math', 'math', 'text']),  # closed by a line ending with $$
             (['$$ x $$', '## After'], ['text', 'text']),  # one line, open and closed: text, for DOLLAR_MATH and others
+            (['$$x+y$$.', '', '## After'], ['text', 'text', 'text']),  # text after the closing $$ (issue #278)
+            (['$$x$$ where x is 1', '## After'], ['text', 'text']),
+            (['$$', 'x', '$$.', '## After'], ['math', 'math', 'math', 'text']),  # a block closed with text after it
+            (['$$x = 1', 'y = 2$$, so', '## After'], ['math', 'math', 'text']),
             (['$$', 'x', '## Never closed'], ['math', 'math', 'math']),
             (['```', '$$', '```', '## After'], ['open', 'fence', 'fence', 'text']),  # in code, $$ is code
         ]

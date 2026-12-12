@@ -455,10 +455,6 @@ class Merge(Base):
         self.assertTrue(os.path.isfile(os.path.join(self.root, 'sllmwiki/narratives/what-is-beta.md')))
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class InTheBook(Base):
     def test_the_overview_opens_its_part_and_its_glossary_moves_to_appendix_b(self):
         from sllmwiki.lib import book
@@ -494,3 +490,7 @@ class InTheBook(Base):
         b = book.model(self.root)
         self.assertEqual(b.part('leaf-a').chapters, [HUB, 'what-is-alpha'])
         self.assertEqual(book.rewrite(self.root, b, HUB).glossary[0][1], 'Concept')
+
+
+if __name__ == '__main__':
+    unittest.main()
