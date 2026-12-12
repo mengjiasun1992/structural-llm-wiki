@@ -77,7 +77,7 @@ class Render(unittest.TestCase):
                 crash = mermaid.render(doc(GOOD.replace('A --> B', 'A --> CRASH')))
             with mock.patch.dict(os.environ, {'CI': 'true'}):
                 mermaid.render(doc(GOOD))
-        self.assertEqual(seen, ['--no', '--yes'])
+        self.assertEqual(seen, ['--yes=false', '--yes'])
         self.assertIn('ask the user before installing it: npm install -g @mermaid-js/mermaid-cli@', crash[0][3])
 
     def test_unchecked(self):
