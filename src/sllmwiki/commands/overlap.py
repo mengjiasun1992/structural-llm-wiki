@@ -150,6 +150,27 @@ def pairs(secs, under):
     return sorted(out, key=lambda r: (-r[0], r[1], r[2]))
 
 
+def compared(root, tree, branches):
+    """cited() for the working tree, plus, with branches, other runs' unmerged narratives (unmerged()), which are
+    also added to tree.narratives for their tags and owns lines."""
+    secs = cited(root, tree)
+    if branches:
+        for slug, branch, theirs, entry in unmerged(root, tree, gitrepo.base_ref(root)):
+            secs.pop(slug, None)  # a branch's change replaces the base's version
+            secs[f'{slug}@{branch}'] = theirs
+            tree.narratives[f'{slug}@{branch}'] = entry
+    return secs
+
+
+def closest(root, sources, limit=8):
+    """[{narrative, score, owns, shared}]: the narratives, other runs' unmerged ones included, closest to sources;
+    what reading-plan order prints after the plan."""
+    tree = tagtree.load(root)
+    secs = compared(root, tree, branches=True)
+    return [{'narrative': n, 'score': round(sc, 2), 'owns': (tree.narratives.get(n) or {}).get('owns') or '', 'shared': sh}
+            for sc, n, sh in by_sources(secs, set(sources))[:limit]]
+
+
 def main(argv):
     p = argparse.ArgumentParser(prog='sllmwiki overlap', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--sources', nargs='+', metavar='SLUG')
@@ -170,13 +191,7 @@ def main(argv):
     tree = tagtree.load(root)
     if args.tag and args.tag not in tree.tags:
         cli.fail(f'no tag {args.tag}')
-    secs = cited(root, tree)
-    if args.branches:
-        base = gitrepo.base_ref(root)
-        for slug, branch, theirs, entry in unmerged(root, tree, base):
-            secs.pop(slug, None)  # a branch's change replaces the base's version
-            secs[f'{slug}@{branch}'] = theirs
-            tree.narratives[f'{slug}@{branch}'] = entry
+    secs = compared(root, tree, args.branches)
 
     def owns(n):
         return (tree.narratives.get(n) or {}).get('owns') or ''

@@ -21,6 +21,9 @@
       links aren't read. Paste the plan into the PR.
       The plan is also kept in GRADES.json.plan.json, so finish-narrative
       records the narratives read then, not ones written since.
+      Then the existing narratives closest to the high-relevance sources,
+      other runs' unmerged ones included (sllmwiki overlap --branches
+      --sources), so an overlap is seen before writing.
 
 Only the given tags' own narratives and sources are candidates: their parents'
 and siblings' are noted, never read. Options: --json, --root <wiki>.
@@ -30,6 +33,7 @@ Exit code: 0, 1 when grades are missing or invalid, 2 on a usage error.
 import argparse
 import json
 
+from sllmwiki.commands import overlap
 from sllmwiki.lib import readingplan
 from sllmwiki.lib.layout import Cli
 from sllmwiki.lib.util import comma_list, dumps
@@ -73,11 +77,17 @@ def main(argv):
         cli.fail('grade every saved source first: ' + '; '.join(problems))
     with open(readingplan.plan_path(args.grades), 'w', encoding='utf-8') as f:
         json.dump(rows, f, indent=2)
+    high = sorted(s['slug'] for s in found['sources'] if (grades.get(s['slug']) or {}).get('relevance') == 'high')
+    near = overlap.closest(root, high) if high else []
     if args.json:
-        print(dumps({'plan': rows, 'noted_not_read': found['noted_not_read']}))
+        print(dumps({'plan': rows, 'noted_not_read': found['noted_not_read'], 'closest': near}))
         return 0
     print('| Step | Read | Source | Why |\n|---|---|---|---|')
     for r in rows:
         print(f'| {r["step"]} | {r["read"]} | {r["slug"]} | {r["why"]} |')
     print(f'\nNoted, not read: {", ".join(found["noted_not_read"]) or "none"}.')
+    print('\nClosest existing narratives, by the high-relevance sources they cite (other runs\' unmerged ones as <slug>@<branch>): '
+          + ('none cites one.' if not near else 'does one cover this question from another angle? (steps/narrative.md §1)'))
+    for r in near:
+        print(f'- {r["narrative"]} ({r["score"]:.2f}; shares {", ".join(r["shared"])})' + (f': {r["owns"]}' if r['owns'] else ''))
     return 0

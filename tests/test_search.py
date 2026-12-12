@@ -167,6 +167,32 @@ class ReadingPlan(helpers.WikiTestCase):
         self.assertIn('| 3 | abstract only | beta-doc | low relevance |', out)
         self.assertIn('Noted, not read: root-topic.', out)
 
+    def test_order_lists_the_closest_narratives(self):
+        # the check before writing (issue #256) runs with every plan, so a run can't skip it
+        helpers.add_narrative(self.root, 'how-does-beta-cache', 'How does beta cache?', primary=('leaf-b',),
+                              cites=(('beta-doc', 'hot'), ('beta-doc', 'cold')))
+        helpers.git(self.root, 'add', '-A')
+        helpers.git(self.root, 'commit', '-q', '-m', 'beta')
+        g = self.grades({'alpha-doc': {'relevance': 'medium', 'authority': 'A'}, 'beta-doc': {'relevance': 'high', 'authority': 'A'}})
+        data = json.loads(self.plan('order', '--primary', 'leaf-a', '--supporting', 'leaf-b', '--grades', g, '--json').out)
+        self.assertEqual([(c['narrative'], c['shared']) for c in data['closest']], [('how-does-beta-cache', ['beta-doc'])])
+        out = self.plan('order', '--primary', 'leaf-a', '--supporting', 'leaf-b', '--grades', g).out
+        self.assertIn('Closest existing narratives, by the high-relevance sources they cite', out)
+        self.assertIn('does one cover this question from another angle? (steps/narrative.md §1)', out)
+        self.assertIn('- how-does-beta-cache (', out)
+        # another run's unmerged narrative is listed too
+        helpers.git(self.root, 'checkout', '-q', '-b', 'sllmwiki/beta-evict')
+        helpers.add_narrative(self.root, 'how-does-beta-evict', 'How does beta evict?', primary=('leaf-b',), cites=(('beta-doc', 'evict'),))
+        helpers.git(self.root, 'add', 'sllmwiki')  # the grades file sits beside the wiki: keep it out of the branch
+        helpers.git(self.root, 'commit', '-q', '-m', 'evict')
+        helpers.git(self.root, 'checkout', '-q', 'mainline')
+        r = self.plan('order', '--primary', 'leaf-a', '--supporting', 'leaf-b', '--grades', g)
+        self.assertIn('- how-does-beta-evict@sllmwiki/beta-evict (', r.out, r.err)
+        # no high-relevance source, or none cited: said so
+        g = self.grades({'alpha-doc': {'relevance': 'high', 'authority': 'A'}, 'beta-doc': {'relevance': 'low', 'authority': 'A'}})
+        g = self.grades({'alpha-doc': {'relevance': 'low', 'authority': 'A'}})
+        self.assertIn('none cites one.', self.plan('order', '--primary', 'leaf-a', '--grades', g).out)
+
     def test_graded_narratives(self):
         from sllmwiki.lib import readingplan
         found = {'narratives': [{'slug': n, 'created': c} for n, c in (('built-on', '1'), ('side', '2'), ('far', '3'), ('plain', '4'))],

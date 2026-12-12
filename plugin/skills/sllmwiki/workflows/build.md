@@ -10,7 +10,7 @@ For each question, `sllmwiki search narratives "<keywords>"`. Decide, without as
 - **expand:** one answers part of it, or has newer sources to take in; update that narrative;
 - **new:** no narrative asks this question, and `steps/narrative.md` §1's rule doesn't make it a section or FAQ entry of one (an expand); write one.
 
-Then check each new or expanded question for overlap, as `steps/narrative.md` §1 says (`sllmwiki overlap`), and the questions against each other: two answered by one mechanism are one question. When an existing narrative covers one from another angle, ask the owner, before step 2, whether to expand it, merge the two or write a new one: the one question a build asks.
+Then check each new or expanded question for overlap, with `sllmwiki overlap --branches --sources <the saved sources it will rely on most>` before there is a plan, and the questions against each other: two answered by one mechanism are one question. When an existing narrative covers one from another angle, ask the owner, before step 2, whether to expand it, merge the two or write a new one: the one question a build asks.
 
 Stop if every question is a reuse: reply with the narratives that answer them.
 
@@ -34,7 +34,7 @@ Follow `steps/smes.md` for the questions' tags; it says when there's no one to f
 
 ## 6. Narratives
 
-For each question that isn't a reuse, follow `steps/narrative.md`, its overlap check included, now that the sources are saved; don't pause for what it finds: when it finds a narrative this build already wrote, expand that one; when it finds another run's unmerged one (`<slug>@<branch>`), write this one and list the pair in the summary's decisions, for the owner to merge or keep.
+For each question that isn't a reuse, follow `steps/narrative.md`, reading the closest narratives its reading plan lists; don't pause for what they show: when it finds a narrative this build already wrote, expand that one; when it finds another run's unmerged one (`<slug>@<branch>`), write this one and list the pair in the summary's decisions, for the owner to merge or keep.
 
 ## 7. Lint
 
