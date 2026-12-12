@@ -135,8 +135,10 @@ class Drift(Base):
         self.add_hub()
         self.assertEqual(self.codes(f'sllmwiki/narratives/{HUB}.md'), [])  # the hub itself passes narrative-format
         self.assertEqual(self.codes(), [])
-        self.terminology(f'| **re-send** | Sending a failed request again ([Glossary]({HUB}.md#51-r)); here, each alpha call. |')
+        self.terminology(f'| **RT** | Sending a failed request again ([Glossary]({HUB}.md#51-r)); here, each alpha call. |')
         self.assertEqual(self.codes(), [])
+        self.terminology(f'| [**Retry**]({HUB}.md#51-r) | Here, each alpha call. |', )
+        self.assertEqual(self.codes(), [])  # a link and the instance alone: the definition isn't repeated
 
     def test_wording_drift_is_an_error(self):
         self.add_hub()
@@ -145,12 +147,38 @@ class Drift(Base):
         self.assertEqual(found, [('SHARED_TERM_DRIFT', 11)])
         r = helpers.run('narrative-format', [ALPHA, '--json'], cwd=self.root)
         self.assertEqual(r.code, 1)
-        self.assertIn('copy its definition word for word', r.out)
+        self.assertIn('give only this narrative\'s instance', r.out)
 
     def test_a_term_the_hub_lacks_is_not_checked(self):
         self.add_hub()
         self.terminology('| **Backoff** | Waiting longer after each failure. |')
         self.assertEqual(self.codes(), [])
+
+
+class Primary(Base):
+    def test_an_alias_in_terminology_is_an_error_in_prose_a_warning(self):
+        self.add_hub()
+        self.terminology('| **re-send** | Here, each alpha call. |')
+        self.assertIn(('TERM_NOT_PRIMARY', 11), self.codes())
+        text = self.read(ALPHA).replace('| **re-send** | Here, each alpha call. |', '| **Retry** | Here, each alpha call. |')
+        text = text.replace('Requests fail, and alpha systems send them again.',
+                            'A Re-send of a request is a retry, an RT; a resend too, but `re-send` in code and [re-send](x.md) in a link are not.')
+        found = [(c, n, m) for _, c, n, m in narrativecheck.check(self.root, ALPHA, text, config.DEFAULTS, templates.available(self.root)[0])
+                 if c == 'TERM_NOT_PRIMARY']
+        self.assertEqual(found, [('TERM_NOT_PRIMARY', 15, '"Re-send" is an alias of "Retry": use the Glossary\'s name'),
+                                 ('TERM_NOT_PRIMARY', 15, '"resend" is an alias of "Retry": use the Glossary\'s name')])
+
+    def test_a_bare_word_two_precise_names_share(self):
+        rows = (f'### 5.1 P\n\n{HEAD}| **Policy model** (PM), also: policy, pm2 | model | The network that picks actions. | |\n\n'
+                f'### 5.2 R\n\n{HEAD}| **Routing policy**, also: policy, RP | concept | The rule that picks a server. | |\n{TERM}')
+        self.add_hub(hub_text(rows))
+        self.assertEqual(tagoverview.clashes(self.root), [])  # the bare word is each row's alias, not a clash
+        self.terminology('| **Policy** | Here, the scorer. |')
+        found = [m for _, c, _, m in narrativecheck.check(self.root, ALPHA, self.read(ALPHA), config.DEFAULTS, templates.available(self.root)[0])
+                 if c == 'TERM_NOT_PRIMARY']
+        self.assertEqual(found, ['"Policy" is an alias: write the term as "Policy model" or "Routing policy", the Glossary\'s name'])
+        self.assertTrue(tagoverview._initials('RP', 'Routing policy') and not tagoverview._initials('pm2', 'Policy model'))
+        self.assertEqual(tagoverview.aliases('**Retry**'), set())
 
 
 class Unshared(Base):

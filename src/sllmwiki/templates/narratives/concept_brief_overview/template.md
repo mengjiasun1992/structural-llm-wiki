@@ -7,7 +7,7 @@ abstract_words: [80, 150]
 
 ## 3. Overview
 
-<The orientation, through the key example: what it is in a line, where and when one meets it, who deals with it, and why it matters.>
+<The orientation, through the key example (a shared one recapped in a sentence or two and linked, then what this narrative zooms into): what it is in a line, where and when one meets it, who deals with it, and why it matters.>
 
 ## 4. Definition
 

@@ -9,7 +9,9 @@ narrative shares (design doc §4.5, §4.8, §4.10).
         the body's budget; citations (numbered in order, listed, pointing at an
         existing section of a saved source); the markers; leftover <placeholders>;
         a Terminology row worded otherwise than the Glossary that holds its term (SHARED_TERM_DRIFT:
-        the definition before "; here," must be the Glossary's, word for word); in a tag overview,
+        give only the instance, "here, ...", or the Glossary's definition word for word), and a
+        term named by an alias the Glossary lists after "also:" (TERM_NOT_PRIMARY: an error in
+        Terminology, a warning in the prose); in a tag overview,
         warnings for a Glossary row out of order or under the wrong letter or range (GLOSSARY_ORDER),
         a letter's section past 15 rows (GLOSSARY_SECTION_LONG), a Kind its guide doesn't list
         (GLOSSARY_KIND_UNKNOWN) and a shared example past 250 words (SHARED_EXAMPLE_LONG);

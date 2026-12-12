@@ -24,7 +24,7 @@ Present tense, even-handed across items and schools of thought.
 
 ## Examples
 
-A survey's key examples are the one or two classic cases most items show: set their scene in the Overview or the map, and in each item they show, say in a sentence how. An item's own example is a sentence.
+A survey's key examples are the one or two classic cases most items show: set their scene in the Overview or the map (a shared one recapped and linked, `shared.md`, Shared context), and in each item they show, say in a sentence how. An item's own example is a sentence.
 
 ## Evidence
 

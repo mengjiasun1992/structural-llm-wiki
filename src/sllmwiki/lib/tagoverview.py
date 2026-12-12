@@ -15,13 +15,16 @@ compared case-insensitively. A definition's canonical part is what comes before 
 their text, and spaces, case and the closing punctuation don't count.
 
   check(root, rel, text)    SHARED_TERM_DRIFT (error): a Terminology row (a tag overview's own included) naming a term of
-                            any Glossary whose canonical part differs from that Glossary's definition
+                            any Glossary that restates its definition otherwise (a link and the instance alone pass);
+                            TERM_NOT_PRIMARY: a Terminology row (error) or prose (warning) using an "also:" alias
+                            instead of the row's primary name, an alias that is only its abbreviation aside
   check_glossary(text)      in a tag overview, warnings: GLOSSARY_ORDER, a row out of alphabetical order or under another
                             letter or range; GLOSSARY_SECTION_LONG, a section past SECTION_ROWS rows; GLOSSARY_KIND_UNKNOWN,
                             a Kind not in KINDS; SHARED_EXAMPLE_LONG, a shared example past EXAMPLE_WORDS words
   unshared(root)            TERM_NOT_SHARED (warning): a term two or more narratives under a tag overview define in their
                             Terminology that no Glossary holds (marker, annotation and abbreviation rows aside)
-  clashes(root)             TERM_NAME_CLASH (error): one name two Glossary rows define differently; GLOSSARY_DUPLICATE
+  clashes(root)             TERM_NAME_CLASH (error): one name two Glossary rows define differently (a bare word both list
+                            after "also:" aside: each row names it precisely); GLOSSARY_DUPLICATE
                             (warning): a term two Glossaries both hold, which belongs in one
   sync(root, write)         TAG_OVERVIEW_LIST_OUTDATED (error): an overview's generated list of its narratives, in reading
                             order, each with its owns line, isn't current; with write, rewritten
@@ -48,7 +51,7 @@ _CELL = re.compile(r'(?<!\\)\|')
 _CITE = re.compile(r'\s*\[\\?\[[0-9]+\\?\]\]\([^)]*\)')
 _LINK = re.compile(r'\[([^\]]*)\]\(([^)\s]*)\)')
 _MARK = re.compile(r'\s*(?:\[→\]|\[->\]|\[\?\])(?!\()')
-_INSTANCE = re.compile(r'[;.]\s*here\s*,', re.I)
+_INSTANCE = re.compile(r'(?:\A|[;.])\s*here\s*,', re.I)
 _ALSO = re.compile(r'[,;]?\s*\balso\s*:', re.I)
 _ABBREVIATION = re.compile(r'[A-Z][A-Z0-9&/-]*[A-Z0-9]s?\Z')
 
@@ -70,8 +73,21 @@ def names(cell):
     return main, {' '.join(n.split()).casefold() for n in [main] + others if n.strip()}
 
 
+def aliases(cell):
+    """The names a term cell lists after "also:", lowercase: what a narrative writes as the primary name instead."""
+    plain = _LINK.sub(lambda m: m.group(1), cell).replace('**', '').replace('`', '')
+    m = _ALSO.search(plain)
+    return {' '.join(a.split()).casefold() for a in re.split(r'[,;]', plain[m.end():]) if a.strip()} if m else set()
+
+
+def _initials(alias, main):
+    """Whether alias is only main's abbreviation (its words' first letters), which stays allowed."""
+    return re.sub(r'[^a-z0-9]', '', alias.casefold()) == ''.join(w[0] for w in re.split(r'[\s-]+', main.casefold()) if w)
+
+
 def canonical(definition, overview=None):
-    """A definition's canonical part, normalized for comparing: before its instance ("; here," or ". Here,"), without
+    """A definition's canonical part, normalized for comparing: before its instance ("here," opening it, or after
+    ";" or "."; '' when the row gives only the instance), without
     links to the overview, citations or markers, other links as their text, spaces collapsed, case and closing punctuation dropped."""
     text = definition
     if overview:
@@ -208,7 +224,7 @@ def _tree(root):
 
 
 def entries(root):
-    """[(overview, line, main name, {names}, canonical definition)] of every Glossary row in the wiki, by overview."""
+    """[(overview, line, main name, {names}, canonical definition, {aliases})] of every Glossary row in the wiki, by overview."""
     out = []
     for overview in sorted(overviews(manifest.load(root, 'narratives'))):
         path = os.path.join(root, layout.NARRATIVES, f'{overview}.md')
@@ -216,7 +232,7 @@ def entries(root):
             continue
         for i, row in rows(read_text(path), GLOSSARY):
             main, every = names(row[0])
-            out.append((overview, i + 1, main, every, canonical(row[2] if len(row) > 2 else row[-1], overview)))
+            out.append((overview, i + 1, main, every, canonical(row[2] if len(row) > 2 else row[-1], overview), aliases(row[0])))
     return out
 
 
@@ -229,9 +245,25 @@ def _index(root):
     return out
 
 
+def _aliases(index):
+    """{alias: [primary names]} of every Glossary row's "also:" names, those that are only the primary name's abbreviation
+    and those another row takes as its primary name aside; a bare word several precise names share lists them all."""
+    primaries = {e[2].casefold() for found in index.values() for e in found}
+    out = {}
+    for found in index.values():
+        for e in found:
+            for a in e[5]:
+                if a not in primaries and not _initials(a, e[2]) and e[2] not in out.get(a, []):
+                    out.setdefault(a, []).append(e[2])
+    return out
+
+
 def check(root, rel, text):
-    """[(severity, code, line, message)]: SHARED_TERM_DRIFT for each Terminology row whose canonical part differs from
-    the definition a Glossary gives the term: the covering overview's when it holds the term, else the first that does."""
+    """[(severity, code, line, message)]: SHARED_TERM_DRIFT for each Terminology row whose canonical part is neither empty
+    (a link and this narrative's instance) nor the definition a Glossary gives the term (the covering overview's when it
+    holds the term, else the first that does); TERM_NOT_PRIMARY for a Terminology row (an error) or prose (a warning)
+    that names a term by an alias its Glossary row lists after "also:"."""
+    from . import plain
     slug = os.path.splitext(os.path.basename(rel))[0]
     tree = _tree(root)
     if slug not in tree.narratives:
@@ -240,16 +272,38 @@ def check(root, rel, text):
     if not index:
         return []
     own = slug if slug in overviews(tree.narratives) else overview_of(tree, slug)
+    alias = _aliases(index)
     out = []
     for i, row in rows(text, 'Terminology'):
+        main = names(row[0])[0]
         found = [e for n in sorted(names(row[0])[1]) for e in index.get(n, [])]
         if not found:
             continue
-        overview, _, main, _, definition = next((e for e in found if e[0] == own), found[0])
-        if canonical(row[1], overview) != definition:
-            out.append(('error', 'SHARED_TERM_DRIFT', i + 1, f'"{main}" is defined in the Glossary of the tag overview {overview}: copy '
-                                                            'its definition word for word and link it there, then add this narrative\'s '
-                                                            'instance after "; here,"'))
+        overview, _, primary, _, definition, _ = next((e for e in found if e[0] == own), found[0])
+        if main.casefold() in alias:
+            out.append(('error', 'TERM_NOT_PRIMARY', i + 1, f'"{main}" is an alias: write the term as '
+                                                           + ' or '.join(f'"{p}"' for p in alias[main.casefold()]) + ', the Glossary\'s name'))
+        mine = canonical(row[1], overview)
+        if mine and mine != definition:
+            out.append(('error', 'SHARED_TERM_DRIFT', i + 1, f'"{primary}" is defined in the Glossary of the tag overview {overview}: link '
+                                                            'it there and give only this narrative\'s instance ("here, …"), or copy the '
+                                                            'definition word for word'))
+    if alias:
+        longest = sorted({e[2] for found in index.values() for e in found}, key=len, reverse=True)
+        said = re.compile(r'(?<![\w-])(' + '|'.join(re.escape(a) for a in sorted(alias, key=len, reverse=True)) + r')(?![\w-])', re.I)
+        seen = set()
+        for i, line, terminology in plain._prose(text.split('\n')):
+            if terminology:
+                continue
+            prose = compat._mask_links(compat.mask_spans(line))
+            for name in longest:  # "policy model" isn't the alias "policy"
+                prose = re.sub(r'(?<![\w-])' + re.escape(name) + r'(?![\w-])', lambda m: ' ' * len(m.group(0)), prose, flags=re.I)
+            for m in said.finditer(prose):
+                a = m.group(1).casefold()
+                if a not in seen:
+                    seen.add(a)
+                    out.append(('warning', 'TERM_NOT_PRIMARY', i + 1, f'"{m.group(1)}" is an alias of '
+                                                                + ' or '.join(f'"{p}"' for p in alias[a]) + ': use the Glossary\'s name'))
     return out
 
 
@@ -260,7 +314,7 @@ def clashes(root):
     for name, found in sorted(_index(root).items()):
         for a, b in ((a, b) for k, a in enumerate(found) for b in found[k + 1:]):
             pair = (a[:2], b[:2])
-            if pair in seen:
+            if pair in seen or (name in a[5] and name in b[5]):  # a bare word both precise names list as an alias
                 continue
             seen.add(pair)
             where = f'{a[0]} line {a[1]} and {b[0]} line {b[1]}'

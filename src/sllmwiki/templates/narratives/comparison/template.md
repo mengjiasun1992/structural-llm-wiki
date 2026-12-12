@@ -7,7 +7,7 @@ abstract_words: [80, 150]
 
 ## 3. The choices
 
-<The orientation: where and when this choice comes up, who faces it and what it decides; then the base scenario.>
+<The orientation: where and when this choice comes up, who faces it and what it decides; then the base scenario: a shared one recapped in a sentence or two and linked, then what this comparison zooms into.>
 
 ### 3.1 <Candidate>
 

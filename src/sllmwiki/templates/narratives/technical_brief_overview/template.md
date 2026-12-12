@@ -7,7 +7,7 @@ abstract_words: [80, 150]
 
 ## 3. Background
 
-<The orientation, then the problem X solves, through the running example: its scene, what goes wrong without X, and what the reader needs to know before the mechanism.>
+<The orientation, then the problem X solves, through the running example: its scene, what goes wrong without X, and what the reader needs to know before the mechanism; a shared example recapped in a sentence or two and linked, then what this narrative zooms into.>
 
 ## 4. The core idea
 
