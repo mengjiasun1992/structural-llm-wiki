@@ -3,7 +3,7 @@ in one command (design doc §7.5).
 
   sllmwiki finish-narrative <slug> [--primary a,b] [--supporting c] [--read s1,s2]
                       [--grades GRADES.json] [--model NAME]
-                      [--prerequisite SLUG ... | --no-prerequisites]
+                      [--prerequisite SLUG ... | --no-prerequisites] [--owns LINE]
                       [--bump minor|major --note TEXT] [--json] [--root <wiki>]
 
 In order: writes the Appendix's Before you read and Where to go next from the
@@ -24,10 +24,13 @@ order, which must have run on it since it last changed)
 and the model that wrote a new version (this session's, or --model), and its
 prerequisites, pinned: the narratives whose concepts it uses without explaining
 them, its direct ones only (--prerequisite, repeated; refused when one is no
-narrative or makes a cycle; --no-prerequisites clears them); writes the
+narrative or makes a cycle; --no-prerequisites clears them), and its owns line
+(--owns: what it covers, in one line, shown beside it on its tag pages and in its area
+hub's list; kept when not given); writes the
 model, the reading plan and the words into the Metadata, and the minutes into the
 reading-time line under the title when the narrative has one (*About 5 min read.*); regenerates the index and tag
-pages, and the Before you read and Where to go next of the narratives its prerequisites changed; then checks it with narrative-format,
+pages, the Before you read and Where to go next of the narratives its prerequisites changed, and the list of
+narratives in each area hub's Overview (lib/areas.py); then checks it with narrative-format,
 renders its mermaid diagrams (as narrative-format --render-mermaid, each only once until it changes), and prints what's left.
 When the narrative records no prerequisites and none are given (nor --no-prerequisites), it also lists the candidates (sllmwiki
 prerequisites propose): record the direct ones by running it again with --prerequisite (issue #236).
@@ -43,13 +46,13 @@ import argparse
 import os
 
 from sllmwiki.commands import prerequisites as propose_cmd
-from sllmwiki.lib import citations, compat, figures, language, layout, manifest, markers, mermaid, metadata, annotations, numbering, plain, prerequisites, readingplan, runstats, templates, wikiindex, xrefs
+from sllmwiki.lib import areas, citations, compat, figures, language, layout, manifest, markers, mermaid, metadata, annotations, numbering, plain, prerequisites, readingplan, runstats, templates, wikiindex, xrefs
 from sllmwiki.lib.narrativecheck import check as check_narrative
 from sllmwiki.lib.layout import Cli
 from sllmwiki.lib.util import comma_list, dumps, read_text, today, write_text
 
 cli = Cli('sllmwiki finish-narrative', 'usage: sllmwiki finish-narrative <slug> [--primary a,b] [--supporting c] [--read s1,s2] [--grades FILE] [--model NAME] '
-          '[--prerequisite SLUG ... | --no-prerequisites] [--bump minor|major --note TEXT]')
+          '[--prerequisite SLUG ... | --no-prerequisites] [--owns LINE] [--bump minor|major --note TEXT]')
 
 
 def _latest_note(meta):
@@ -68,6 +71,7 @@ def main(argv):
     p.add_argument('--model')
     p.add_argument('--prerequisite', action='append', metavar='SLUG')
     p.add_argument('--no-prerequisites', action='store_true')
+    p.add_argument('--owns', metavar='LINE')
     p.add_argument('--bump', choices=['minor', 'major'])
     p.add_argument('--note')
     p.add_argument('--json', action='store_true')
@@ -77,6 +81,8 @@ def main(argv):
         cli.usage('--bump needs --note, the history entry')
     if args.prerequisite and args.no_prerequisites:
         cli.usage('--prerequisite and --no-prerequisites exclude each other')
+    if args.owns is not None and not args.owns.strip():
+        cli.usage('--owns needs a line: what the narrative covers')
     root = cli.wiki(args.root)
     settings = cli.config(root).settings
     rel = f'{layout.NARRATIVES}/{args.slug}.md'
@@ -174,7 +180,8 @@ def main(argv):
     text = metadata.write(text, fields, history, plan)  # the template was read from the Metadata section, so there is one
     write_text(path, text)
     try:
-        manifest.put_narrative(root, args.slug, name, primary, supporting, read, grades, (version, model) if model else None, built_on, firsts)
+        manifest.put_narrative(root, args.slug, name, primary, supporting, read, grades, (version, model) if model else None, built_on, firsts,
+                               args.owns)
     except manifest.ManifestError as e:
         cli.fail(f'recording {args.slug}: {e}')
     done.append(f'recorded {args.slug} (version {metadata.read(text)["version"]}, pins: {", ".join(read) or "none"})')
@@ -182,6 +189,10 @@ def main(argv):
     if changed:
         done.append(f'rewrote Before you read and Where to go next in {len(changed)} narrative(s): {", ".join(changed)}')
         xrefs.check_all(root, fix=True)  # a new Appendix renumbers the sections after it
+        text = read_text(path)
+    changed = areas.sync(root, write=True)[1]
+    if changed:
+        done.append(f'rewrote the list of narratives in {len(changed)} area hub(s): {", ".join(changed)}')
         text = read_text(path)
     changed = wikiindex.sync(root, write=True)[1]
     done += [f'regenerated {len(changed)} page(s): {", ".join(changed)}'] if changed else []

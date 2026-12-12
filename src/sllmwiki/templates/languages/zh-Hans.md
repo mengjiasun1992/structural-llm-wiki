@@ -41,6 +41,8 @@ it, and how to write it.
 | Tensions and trade-offs | 张力与权衡 |
 | Classic case studies | 经典案例 |
 | Applying them | 实际应用 |
+| Shared terms | 共享术语 |
+| Shared examples | 共享示例 |
 | Background | 背景知识 |
 | The core idea | 核心思想 |
 | How does it work? | 它是如何工作的？ |

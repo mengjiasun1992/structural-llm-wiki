@@ -2,9 +2,13 @@
 
 Inside a run (`build`, a filed query, or a rework), write within it; asked for alone, it's a run of its own (`SKILL.md`).
 
-## 1. Reuse or expand first
+## 1. Reuse, expand or merge first
 
-Inside `build`, its step 1 has decided this: use that. Otherwise, `sllmwiki search narratives "<keywords>"`. If a narrative already asks this question, or one close to it, update it; write a new one only for a different question, linked to the closest. A narrower question that a narrative only touches in passing, such as how a mechanism works where "What is X?" defines it, is different: it gets its own narrative, since "What is X?" stays at definition level. Say which you chose, and why, in the summary.
+Inside `build`, its step 1 has decided this: use that. Otherwise, `sllmwiki search narratives "<keywords>"`, and read the owns lines on the question's tag pages. If a narrative already asks this question, or one close to it, update it. When one covers the same mechanism or topic from a different angle, ask the owner before the run starts: expand it, merge the two into one re-focused narrative, or write a new one. A merge removes the absorbed one with `sllmwiki manifest remove narratives <slug> --replaced-by <the merged slug>`, which repoints its links.
+
+**Section, FAQ entry or narrative.** An FAQ entry, in the Appendix, when the answer fits in about 150 words and links to the sections that explain it. A section of an existing narrative when it needs that narrative's example to make sense, is one mechanism step or one variant, or would be under about 400 words. Its own narrative when a reader would ask it cold, it has its own mechanism or example, and less than half its body would repeat another narrative's terms or example. The test: can its Abstract be written without first setting up another narrative's example? If not, it is a section. So a narrower question, such as how a mechanism works where "What is X?" defines it, gets its own narrative.
+
+Say which you chose, and why, in the summary.
 
 ## 2. Plan the reading
 
@@ -20,13 +24,14 @@ Read in that order, each source once, and only what the plan says: whole sources
 - **Language:** write in the wiki's language (Config.toml's `language`, English by default), or in the one the user asks for: add `--language <tag>`, which writes it into Metadata, puts the headings in that language and names the pack's Writing rules to follow.
 - **Where:** save the narrative as `sllmwiki/narratives/<question-slug>.md`.
 - **Updating:** keep the narrative's version history and say what changed. After a guide change, or when asked to rework it, plan it again: a new spine and outline from the guides, with the old text only a quarry of cited facts. Keep no heading, question form or section boundary because it was there.
+- **Area hub:** in an area with a hub (`shared.md`, Shared context), use its terms and examples. When two of the area's narratives would define the same term or reuse an example (`wiki-check`'s `TERM_NOT_SHARED`), move it into the hub, or start the hub on the `area` template when there is none.
 - **Readers' annotations** (when `reader_annotations` is on): add the ones a reader gave, as `shared.md` says. Inside a run, one whose meaning is unclear or that conflicts with the sources waits: it goes in the summary's decisions.
 
 ## 4. Finish
 
 1. Go over the checklists, and fix what fails: each Checklist `--guide` printed.
 2. Check it against the spine and `shared-guide.md`'s Spine, plan, then steps, reading as the reader, new to the topic: they always know where they are on the path and why each paragraph is there. Recompute every worked number, and look at every picture as rendered (`finish-narrative`, below, renders the mermaid ones; when it can't, look at them on GitHub before asking for review). After any rewrite, read it again: a fix can contradict what was there.
-3. Run `sllmwiki finish-narrative <slug> --primary <tags> --supporting <tags> --read <the slugs read in full> --grades <file>`, with the grades file from §2.
+3. Run `sllmwiki finish-narrative <slug> --primary <tags> --supporting <tags> --read <the slugs read in full> --grades <file> --owns "<what it covers, one line>"`, with the grades file from §2. The owns line names the mechanism or topic this narrative owns, so overlaps show on its tag page.
    - On an update, add `--bump minor --note "<what changed>"`, or `major` for a new answer.
 4. Choose its prerequisites: each term or idea it uses without explaining it, and the narrative that explains it, from the candidates and evidence `finish-narrative` lists when none are recorded. Keep the direct ones: not one another prerequisite already needs, nor one that is only related, which goes under the Appendix's Where to go next.
 5. Fix every error it reports in one pass, then run it again with one `--prerequisite <slug>` per prerequisite (`--no-prerequisites` when there are none) (`SKILL.md`, Batch your calls).

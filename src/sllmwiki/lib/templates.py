@@ -7,7 +7,9 @@ narrative follows is shared-skeleton.md with the body put where it says
 <!-- sllmwiki:body -->, and the skeleton is the schema: its ## headings are the
 required sections, in order; a heading ending in "(optional)" may be left out;
 <...> in a heading matches any text; a section holding a <picture: ...> line
-needs a picture, in whatever form shows it best. A wiki's own template in sllmwiki/.templates/<name>/ is offered next to
+needs a picture, in whatever form shows it best; a section holding a <reference: ...> line
+is reference content, reached by its anchor and left out of the body's budget (the area
+template's Shared terms and Shared examples). A wiki's own template in sllmwiki/.templates/<name>/ is offered next to
 the bundled ones, and one with a bundled template's name replaces it.
 Config.toml's [structural-llm-wiki-templates.<name>] tables set budgets over a
 template's header.
@@ -28,6 +30,7 @@ GUIDE_SECTIONS = ('Audience and purpose', 'Voice and tone', 'Structure', 'Eviden
 HEADER_KEYS = ('description', 'use_when', 'max_words', 'abstract_words')
 OPTIONAL = re.compile(r'\s*\(optional\)\s*\Z', re.I)
 PICTURE = re.compile(r'<picture:', re.I)  # a section's placeholder for the picture it needs
+REFERENCE = re.compile(r'<reference:', re.I)  # a section's placeholder saying it is reference content, outside the budget
 NAME = re.compile(r'[a-z0-9][a-z0-9_-]*\Z')  # as Config.toml's [structural-llm-wiki-templates.<name>]
 
 
@@ -42,10 +45,11 @@ def _pattern(title):
 
 class Section:
     """A required (or optional) ## section: its title as written, the patterns its title must match
-    (the English title's, and each language pack's translation's), and whether it needs a diagram."""
+    (the English title's, and each language pack's translation's), whether it needs a diagram, and whether it is
+    reference content, outside the body's budget."""
 
-    def __init__(self, title, optional, diagram):
-        self.title, self.optional, self.diagram = title, optional, diagram
+    def __init__(self, title, optional, diagram, reference=False):
+        self.title, self.optional, self.diagram, self.reference = title, optional, diagram, reference
         self.patterns = [_pattern(t) for t in language.names(title)]
 
     def matches(self, title):
@@ -107,7 +111,8 @@ class Template:
         for i, h in enumerate(heads):
             end = heads[i + 1].line if i + 1 < len(heads) else len(lines)
             diagram = any(PICTURE.match(line.strip()) for line in lines[h.line:end])
-            out.append(Section(OPTIONAL.sub('', h.title), bool(OPTIONAL.search(h.title)), diagram))
+            reference = any(REFERENCE.match(line.strip()) for line in lines[h.line:end])
+            out.append(Section(OPTIONAL.sub('', h.title), bool(OPTIONAL.search(h.title)), diagram, reference))
         return out
 
 

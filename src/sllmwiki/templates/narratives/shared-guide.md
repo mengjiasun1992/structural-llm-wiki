@@ -61,7 +61,7 @@ A list longer than five to seven items is grouped under a few named areas, each 
 
 ## One or two key examples
 
-One running example carries the narrative: each section that explains something comes back to it, so the reader never switches context to follow a point. A second only shows what the first can't. Others go in the Appendix, or are named in a sentence with a link. Pick the examples that fit this question; when a related narrative's key example fits just as well, reuse it, set up here in full (`shared.md`, Fresh context). Work anything computed on the running example, with its numbers, step by step, in a small table where it helps: three numbers are easier to follow than one formula. Name each value for what it is (`past`, `pred`), not by a bare letter.
+One running example carries the narrative: each section that explains something comes back to it, so the reader never switches context to follow a point. A second only shows what the first can't. Others go in the Appendix, or are named in a sentence with a link. Pick the examples that fit this question; when a related narrative's key example fits just as well, reuse it as `shared.md`'s Shared context says. Work anything computed on the running example, with its numbers, step by step, in a small table where it helps: three numbers are easier to follow than one formula. Name each value for what it is (`past`, `pred`), not by a bare letter.
 
 ## The shape fits the content
 

@@ -19,8 +19,8 @@ class Bundled(helpers.WikiTestCase):
     def test_the_bundled_templates_load(self):
         found, problems = templates.available(self.root)
         self.assertEqual(problems, [])
-        self.assertEqual(sorted(found), ['case_study', 'comparison', 'concept_brief_overview', 'survey', 'technical_brief_overview'])
-        self.assertEqual([found[n].max_words for n in sorted(found)], [1500, 1500, 1200, 2200, 1800])
+        self.assertEqual(sorted(found), ['area', 'case_study', 'comparison', 'concept_brief_overview', 'survey', 'technical_brief_overview'])
+        self.assertEqual([found[n].max_words for n in sorted(found)], [600, 1500, 1500, 1200, 2200, 1800])
         t = found['technical_brief_overview']
         self.assertEqual((t.source, t.max_words, t.abstract_words), ('bundled', 1800, [80, 150]))
         self.assertTrue(t.use_when.startswith('A solution, an algorithm'))
@@ -48,6 +48,11 @@ class Bundled(helpers.WikiTestCase):
             t = templates.get(self.root, name)
             self.assertNotIn('Where to go next', [s.title for s in t.sections()])
             self.assertRegex(t.skeleton(), r'## [0-9]+\. Appendix \(optional\)\n\n### [0-9.]+ Where to go next\n')
+
+    def test_the_area_template(self):
+        got = [(s.title, s.optional, s.diagram, s.reference) for s in templates.get(self.root, 'area').sections()][2:5]
+        self.assertEqual(got, [('Overview', False, True, False), ('Shared terms', False, False, True), ('Shared examples', True, False, True)])
+        self.assertFalse(any(s.reference for s in templates.get(self.root, 'survey').sections()))
 
     def test_the_comparison_and_survey_templates(self):
         got = [(s.title, s.optional, s.diagram) for s in templates.get(self.root, 'comparison').sections()][2:9]
@@ -131,7 +136,7 @@ class WikiTemplates(helpers.WikiTestCase):
     def test_get_an_unknown_template(self):
         with self.assertRaises(TemplateError) as e:
             templates.get(self.root, 'nope')
-        self.assertIn('there are case_study, comparison, concept_brief_overview, survey, technical_brief_overview', str(e.exception))
+        self.assertIn('there are area, case_study, comparison, concept_brief_overview, survey, technical_brief_overview', str(e.exception))
 
     def test_folders_without_a_template_are_ignored(self):
         os.makedirs(os.path.join(self.root, 'sllmwiki', '.templates', 'notes'))
@@ -184,7 +189,8 @@ class Schema(helpers.WikiTestCase):
 
     def test_every_bundled_template_has_its_aim(self):
         found = {n: t.aim for n, t in templates.available(self.root)[0].items()}
-        self.assertEqual(found, {'case_study': ['faithful', 'causal', 'transferable', 'deep on one case'],
+        self.assertEqual(found, {'area': ['canonical', 'complete', 'concise'],
+                                 'case_study': ['faithful', 'causal', 'transferable', 'deep on one case'],
                                  'comparison': ['precise', 'breadth and depth in balance'],
                                  'concept_brief_overview': ['concise', 'precise', 'rigorous'],
                                  'survey': ['concise', 'thorough', 'breadth over depth'],

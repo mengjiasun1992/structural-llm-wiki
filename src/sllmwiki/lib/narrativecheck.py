@@ -1,12 +1,12 @@
 """The checks sllmwiki narrative-format and sllmwiki finish-narrative run on a narrative
 (design doc §4.5, §4.8, §4.10): template sections, diagrams, numbers, lengths,
-citations, markers, readers' annotations, placeholders, doubled punctuation, plain sentences, a reading order stated in the body and markdown every
-renderer reads alike."""
+citations, markers, readers' annotations, placeholders, doubled punctuation, plain sentences, a reading order stated in the body,
+shared terms worded as their area hub words them (lib/areas.py) and markdown every renderer reads alike."""
 
 import os
 import re
 
-from . import annotations, citations, compat, figures, language, layout, manifest, markers, mdlinks, mermaid, metadata, numbering, plain, prerequisites, quotes, smes, xrefs
+from . import annotations, areas, citations, compat, figures, language, layout, manifest, markers, mdlinks, mermaid, metadata, numbering, plain, prerequisites, quotes, smes, xrefs
 from .compat import mask_code_spans, mask_spans, scan
 
 PLACEHOLDER = re.compile(r'<(?!https?://|mailto:|/|!--)[^<>\n]*\s[^<>\n]*>')
@@ -99,6 +99,22 @@ def body_lines(text):
     return lines[start:end] if start is not None and start < end else []
 
 
+def budget_lines(text, template=None):
+    """The lines the body's budget counts: body_lines() without readers' annotations, what is generated from other
+    narratives, and the template's reference sections (a <reference: ...> line in its skeleton), reached by anchor."""
+    text = metadata.without_generated(annotations.without(text))
+    reference = [s for s in template.sections() if s.reference] if template else []
+    if reference:
+        lines = text.split('\n')
+        heads = [h for h in numbering.headings(text) if h.level == 2]
+        for i, h in enumerate(heads):
+            if any(s.matches(markers.unmark(h.title)) for s in reference):
+                end = heads[i + 1].line if i + 1 < len(heads) else len(lines)
+                lines[h.line + 1:end] = [''] * (end - h.line - 1)
+        text = '\n'.join(lines)
+    return body_lines(text)
+
+
 def check_citation_targets(root, rel, text):
     out = []
     sources = manifest.load(root, 'sources')
@@ -165,7 +181,7 @@ def check(root, rel, text, settings, offered):
         lo, hi = template.abstract_words
         if not lo <= n <= hi:
             out.append(('error', 'ABSTRACT_LENGTH', 1, f'the Abstract has {n} words; {template.name} wants {lo}-{hi}'))
-        body = words(body_lines(annotations.without(text)))  # readers' annotations are theirs, not the budget's
+        body = words(budget_lines(text, template))  # readers' annotations are theirs, not the budget's
         if body > template.max_words:
             out.append(('warning', 'BODY_LENGTH', 1, f'the body has {body} words, over {template.name}\'s budget of {template.max_words} by '
                                                      f'{body - template.max_words}: move one secondary example or variant to the Appendix '
@@ -188,6 +204,7 @@ def check(root, rel, text, settings, offered):
     tag = language.for_narrative(text, settings['language'])[0]
     out += plain.check(text, tag)
     out += check_stated_order(text, tag)
+    out += areas.check(root, rel, text)
     lines = text.split('\n')
     kinds, _ = scan(lines)
     for i, line in enumerate(lines):
@@ -231,7 +248,7 @@ def stats(root, rel, text, offered):
             by[(grades.get(c.slug) or {}).get('authority', 'ungraded')] += 1
     used = markers.uses(text)
     return {'file': rel, 'template': name, 'budget': template.max_words if template else None,
-            'body_words': words(body_lines(annotations.without(text))), 'abstract_words': words(metadata.abstract(text).split('\n')),
+            'body_words': words(budget_lines(text, template)), 'abstract_words': words(metadata.abstract(text).split('\n')),
             'sections': sections, 'citations': by,
             'markers': {'statements': sum(1 for i, _, _ in used if not lines[i].lstrip().startswith('#')),
                         'headings': sum(1 for i, _, _ in used if lines[i].lstrip().startswith('#'))},

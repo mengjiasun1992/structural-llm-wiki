@@ -1,6 +1,6 @@
 # build: research questions and add the answers
 
-The input is one or more questions; a request that names only a topic is asked about first (`SKILL.md`). After that, don't pause.
+The input is one or more questions; a request that names only a topic is asked about first (`SKILL.md`), and so is a question an existing narrative covers from another angle (§1). After that, don't pause.
 
 ## 1. What already answers them
 
@@ -8,7 +8,9 @@ For each question, `sllmwiki search narratives "<keywords>"`. Decide, without as
 
 - **reuse:** an existing narrative asks this question, not just touches it in passing (`steps/narrative.md` §1); write nothing for it, and say so in the summary;
 - **expand:** one answers part of it, or has newer sources to take in; update that narrative;
-- **new:** no narrative asks this question; write one.
+- **new:** no narrative asks this question, and `steps/narrative.md` §1's rule doesn't make it a section or FAQ entry of one (an expand); write one.
+
+When one covers the same mechanism or topic from a different angle, ask the owner, before step 2, whether to expand it, merge the two or write a new one (`steps/narrative.md` §1): the one question a build asks.
 
 Stop if every question is a reuse: reply with the narratives that answer them.
 

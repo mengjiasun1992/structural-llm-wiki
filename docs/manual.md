@@ -78,8 +78,9 @@ Each kind of answer comes from a template, which the agent picks by the question
 | `comparison` | "X or Y?" | Every common option compared, and the rule for when each wins | [EWMA or other moving averages?](https://github.com/mengjiasun1992/sllmwiki-demo/blob/main/sllmwiki/narratives/when-should-software-use-an-ewma-instead-of-other-moving-averages.md) |
 | `survey` | "What are the principles of X?" | The field mapped first, then each idea in brief | [Design tenets of distributed systems](https://github.com/mengjiasun1992/sllmwiki-demo/blob/main/sllmwiki/narratives/what-are-the-common-design-tenets-and-principles-for-distributed-systems.md) |
 | `case_study` | "What happened, and what does it teach?" | The timeline, the chain of causes, and the lessons | |
+| `area` | No question: the hub of an area, a parent tag and its subtags | The area's map and narratives, its shared terms and its shared examples, which the area's narratives copy and link ([design](area_hub_design.md)) | |
 
-**Your own templates.** For a kind of answer the five don't fit, describe it: "make a template for postmortems of our incidents". The agent starts from the closest bundled template and shapes its sections, writing guide and aim from your description. The agent checks the result and opens a pull request. The template lives in `sllmwiki/.templates/<name>/` as two files:
+**Your own templates.** For a kind of answer the bundled ones don't fit, describe it: "make a template for postmortems of our incidents". The agent starts from the closest bundled template and shapes its sections, writing guide and aim from your description. The agent checks the result and opens a pull request. The template lives in `sllmwiki/.templates/<name>/` as two files:
 
 - `template.md`: a short header and the sections every answer needs;
 - `guide.md`: its reader, aim, style and checklist.

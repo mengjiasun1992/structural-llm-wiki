@@ -19,8 +19,8 @@ import heapq
 
 from . import prerequisites
 
-# "what is X" before "how does X work" and "X or Y"; a wiki's own template goes last (docs/book_design.md §5.2)
-TEMPLATE_ORDER = ('concept_brief_overview', 'survey', 'technical_brief_overview', 'comparison', 'case_study')
+# an area's hub first, then "what is X" before "how does X work" and "X or Y"; a wiki's own template goes last (docs/book_design.md §5.2)
+TEMPLATE_ORDER = ('area', 'concept_brief_overview', 'survey', 'technical_brief_overview', 'comparison', 'case_study')
 
 
 def template_rank(template):

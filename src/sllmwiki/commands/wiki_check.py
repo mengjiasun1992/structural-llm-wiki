@@ -25,6 +25,8 @@ Errors:
                             a generated page is out of date (--fix rewrites it)
   READING_ORDER_OUTDATED    a narrative's Before you read, Where to go next or Read first line
                             isn't what its prerequisites give (--fix rewrites it)
+  AREA_LIST_OUTDATED        an area hub's list of its area's narratives, in its Overview, isn't
+                            what the manifest gives (--fix rewrites it)
   PREREQUISITE_UNKNOWN, PREREQUISITE_CYCLE
                             a recorded prerequisite that is no narrative; narratives that are,
                             through their prerequisites, each other's
@@ -55,6 +57,8 @@ Warnings:
   ABSTRACT_DRAFT            a source still has its starter abstract
   PAGE_HANDWRITTEN          a page where a generated one would go, left alone
   FIGURE_UNUSED             a figure in narratives/figures/ that no narrative shows
+  TERM_NOT_SHARED           a term two or more narratives of an area define in their Terminology
+                            that its area hub's Shared terms lacks (lib/areas.py)
   TAG_OTHER_ROOT            a tag most of whose narratives sit under another root: a reader may not
                             look for it where it is (sllmwiki tag-tree review lists it, and more)
 
@@ -66,7 +70,7 @@ errors, 1 with errors, 2 on a usage error.
 import argparse
 import os
 
-from sllmwiki.lib import audience, book, compat, markdownlint, config, figures, footer, language, layout, manifest, mermaid, policy, prerequisites, schema, smes, tagtree, templates, wikiindex, wikiyaml, xrefs
+from sllmwiki.lib import areas, audience, book, compat, markdownlint, config, figures, footer, language, layout, manifest, mermaid, policy, prerequisites, schema, smes, tagtree, templates, wikiindex, wikiyaml, xrefs
 from sllmwiki.lib.layout import Cli
 from sllmwiki.lib.util import dumps, read_bytes, read_text, source_hash
 
@@ -170,6 +174,8 @@ def check(root, fix=False, seen_by=None):
 
     out += prerequisites.check(root, narratives)
     out += prerequisites.sync(root, fix)[0]  # before the links: a new Appendix renumbers the sections after it
+    out += areas.sync(root, fix)[0]
+    out += areas.unshared(root)
     out += figures.unused(root)
     out += xrefs.check_all(root, fix)
     out += book.check(root)

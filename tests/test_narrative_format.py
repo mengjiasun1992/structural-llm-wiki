@@ -185,7 +185,7 @@ class Command(helpers.WikiTestCase):
         self.assertEqual(r.code, 0)
         self.assertIn('technical_brief_overview (bundled, body up to 1800 words; aim: concise, authoritative, depth over breadth)', r.out)
         rows = json.loads(self.nf('--templates', '--json').out)['templates']
-        self.assertEqual([t['name'] for t in rows], ['case_study', 'comparison', 'concept_brief_overview', 'survey', 'technical_brief_overview'])
+        self.assertEqual([t['name'] for t in rows], ['area', 'case_study', 'comparison', 'concept_brief_overview', 'survey', 'technical_brief_overview'])
         skel = self.nf('--skeleton', 'concept_brief_overview').out
         self.assertTrue(skel.startswith('# <The question, exactly as asked>\n'))
         self.assertIn('## 3. Overview', skel)
@@ -204,7 +204,7 @@ class Command(helpers.WikiTestCase):
         self.assertTrue(self.nf('--guide', 'comparison').out.startswith('<!-- comparison/guide.md (wiki) -->\n# Ours\n'))
         r = self.nf('--guide', 'nope')
         self.assertEqual(r.code, 1)
-        self.assertIn('no template nope; there are case_study, comparison', r.err)
+        self.assertIn('no template nope; there are area, case_study, comparison', r.err)
 
     def test_the_skeleton_names_the_budget(self):
         # a writer saw its budget only in --templates, drafted a few % over, and trimmed for 8-9 calls (issue #226)
