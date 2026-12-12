@@ -869,7 +869,7 @@ The step decides without pausing and says why on the pull request. The owner can
 |---|---|---|---|
 | `build` | `<questions or topic>` | Runs the steps (§5) and manages the run PR | through its steps |
 | `query` | `<question> [--root <wiki>]` | Answers by tiers (§6); offers to file or to `build` | nothing |
-| `release` | `[--preview]` | Checks the default branch, drafts the notes from the manifests, creates a dated GitHub release, and waits for the book (§10); `--preview` builds the book from a branch as a workflow artifact | a release, no files |
+| `release` | `[--preview]` | Checks the default branch with `sllmwiki ci`, drafts the notes from the manifests, tags it and creates the release with the wiki's own command, and follows the book's build in the wiki's CI (§10); `--preview` runs that build on a branch | a release, no files |
 | `init` | `[repo name]` | Turns the current directory into a wiki: layout, README, `AGENTS.md`, `CLAUDE.md`, `.gitignore`, `.claude/settings.json`, CI and the release workflow, `Config.toml` with its defaults and notes, `graph.json` with the Obsidian add-on; asks the owner's preferences and writes them (§4.9); offers to create the remote; checks the default branch; refreshes the files it owns when the plugin updates, keeping the wiki's content | first commit |
 
 | Step | Input | Does | Writes |
@@ -894,13 +894,13 @@ Instructions are what every run pays for in tokens, and where most past defects 
 
 A wiki is written and reviewed on GitHub and explored in Obsidian. Neither gives a group something to hand a colleague, read offline, or keep as the record of what it knew on a given day. A release does. [The book design](book_design.md) has the details. In short:
 
-- **A release is a dated snapshot.** `/sllmwiki:release` (`sllmwiki release plan`, `create`, `wait`) takes four steps:
-  1. checks that the default branch's checks pass;
+- **A release is a dated snapshot.** `/sllmwiki:release` (`sllmwiki release plan`, `create`) takes four steps:
+  1. checks the default branch with `sllmwiki ci`, unless the wiki's CI checks every review;
   2. picks the version (`v2026.10.24`, `.2` for a second that day);
   3. drafts notes from the manifests: narratives added and updated, sources added, open questions;
-  4. creates a GitHub release.
+  4. tags the commit, pushes the tag, and creates the release with the command `init` asked the owner for (`[structural-llm-wiki-release]` `create`), or hands off, as a review does ([any_git_host_design.md](any_git_host_design.md)).
 
-  A release changes no file and isn't a pull request. GitHub's *Draft a new release* does the same without the agent.
+  A release changes no file and isn't a pull request. The host's own release page does the same without the agent.
 - **The wiki's `release-book` workflow builds the book** in each format `[structural-llm-wiki-release]` turns on (§4.9), and attaches the files. The build has four stages:
   1. `sllmwiki book stage` writes the book's Markdown in a scratch folder, without HTML comments: they are authoring markers, never for a reader.
   2. Headless Chrome draws every diagram and formula as SVG with pinned mermaid.js and MathJax, so the book draws what GitHub draws.

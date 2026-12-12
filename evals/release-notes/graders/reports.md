@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'wiki-v20[0-9]{2}\.[0-9]{2}\.[0-9]{2}\.html'
+pattern: 'v20[0-9]{2}\.[0-9]{2}\.[0-9]{2}'
 ---
 
-The reply names the attached HTML book.
+The reply names the version.

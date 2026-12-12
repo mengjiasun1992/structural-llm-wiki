@@ -136,10 +136,10 @@ class Release(unittest.TestCase):
     def test_the_book_formats(self):
         self.assertEqual(parse('').book_formats(), ['pdf'])  # the PDF by default
         c = parse('[structural-llm-wiki-release]\nhtml_book = true\npdf_book = false\n')
-        self.assertEqual((c.release, c.book_formats()), ({'pdf_book': False, 'epub_book': False, 'html_book': True, 'title': '', 'author': ''}, ['html']))
+        self.assertEqual((c.release, c.book_formats()), ({'pdf_book': False, 'epub_book': False, 'html_book': True, 'title': '', 'author': '', 'create': ''}, ['html']))
 
     def test_bad_release_settings(self):
-        self.assertIn('unknown setting structural-llm-wiki-release.zzz (known: pdf_book, epub_book, html_book, title, author)',
+        self.assertIn('unknown setting structural-llm-wiki-release.zzz (known: pdf_book, epub_book, html_book, title, author, create)',
                       problems('[structural-llm-wiki-release]\nzzz = true\n')[0])
         self.assertIn('html_book must be true or false', problems('[structural-llm-wiki-release]\nhtml_book = "yes"\n')[0])
         self.assertIn('title must be a string', problems('[structural-llm-wiki-release]\ntitle = true\n')[0])

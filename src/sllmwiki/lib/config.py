@@ -24,6 +24,7 @@
     html_book = false
     title = ""
     author = ""
+    create = ""
 
     [structural-llm-wiki-review]
     enabled = true
@@ -78,6 +79,7 @@ RELEASE_DEFAULTS = {  # what a release attaches (docs/book_design.md §3)
     'html_book': False,  # one self-contained HTML file, for a browser
     'title': '',         # the book's title; empty: the repository's name
     'author': '',        # its author; empty: the title
+    'create': '',        # the command that creates a release, with {version}, {commit}, {title} and {notes}; "": hand off
 }
 
 REVIEW_DEFAULTS = {  # how a run posts its review (docs/any_git_host_design.md), the owner's answer in init

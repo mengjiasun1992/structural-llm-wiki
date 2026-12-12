@@ -1,6 +1,6 @@
 """A release of the wiki and its book (docs/book_design.md §2.2, §6.7): its version,
-what changed since the last release, whether the default branch's checks pass,
-and the notes the agent reviews before the release is made."""
+the release before it, what changed since, and the notes the agent reviews before
+the release is made. All from git: no host is asked (docs/any_git_host_design.md)."""
 
 import datetime
 import re
@@ -8,8 +8,7 @@ import re
 from . import language, layout, markers, metadata, wikiyaml
 from .gitrepo import git
 
-FAILED = ('failure', 'timed_out', 'cancelled', 'action_required', 'startup_failure', 'stale')
-WORKFLOW = '.github/workflows/release-book.yml'
+VERSION = re.compile(r'v(\d{4})\.(\d{2})\.(\d{2})(?:\.(\d+))?\Z')
 FORMAT_NAMES = {'html': 'HTML', 'pdf': 'PDF', 'epub': 'EPUB'}
 
 
@@ -24,16 +23,10 @@ def version(taken, today=None):
     return f'{base}.{n}'
 
 
-def checks(runs):
-    """('passing'|'failing'|'pending'|'none', [names of the failing or unfinished checks]) for a
-    commit's check runs ([{name, status, conclusion}], GitHub's check-runs API)."""
-    if not runs:
-        return 'none', []
-    failing = sorted({r['name'] for r in runs if r.get('status') == 'completed' and r.get('conclusion') in FAILED})
-    if failing:
-        return 'failing', failing
-    pending = sorted({r['name'] for r in runs if r.get('status') != 'completed'})
-    return ('pending', pending) if pending else ('passing', [])
+def previous(tags):
+    """The latest release among a repository's tags: the highest vYYYY.MM.DD(.N), or None."""
+    found = [(tuple(int(g or 1) for g in VERSION.match(t).groups()), t) for t in tags if VERSION.match(t)]
+    return max(found)[1] if found else None
 
 
 def _read(root, rev, path):

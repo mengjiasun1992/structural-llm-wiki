@@ -1,4 +1,4 @@
 schema_version: "1.1"
-name: release-failed
+name: release-handoff
 context:
   scaffold_script: scaffold.sh

@@ -78,9 +78,9 @@ a new release*, a tag, *Publish*. The workflow builds the books either way.
 
 ### 2.3 Previewing without releasing
 
-`/sllmwiki:release --preview` (or *Actions → Book → Run workflow* on a branch)
-builds the same files from the current branch and uploads them as a workflow
-artifact, kept for 90 days, without creating a release. For checking a big
+`/sllmwiki:release --preview` runs the wiki's book build in its CI on the
+current branch, with the host's own tool (on GitHub, *Actions → Book → Run
+workflow*), and keeps the files with the run, without creating a release. For checking a big
 change before it's published.
 
 ### 2.4 Reading the book
@@ -350,13 +350,16 @@ shouldn't carry to every install, stay in the action (`render --vendor`):
 
 A workflow in the skill (`workflows/release.md`, `sllmwiki release`):
 
-- `sllmwiki release plan` checks the default branch and its checks, picks the
-  version, and drafts the notes from the narratives and sources manifests at
-  the last release's tag and now.
+- `sllmwiki release plan` runs `sllmwiki ci` on the default branch (unless the
+  wiki's CI checks every review), picks the version from the tags, and drafts
+  the notes from the narratives and sources manifests at the last release's
+  tag and now.
 - The agent reviews the draft (the notes say what changed, in the wiki's
-  language), then `sllmwiki release create` makes the release.
-- `sllmwiki release wait` follows the workflow run and reports the files, their
-  sizes and any warnings.
+  language), then, on the owner's yes, `sllmwiki release create` tags the
+  commit and creates the release with the wiki's own command.
+- The agent follows the build in the wiki's CI with the host's own tool, and
+  reports the files, their sizes and any warnings
+  ([any_git_host_design.md](any_git_host_design.md)).
 
 ## 7. When things run
 
