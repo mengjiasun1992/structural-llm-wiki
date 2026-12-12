@@ -139,6 +139,8 @@ class Drift(Base):
         self.assertEqual(self.codes(), [])
         self.terminology(f'| [**Retry**]({HUB}.md#51-r) | Here, each alpha call. |', )
         self.assertEqual(self.codes(), [])  # a link and the instance alone: the definition isn't repeated
+        self.terminology('| **RT** | Retry. |')
+        self.assertEqual(self.codes(), [])  # the abbreviation row finish-narrative adds spells out the name: no drift
 
     def test_wording_drift_is_an_error(self):
         self.add_hub()
