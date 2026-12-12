@@ -175,9 +175,9 @@ author = ""          # its author; empty: the title
 | Front page | §9's text, the markers' meaning, how citations work |
 | Contents | generated: a list of links to the parts, sections and chapters (a visible toctree would pull the whole book into a single-file HTML) |
 | A volume per top-level tag, a chapter per child tag, a sub-chapter per grandchild, numbered (Volume 1, Chapter 1.2, 1.2.3); deeper tags fold into their sub-chapter | `tags.yaml`: each part opens with links up, the tag's description, and a map of its chapters (each with its Abstract's first paragraph) and sections (each with its description) |
-| Chapters | the narratives, each under its **primary** tag only; its supporting tags' parts link to it |
+| Chapters | the narratives, each under its **primary** tag only; its supporting tags' parts link to it. A tag overview ([tag_overview_design.md](tag_overview_design.md)) opens its tag's part: its list of narratives becomes the part's contents, each with the part it is in and its owns line, and its Glossary moves to Appendix B |
 | Appendix A: Sources | every source a chapter cites: title, URL, license, published date, abstract, and the chapters that cite it |
-| Appendix B: Glossary | every Terminology row, A to Z, grouped by term: one definition, or each narrative's, side by side when they differ |
+| Appendix B: Glossary | A to Z, under a heading per letter: every tag overview's Glossary rows, with their kind and the part each belongs to, then every other Terminology row, grouped by term: one definition, or each narrative's, side by side when they still differ. A chapter's row for a Glossary term, its instance, is left out |
 | Appendix C: Open questions | every statement or section marked `[?]`, with its chapter |
 
 Not in the book: the saved copies of sources, `SLLMWIKI_INDICES.md`, the
@@ -195,14 +195,19 @@ Within a part, chapters go in teaching order:
    out: the prerequisite says what a reader needs first (issue #206).
 2. **Then by template:** concept, survey, technical, comparison, case study,
    so "what is X" comes before "how does X work" and "X or Y".
-3. **Then by question,** alphabetically, so the order is stable.
+3. **A tag overview first,** whatever the above: it opens its part, before the
+   part's other chapters and its sections.
+4. **Then by question,** alphabetically, so the order is stable.
 
 ### 5.3 What changes in a chapter, in the scratch folder
 
 | In the wiki | In the book |
 |---|---|
 | A citation, `[\[3\]](../sources/x.md#section)` | `[3]` linking to x's entry in Appendix A; the Citations list shows the section's name and the original URL |
-| A link to another narrative, `other.md#3-how-it-works` | a link to that chapter's section |
+| A link to another narrative, `other.md#3-how-it-works` | a link to that chapter's section; to a shared example, that section of the tag overview's chapter |
+| A link to a tag overview's Glossary, or a letter or range section of it (`overview.md#51-p`) | a link to Appendix B, or to that letter in it (a range to its first letter) |
+| A tag overview's Glossary section | one line pointing to Appendix B, in the language pack's words |
+| A tag overview's generated list of its narratives | the list in the book's order, each with the part it is in and its owns line, linked to its chapter |
 | A link to a tag page or the index | a link to that tag's part |
 | ```` ```mermaid ```` blocks and `$…$`, `$$…$$` math | inline SVG, pre-rendered (§6.3), its source kept as alt text |
 | A figure in `narratives/figures/<slug>/` | the same image, copied |

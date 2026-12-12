@@ -363,3 +363,40 @@ class Merge(Base):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class InTheBook(Base):
+    def test_the_overview_opens_its_part_and_its_glossary_moves_to_appendix_b(self):
+        from sllmwiki.lib import book
+        self.add_hub()
+        self.terminology(f'| [**Retry**]({HUB}.md#51-r) | Here, each alpha call. |')
+        alpha = self.read(ALPHA).replace('Wait longer after each failure.',
+                                         f'Wait longer after each failure, as in [the flaky checkout]({HUB}.md#41-the-flaky-checkout).')
+        self.write(ALPHA, alpha)
+        r = helpers.run('finish-narrative', ['what-is-alpha', '--owns', 'How alpha retries', '--no-prerequisites', '--root', self.root])
+        self.assertEqual(r.code, 0, r)
+        self.assertEqual(book.check(self.root), [])
+        st = book.stage(self.root, 'w', 'v', 'd', 'c')
+        self.assertEqual(st.manifest['parts'][0]['chapters'], [HUB])
+        hub = st.files[f'chapters/{HUB}.md']
+        self.assertIn('1. [What is alpha?](#ch--what-is-alpha) (Chapter 1.1: Leaf a): How alpha retries', hub)
+        self.assertIn('Its terms are in [Appendix B: Glossary](#book--glossary).', hub)
+        self.assertNotIn('| **Retry** (RT)', hub)
+        glossary = st.files['appendix-glossary.md']
+        self.assertIn('(book--glossary--r)=\n## R\n\n| Term | Kind | Definition |\n|---|---|---|\n'
+                      '| **Retry** (RT), also: re-send, resend | Concept | Sending a failed request again [\\[1\\]](#src--alpha-doc). '
+                      '([Volume 1: Root topic](#part--root-topic)) |\n', glossary)
+        self.assertNotIn('Here, each alpha call', glossary)  # the chapter's instance: the Glossary's row stands for it
+        chapter = st.files['chapters/what-is-alpha.md']
+        self.assertIn('[**Retry**](#book--glossary--r)', chapter)
+        self.assertIn(f'[the flaky checkout](#{HUB}--41-the-flaky-checkout)', chapter)
+        self.assertEqual(book.glossary_label('重'), 'book--glossary--u91cd')
+
+    def test_an_overview_goes_first_even_after_a_prerequisite(self):
+        from sllmwiki.lib import book
+        self.add_hub(primary='leaf-a')
+        r = helpers.run('finish-narrative', [HUB, '--prerequisite', 'what-is-alpha', '--root', self.root])
+        self.assertEqual(r.code, 0, r)
+        b = book.model(self.root)
+        self.assertEqual(b.part('leaf-a').chapters, [HUB, 'what-is-alpha'])
+        self.assertEqual(book.rewrite(self.root, b, HUB).glossary[0][1], 'Concept')

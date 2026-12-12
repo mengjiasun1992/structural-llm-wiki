@@ -85,6 +85,8 @@ narrative written in it, and how to write it.
 | License | 授權條款 |
 | Published | 發布日期 |
 | Cited by | 引用於 |
+| Kind | 類別 |
+| Its terms are in {link}. | 本部分的術語見{link}。 |
 | Known issues | 已知問題 |
 | {n} min read | 閱讀約 {n} 分鐘 |
 | About {n} min read. | 閱讀約 {n} 分鐘。 |
