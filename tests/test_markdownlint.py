@@ -2,7 +2,6 @@
 a stand-in answers, and helpers turns it off for every other test."""
 
 import os
-import re
 import subprocess
 import unittest
 from unittest import mock
@@ -127,9 +126,9 @@ class Run(helpers.WikiTestCase):
 class SameAsCI(unittest.TestCase):
     def test_the_action_runs_the_same_version_and_settings(self):
         action = helpers.read(os.path.dirname(ACTION), 'action.yml')
-        self.assertEqual(re.findall(r'markdownlint-cli2@([0-9.]+)', action), [markdownlint.VERSION])
-        self.assertIn('sllmwiki/templates/markdownlint/.markdownlint-cli2.jsonc', action)
-        self.assertIn('SLLMWIKI_MARKDOWNLINT: "off"', action)  # its wiki-check step leaves it to its own step
+        self.assertIn('python3 -m sllmwiki ci', action)  # CI runs markdownlint through wiki-check, as a run does (issue #252)
+        self.assertNotIn('markdownlint-cli2@', action)  # so its version and settings are the package's, by construction
+        self.assertNotIn('SLLMWIKI_MARKDOWNLINT', action)
         self.assertTrue(os.path.isfile(markdownlint.SETTINGS))
         settings = helpers.read(os.path.dirname(markdownlint.SETTINGS), '.markdownlint-cli2.jsonc')
         for ignored in ('sllmwiki/sources/**', 'sllmwiki/.templates/**', '.git/**'):

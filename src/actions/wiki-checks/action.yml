@@ -24,35 +24,23 @@ runs:
       with:
         node-version: 20
 
-    # sllmwiki wiki-check: Config.toml, the schema, the tag tree, files against their
-    # entries, pins, attribution, the source policy (GitHub says whether the
-    # repository is private, so no lookup is needed) and the generated pages.
-    - name: The manifests, tags and generated pages match the files
+    # sllmwiki ci: wiki-check (the manifests, tags, pins, source policy and generated pages, and markdownlint, which
+    # CI downloads), narrative-format on every narrative, and on a pull request book parse: each diagram and formula
+    # it brings parses as GitHub draws it, with the book's mermaid.js and MathJax (src/actions/release-book/vendor/)
+    # in the runner's Chrome. The same command a run uses before posting a review (docs/any_git_host_design.md).
+    - name: The wiki's checks (sllmwiki ci)
       if: success() || failure()
       shell: bash
       env:
         PRIVATE: ${{ github.event.repository.private }}
-        SLLMWIKI_MARKDOWNLINT: "off"  # its own step below
-      run: PYTHONPATH="$GITHUB_ACTION_PATH/../.." python3 -m sllmwiki wiki-check --visibility "$([ "$PRIVATE" = true ] && echo private || echo public)"
-
-    # sllmwiki narrative-format: each narrative against its template and the rules every narrative shares.
-    - name: Narratives follow their template
-      if: success() || failure()
-      shell: bash
-      run: PYTHONPATH="$GITHUB_ACTION_PATH/../.." python3 -m sllmwiki narrative-format
-
-    # sllmwiki book parse: each diagram and formula a pull request brings parses as GitHub draws it, with
-    # the same mermaid.js and MathJax as the book (src/actions/release-book/vendor/), in the runner's
-    # Chrome; only the base commit is fetched, to compare with
-    - name: Diagrams and math parse
-      if: (success() || failure()) && github.event_name == 'pull_request'
-      shell: bash
-      env:
         BASE: ${{ github.event.pull_request.base.sha }}
       run: |
-        git fetch --quiet --depth=1 origin "$BASE"
-        PYTHONPATH="$GITHUB_ACTION_PATH/../.." python3 -m sllmwiki book parse --base "$BASE" \
-          --vendor "$GITHUB_ACTION_PATH/../release-book/vendor"
+        args=(--visibility "$([ "$PRIVATE" = true ] && echo private || echo public)")
+        if [ -n "$BASE" ]; then
+          git fetch --quiet --depth=1 origin "$BASE"
+          args+=(--base "$BASE" --vendor "$GITHUB_ACTION_PATH/../release-book/vendor")
+        fi
+        PYTHONPATH="$GITHUB_ACTION_PATH/../.." python3 -m sllmwiki ci "${args[@]}"
 
     # check-yaml.py (src/tools/): every YAML file but the sources parses by the spec.
     - name: YAML is valid
@@ -61,10 +49,3 @@ runs:
       run: |
         python3 -m pip install --quiet --disable-pip-version-check pyyaml==6.0.2
         python3 "$GITHUB_ACTION_PATH/../../tools/check-yaml.py"
-
-    # markdownlint with the package's settings (sllmwiki/templates/markdownlint/): the rules that catch markdown
-    # that renders wrong. sllmwiki wiki-check runs the same locally, so it skips them above.
-    - name: Markdown renders correctly
-      if: success() || failure()
-      shell: bash
-      run: npx --yes markdownlint-cli2@0.13.0 --config "$GITHUB_ACTION_PATH/../../sllmwiki/templates/markdownlint/.markdownlint-cli2.jsonc" "**/*.md"

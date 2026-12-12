@@ -79,6 +79,20 @@ def git_root(cwd=None):
     return p.stdout.strip() if p.returncode == 0 and p.stdout.strip() else None
 
 
+def run_main(command, argv):
+    """(exit code, what it printed, stdout then stderr) of a command module's main(argv), run in this process; a
+    command that exits (cli.fail, a usage error) is caught, not passed on."""
+    import contextlib
+    import io
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            code = command.main(argv)
+        except SystemExit as e:
+            code = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
+    return code or 0, (out.getvalue() + err.getvalue()).rstrip('\n')
+
+
 def may_download():
     """Whether a check may download what it runs (npx's --yes): in CI, where the CI variable is set, or when the user
     agreed and SLLMWIKI_DOWNLOAD is set; never otherwise, since installing is the user's call (issue #253)."""

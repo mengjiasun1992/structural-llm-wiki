@@ -22,13 +22,17 @@ class Defaults(helpers.WikiTestCase):
 
     def test_the_review_table(self):
         # how a run posts its review, the owner's answer in init (docs/any_git_host_design.md)
-        self.assertEqual(config.Config().review, {'enabled': True, 'publish': ''})
+        self.assertEqual(config.Config().review, {'enabled': True, 'publish': '', 'checks': 'local'})
         c = config.parse('[structural-llm-wiki-review]\nenabled = false\npublish = "tool create {branch}"\n')
-        self.assertEqual(c.review, {'enabled': False, 'publish': 'tool create {branch}'})
+        self.assertEqual(c.review, {'enabled': False, 'publish': 'tool create {branch}', 'checks': 'local'})
         with self.assertRaises(config.ConfigError) as e:
             config.parse('[structural-llm-wiki-review]\nenabled = "no"\npublsh = "x"\n')
         self.assertTrue(any('review.enabled must be' in p for p in e.exception.problems))
         self.assertTrue(any('unknown setting structural-llm-wiki-review.publsh' in p and 'publish' in p for p in e.exception.problems))
+        self.assertEqual(config.parse('[structural-llm-wiki-review]\nchecks = "auto"\n').review['checks'], 'auto')
+        with self.assertRaises(config.ConfigError) as e:
+            config.parse('[structural-llm-wiki-review]\nchecks = "sometimes"\n')
+        self.assertIn('review.checks must be one of local, auto', str(e.exception))
 
     def test_a_file_overrides_what_it_sets(self):
         self.write('sllmwiki/Config.toml', '[structural-llm-wiki-settings]\nmarkers = false\n\n[structural-llm-wiki-addons]\nobsidian = true\n')

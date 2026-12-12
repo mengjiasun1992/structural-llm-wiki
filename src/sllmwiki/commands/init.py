@@ -58,7 +58,7 @@ def action_ref():
 
 # The settings init asks the owner about: the rest keep their defaults until edited
 ASK = ('language', 'source_copies', 'pdf_book', 'epub_book', 'html_book', 'title', 'author', 'obsidian', 'markers', 'picture_formats', 'smes_exclude',
-       'enabled', 'publish')
+       'enabled', 'publish', 'checks')
 
 
 def settings_of(text):
@@ -83,6 +83,8 @@ def choices(root, key):
         return [(v, v) for v in config.SOURCE_COPIES]
     if key == 'picture_formats':
         return [(v, v) for v in config.PICTURE_FORMATS]
+    if key == 'checks':
+        return [(v, v) for v in config.CHECKS]
     return None
 
 
