@@ -26,15 +26,15 @@ A wiki is a git repository whose knowledge lives in `sllmwiki/`: sources saved v
 
 ## Before anything
 
-The code is the `sllmwiki` package, version 1.6.0. Check for it first, as one command: it finds an `sllmwiki` 1.6.0 on PATH or in the plugin's own folder, then runs `doctor`.
+The code is the `sllmwiki` package, version 1.7.0. Check for it first, as one command: it finds an `sllmwiki` 1.7.0 on PATH or in the plugin's own folder, then runs `doctor`.
 
 ```bash
-V="${CLAUDE_PLUGIN_DATA}/venv-1.6.0"; S=sllmwiki; sllmwiki --version 2>/dev/null | grep -qx 'sllmwiki 1.6.0' || S="$V/bin/sllmwiki"; if "$S" --version 2>/dev/null | grep -qx 'sllmwiki 1.6.0'; then echo "sllmwiki is $S"; "$S" doctor; else echo "sllmwiki 1.6.0 is not installed"; fi
+V="${CLAUDE_PLUGIN_DATA}/venv-1.7.0"; S=sllmwiki; sllmwiki --version 2>/dev/null | grep -qx 'sllmwiki 1.7.0' || S="$V/bin/sllmwiki"; if "$S" --version 2>/dev/null | grep -qx 'sllmwiki 1.7.0'; then echo "sllmwiki is $S"; "$S" doctor; else echo "sllmwiki 1.7.0 is not installed"; fi
 ```
 
 In every command after, `sllmwiki` means the path it prints (`Scripts` for `bin` on Windows).
 
-**Install only on request.** When the package is missing, ask before installing anything: say it is this plugin's own code, from PyPI, and offer to install it into the plugin's folder with `V="${CLAUDE_PLUGIN_DATA}/venv-1.6.0"; python3 -m venv "$V" && "$V/bin/python" -m pip install --quiet sllmwiki==1.6.0` (or the user can run `pipx install sllmwiki==1.6.0`). Run it only on their yes, then check again. It needs Python 3.9 or later (`brew install python`, `sudo apt-get install -y python3 python3-venv` or `winget install -e --id Python.Python.3.13`). Likewise for each tool `doctor` reports missing: show its install command and run it only on a yes (the owner runs one with `sudo` or a sign-in as `! <command>`), then rerun `doctor`. Stop if something required is still missing, except that a request that changes nothing (a query, a lint that only reports) needs only the package. Work from the wiki's root. If `sllmwiki/tags/tags.yaml` doesn't exist, this isn't a wiki: say in two sentences what one is (a git repository of its own where the agent saves sources and writes cited answers, each run one pull request to review), then offer `workflows/init.md`, best in a new, empty repository, and stop.
+**Install only on request.** When the package is missing, ask before installing anything: say it is this plugin's own code, from PyPI, and offer to install it into the plugin's folder with `V="${CLAUDE_PLUGIN_DATA}/venv-1.7.0"; python3 -m venv "$V" && "$V/bin/python" -m pip install --quiet sllmwiki==1.7.0` (or the user can run `pipx install sllmwiki==1.7.0`). Run it only on their yes, then check again. It needs Python 3.9 or later (`brew install python`, `sudo apt-get install -y python3 python3-venv` or `winget install -e --id Python.Python.3.13`). Likewise for each tool `doctor` reports missing: show its install command and run it only on a yes (the owner runs one with `sudo` or a sign-in as `! <command>`), then rerun `doctor`. Stop if something required is still missing, except that a request that changes nothing (a query, a lint that only reports) needs only the package. Work from the wiki's root. If `sllmwiki/tags/tags.yaml` doesn't exist, this isn't a wiki: say in two sentences what one is (a git repository of its own where the agent saves sources and writes cited answers, each run one pull request to review), then offer `workflows/init.md`, best in a new, empty repository, and stop.
 
 ## Commands
 
