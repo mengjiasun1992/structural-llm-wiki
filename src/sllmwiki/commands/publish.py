@@ -1,4 +1,4 @@
-"""publish: a run's branch, commits and one pull request (design doc §5.2-§5.3).
+"""publish: a run's branch, commits and one review (design doc §5.2-§5.3, docs/any_git_host_design.md).
 
   sllmwiki publish start <slug> --title TEXT --prompt TEXT
       Checks the working tree is clean (Obsidian's settings aside), brings the
@@ -18,22 +18,29 @@
       (the subject defaults to the title of the step's summary; --json/--file records
       that summary first, as publish summary does; --pr then runs publish pr)
       Commits everything the run changed with the message
-      [sllmwiki][<action>][<tags>] <subject>, the step's report, the
-      request that started the run, verbatim, in a Prompt: block, and, once
-      the pull request is open, its link (GitHub's squash merge adds (#N)
-      to the subject for the commits before it). Then it pushes the branch,
-      when there's a remote, so a run that stops midway keeps its commits;
-      only publish pr (or --pr) opens the pull request.
-  sllmwiki publish pr
+      [sllmwiki][<action>][<tags>] <subject>, the step's report, checklist and
+      decisions, the request that started the run, verbatim, in a Prompt:
+      block, and, once the review is posted, its link: all resume needs. Then
+      it pushes the branch, when there's a remote, so a run that stops midway
+      keeps its commits; only publish pr (or --pr) posts the review.
+  sllmwiki publish pr [--cost USD] [--link URL]
       First runs sllmwiki wiki-check --fix, commits what it fixed as
       "wiki-check fixes", and refuses while an error remains in a file the
       run's branch changed (an error elsewhere is listed, not this run's to
-      fix) (issue #233). Then pushes the branch and opens its pull request, or updates it, with a
-      description built from the summaries: the review checklist first, then
-      the decisions, then each step's report, then what the run cost: its
-      time, and its turns and tokens from the session's transcript (--cost USD
-      adds dollars, when the caller knows them). Without gh, prints the link
-      to open it; without a remote, keeps the commits on the branch.
+      fix) (issue #233). Writes the review's description from the summaries:
+      the review checklist first, then the decisions, then each step's report,
+      then what the run cost: its time, and its turns and tokens from the
+      session's transcript (--cost USD adds dollars, when the caller knows
+      them). Pushes the branch, then posts the review once, with Config.toml's
+      [structural-llm-wiki-review] publish command ({base}, {branch}, {title}
+      and {body}, the description's file, filled in; run as a list, never
+      through a shell), and keeps the link it prints. A rework only pushes:
+      the review shows the new commits. Without a publish command, or when it
+      fails, it says so and how to post the review by hand: a run doesn't
+      pause. --link URL records a review posted by hand. With reviews off
+      (enabled = false), it posts nothing and commits the description, its
+      checklist unticked, as the branch's last commit. Without a remote, the
+      commits stay on the branch.
   sllmwiki publish sync
       Brings the run's branch up to date once another run merged first: merges
       the default branch in, tags.yaml and the manifests entry by entry (each
@@ -42,13 +49,13 @@
       sides changed differently, is listed for you to resolve (issue #226).
   sllmwiki publish resume <slug>
       Back to a run's branch, to rework it: any run started here, or one whose
-      state is elsewhere (another clone, or cleared), rebuilt from its branch
-      and pull request: the prompt from its commits, the title, checklist,
-      decisions and step reports from the pull request's description. A
-      reworked step's summary replaces the section with its title.
-  sllmwiki publish status            the run, its summaries and its pull request
+      state is elsewhere (another clone, or cleared), rebuilt from its branch's
+      commits alone: the prompt, the title, each step's report, checklist and
+      decisions, and the review's link. A reworked step's summary replaces the
+      section with its title.
+  sllmwiki publish status            the run, its summaries and its review
 
-A run never merges its pull request: the owner does. Each run's state lives in
+A run never merges its review: the owner does. Each run's state lives in
 .git/sllmwiki/runs/<slug>/, never committed. Options: --root <wiki>.
 Exit code: 0, 1 refused or failed (the reason is printed), 2 usage error.
 """
@@ -57,17 +64,17 @@ import argparse
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 
 from sllmwiki.commands import wiki_check
-from sllmwiki.lib import layout, narrativecheck, runstats, schema, summarytables, templates, wikiindex, yamlmerge
+from sllmwiki.lib import config, layout, narrativecheck, runstats, schema, summarytables, templates, wikiindex, yamlmerge
 from sllmwiki.lib.gitrepo import default_branch, has_remote
 from sllmwiki.lib.layout import Cli
-from sllmwiki.lib.policy import github_repo
 from sllmwiki.lib.util import comma_list, dumps, placeholder, quote, read_text, write_text
 
-cli = Cli('sllmwiki publish', 'usage: sllmwiki publish start|summary|commit|pr|sync|resume|status ...; see --help')
+cli = Cli('sllmwiki publish', 'usage: sllmwiki publish start|summary|commit|pr [--link URL]|sync|resume|status ...; see --help')
 ACTIONS = ('init', 'template', 'tags', 'ingest', 'smes', 'narrative', 'lint')
 STEP_ORDER = ACTIONS[1:]  # init is a run of its own
 IGNORED = ('sllmwiki/.obsidian/',)  # Obsidian rewrites its settings whenever the graph moves; only an init commit takes graph.json
@@ -129,13 +136,6 @@ def dirty(root):
 def placeholders(root):
     """The untracked placeholders a sandbox left (util.placeholder), which a run never commits."""
     return _status(root)[1]
-
-
-def gh_available():
-    try:
-        return subprocess.run(['gh', 'auth', 'status'], capture_output=True, text=True).returncode == 0
-    except OSError:
-        return False
 
 
 def start(root, slug, title, prompt):
@@ -237,6 +237,11 @@ def sync(root):
         print(f'pushed {state["branch"]}')
 
 
+def summary_name(step, title):
+    """A summary's file name: one per step, except narrative and lint, one per title (a question, a lint's scope)."""
+    return f'{step}.{re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:80]}' if step in ('narrative', 'lint') else step
+
+
 def record_summary(root, step, data):
     state = load_state(root)
     if not isinstance(data, dict) or not isinstance(data.get('title'), str):
@@ -251,7 +256,7 @@ def record_summary(root, step, data):
     # One summary per step, except narrative and lint: one per title (a narrative's
     # question, a lint's scope), so each keeps its own section and commit; recording
     # a title again replaces it.
-    name = f'{step}.{re.sub(r"[^a-z0-9]+", "-", data["title"].lower()).strip("-")[:80]}' if step in ('narrative', 'lint') else step
+    name = summary_name(step, data['title'])
     state['recorded'] = state.get('recorded', 0) + 1
     save_state(root, state)
     data = dict(data, recorded=state['recorded'])
@@ -266,7 +271,7 @@ def summaries(root):
         if name.endswith('.json'):
             with open(os.path.join(folder, name), encoding='utf-8') as f:
                 found[name[:-5]] = json.load(f)
-    order = dict({s: i for i, s in enumerate(STEP_ORDER)}, earlier=-1)  # a rebuilt run's sections keep their place first
+    order = {s: i for i, s in enumerate(STEP_ORDER)}
     return dict(sorted(found.items(), key=lambda kv: (order.get(kv[0].split('.')[0], len(order)), kv[1].get('recorded', 0), kv[0])))
 
 
@@ -276,13 +281,19 @@ def latest(found, step):
     return max(mine, key=lambda s: s.get('recorded', 0)) if mine else {}
 
 
-def message(state, action, tags, subject, report):
+def message(state, action, tags, subject, summary):
+    """A step's commit message: its subject, report, checklist and decisions, the request, and the review once posted.
+    It holds everything resume needs to rebuild the run from the branch alone."""
     parts = [f'[sllmwiki][{action}]' + (f'[{",".join(tags)}]' if tags else '') + f' {subject}']  # init has no tags
-    if report:
-        parts.append(report.strip())
+    if (summary.get('body') or '').strip():
+        parts.append(summary['body'].strip())
+    if summary.get('checklist'):
+        parts.append('Checklist:\n' + '\n'.join(f'- [ ] {item}' for item in summary['checklist']))
+    if summary.get('decisions'):
+        parts.append('Decisions:\n' + '\n'.join(f'- {d}' for d in summary['decisions']))
     parts.append('Prompt:\n' + quote(state['prompt']))
-    if state.get('pr'):  # opened by now: a rework's commits, and every commit after the first publish pr
-        parts.append(f'Pull request: {state["pr"]}')
+    if state.get('pr'):  # posted by now: a rework's commits
+        parts.append(f'Review: {state["pr"]}')
     return '\n\n'.join(parts) + '\n'
 
 
@@ -308,23 +319,21 @@ def commit(root, action, tags, subject, summary=None):
     subject = subject or summary.get('title')
     if not subject:
         cli.fail(f'no --subject, and no {action} summary to take one from: record it first (sllmwiki publish summary {action})')
-    msg = message(state, action, tags, subject, summary.get('body', ''))
+    msg = message(state, action, tags, subject, summary)
     p = subprocess.run(['git', 'commit', '--quiet', '-F', '-'], cwd=root, input=msg, capture_output=True, text=True)
     if p.returncode:
         cli.fail(f'git commit: {(p.stderr or p.stdout).strip()}')
     print(f'committed {git(root, "rev-parse", "--short", "HEAD")} {msg.splitlines()[0]}')
-    if has_remote(root):  # a backup: the pull request opens only at the end (publish pr)
+    if has_remote(root):  # a backup: the review is posted only at the end (publish pr)
         p = subprocess.run(['git', 'push', '--quiet', 'origin', state['branch']], cwd=root, capture_output=True, text=True)  # no -u: it writes .git/config
         print(f'pushed {state["branch"]}' if p.returncode == 0 else f'not pushed ({(p.stderr or p.stdout).strip()}): publish pr pushes it')
 
 
 def description(state, found, run=()):
-    redone = {s['title'] for k, s in found.items() if not k.startswith('earlier.')}
-    found = {k: s for k, s in found.items() if not (k.startswith('earlier.') and s['title'] in redone)}  # a rework replaces its section
     checklist = list(dict.fromkeys(item for s in found.values() for item in s.get('checklist', [])))
     decisions = list(dict.fromkeys(item for s in found.values() for item in s.get('decisions', [])))
     lines = ['## Review checklist', '', 'Tick each box as you check it; the "Review checklist" check turns green when all are ticked.', '']
-    lines += [f'- [ ] {item}' for item in checklist] or ['- [ ] The changes in this pull request']
+    lines += [f'- [ ] {item}' for item in checklist] or ['- [ ] The changes in this review']
     if decisions:
         lines += ['', '## Decisions for you', ''] + [f'- {d}' for d in decisions]
     for s in found.values():
@@ -332,7 +341,7 @@ def description(state, found, run=()):
             lines += ['', f'## {s["title"]}', '', (s.get('body') or '').strip()]
     if run:
         lines += [''] + list(run)
-    lines += ['', '## Prompt', '', quote(state['prompt']), '', 'This pull request was opened by a run; the owner merges it.']
+    lines += ['', '## Prompt', '', quote(state['prompt']), '', 'This review was posted by a run; the owner merges it.']
     return '\n'.join(lines).rstrip() + '\n'
 
 
@@ -363,7 +372,7 @@ def saved(root, base):
 
 
 def check_wiki(root, state):
-    """wiki-check --fix before the pull request: its fixes committed, and an error in a file this run changed refused."""
+    """wiki-check --fix before the review is posted: its fixes committed, and an error in a file this run changed refused."""
     found = wiki_check.check(root, fix=True)
     if dirty(root):
         commit(root, 'lint', [], 'wiki-check fixes')
@@ -378,8 +387,48 @@ def check_wiki(root, state):
                  + '\n'.join(f'  {code} {rel}: {msg}' for _, code, rel, msg in mine))
 
 
-def pr(root, cost=None):
+def handoff(state, body_path, why):
+    """Say the review wasn't posted, why, and what the owner does: a run doesn't pause (docs/any_git_host_design.md)."""
+    print(f'the review wasn\'t posted: {why}.\n'
+          f'Post it with the wiki\'s review system: {state["branch"]} onto {state["base"]}, titled "{state["title"]}", '
+          f'its description in {body_path}. Then record it: sllmwiki publish pr --link <its link>.\n'
+          f'To post the next ones, rerun /sllmwiki:init, which asks how reviews are posted (Config.toml\'s '
+          f'[{config.REVIEW}] publish).')
+
+
+def post(root, state, body_path):
+    """Run the wiki's publish command for this run's review; the link it prints, or None with the hand-off said."""
+    template = config.get(root).review['publish']
+    if not template.strip():
+        handoff(state, body_path, 'this wiki hasn\'t said how reviews are posted')
+        return None
+    fill = {'{base}': state['base'], '{branch}': state['branch'], '{title}': state['title'], '{body}': body_path}
+    argv = []
+    for arg in shlex.split(template):  # a list, never a shell: a title can't run anything
+        for key, value in fill.items():
+            arg = arg.replace(key, value)
+        argv.append(arg)
+    try:
+        p = subprocess.run(argv, cwd=root, capture_output=True, text=True)
+    except OSError as e:
+        handoff(state, body_path, f'{argv[0]} couldn\'t run ({e})')
+        return None
+    said = [line.strip() for line in p.stdout.splitlines() if line.strip()]
+    if p.returncode or not said:
+        handoff(state, body_path, f'{argv[0]} failed: {(p.stderr or p.stdout).strip() or "no output"}')
+        return None
+    return said[-1]
+
+
+def pr(root, cost=None, link=None):
+    """Push the run's branch and post its review once: through the wiki's publish command, or a hand-off; with reviews
+    off, its description in a final commit instead. --link records a review posted by hand."""
     state = load_state(root)
+    if link:
+        state['pr'] = link
+        save_state(root, state)
+        print(f'recorded the review {link}')
+        return
     check_wiki(root, state)
     if cost is not None:
         state['cost'] = cost
@@ -388,29 +437,31 @@ def pr(root, cost=None):
     body = description(state, summaries(root), run)
     body_path = os.path.join(run_dir(root), 'pr.md')
     write_text(body_path, body)
+    if not config.get(root).review['enabled']:  # reviews off: the description lives in git history, its boxes unticked
+        p = subprocess.run(['git', 'commit', '--quiet', '--allow-empty', '-F', '-'], cwd=root,
+                           input=f'[sllmwiki] {state["title"]}\n\n{body}', capture_output=True, text=True)
+        if p.returncode:
+            cli.fail(f'git commit: {(p.stderr or p.stdout).strip()}')
+        print(f'reviews are off: the description, its checklist unticked, is in commit {git(root, "rev-parse", "--short", "HEAD")}')
     if not has_remote(root):
         print(f'no remote: the commits stay on {state["branch"]}; the description is in {body_path}')
         return
     git(root, 'push', '--quiet', 'origin', state['branch'])
-    if not gh_available():
-        remote = git(root, 'config', '--get', 'remote.origin.url')
-        repo = github_repo(remote)
-        link = f'https://github.com/{repo[0]}/{repo[1]}/compare/{state["base"]}...{state["branch"]}?expand=1' if repo else remote
-        print(f'pushed {state["branch"]}; open the pull request at {link} with the description in {body_path}')
+    print(f'pushed {state["branch"]}')
+    if not config.get(root).review['enabled']:
         return
     if state.get('pr'):
-        p = subprocess.run(['gh', 'pr', 'edit', state['pr'], '--body-file', body_path], cwd=root, capture_output=True, text=True)
-        verb = 'updated'
-    else:
-        p = subprocess.run(['gh', 'pr', 'create', '--base', state['base'], '--head', state['branch'], '--title', state['title'],
-                            '--body-file', body_path], cwd=root, capture_output=True, text=True)
-        verb = 'opened'
-    if p.returncode:
-        cli.fail(f'gh: {(p.stderr or p.stdout).strip()}')
-    if verb == 'opened':
-        state['pr'] = p.stdout.strip().splitlines()[-1]
+        print(f'the review {state["pr"]} shows the new commits')
+        return
+    if state.get('rebuilt'):  # its commits can't say whether a review was posted after the last one: never post twice
+        handoff(state, body_path, 'this run was rebuilt from its commits, which don\'t show whether its review was posted; '
+                                  'if it was, only record its link')
+        return
+    posted = post(root, state, body_path)
+    if posted:
+        state['pr'] = posted
         save_state(root, state)
-    print(f'{verb} {state["pr"]}')
+        print(f'posted {posted}')
 
 
 def unquote(message):
@@ -419,40 +470,42 @@ def unquote(message):
     return '\n'.join(re.sub(r'^> ?', '', line) for line in m.group(1).rstrip('\n').split('\n')) if m else None
 
 
-def earlier(body):
-    """Summaries rebuilt from a pull request's description: its checklist and decisions, then each step's section."""
-    checklist, decisions, sections = [], [], []
-    for part in re.split(r'(?m)^## ', body)[1:]:
-        title, _, text = part.partition('\n')
-        if title.strip() == 'Review checklist':
-            checklist = [i for i in re.findall(r'(?m)^- \[[ xX]\] (.+)$', text) if i != 'The changes in this pull request']
-        elif title.strip() == 'Decisions for you':
-            decisions = re.findall(r'(?m)^- (.+)$', text)
-        elif title.strip() not in ('Run', 'Prompt'):
-            sections.append({'title': title.strip(), 'body': text.strip()})
-    return [{'title': '', 'checklist': checklist, 'decisions': decisions}] + sections
+def from_commits(messages):
+    """(the review's link or None, [(step, summary)]) rebuilt from a run's commit messages, oldest first: each step's
+    subject, report, checklist and decisions, as message() writes them, so resume needs no review system."""
+    link, found = None, []
+    for msg in messages:
+        head, _, rest = msg.strip('\n').partition('\n')
+        m = re.match(r'\[sllmwiki\]\[(\w+)\](?:\[[^\]]*\])?\s*(.*)', head)
+        seen = re.search(r'(?m)^(?:Review|Pull request): (\S+)$', rest)  # older commits said Pull request
+        link = seen.group(1) if seen else link
+        if not m:
+            continue
+        blocks = re.split(r'\n\n(?=Checklist:\n|Decisions:\n|Prompt:\n|Review: |Pull request: )', rest.strip('\n'))
+        body = blocks[0].strip() if blocks and not re.match(r'(Checklist|Decisions|Prompt):\n|(Review|Pull request): ', blocks[0]) else ''
+        part = {b.split(':', 1)[0]: b for b in blocks}
+        checklist = re.findall(r'(?m)^- \[[ xX]\] (.+)$', part.get('Checklist', ''))
+        decisions = re.findall(r'(?m)^- (.+)$', part.get('Decisions', ''))
+        if body or checklist or decisions:
+            found.append((m.group(1), {'title': m.group(2), 'body': body, 'checklist': checklist, 'decisions': decisions}))
+    return link, found
 
 
 def rebuild(root, slug, branch):
-    """A run's state from its branch and pull request, for a run started elsewhere."""
-    messages = git(root, 'log', '-50', '--format=%B%x00', branch).split('\x00')
-    prompt = next((p for p in map(unquote, messages) if p), '')
-    subjects = git(root, 'log', '--reverse', '--format=%s', f'{default_branch(root)}..{branch}', check=False).split('\n')
-    title = re.sub(r'^(\[[^\]]*\])+\s*', '', subjects[0]) if subjects[0] else slug
-    state = {'slug': slug, 'branch': branch, 'base': default_branch(root), 'title': title, 'prompt': prompt, 'pr': None,
-             'started': runstats.now().isoformat()}
-    info = None
-    if has_remote(root) and gh_available():
-        p = subprocess.run(['gh', 'pr', 'view', branch, '--json', 'url,title,body,state'], cwd=root, capture_output=True, text=True)
-        try:
-            info = json.loads(p.stdout) if p.returncode == 0 else None
-        except ValueError:
-            info = None
-    if isinstance(info, dict) and info.get('state') == 'OPEN':
-        state.update(pr=info.get('url'), title=info.get('title') or title)
+    """A run's state and summaries from its branch's commits alone, for a run started elsewhere."""
+    base = default_branch(root)
+    ref = next((r for r in (f'origin/{base}', base) if git(root, 'rev-parse', '--verify', '--quiet', r, check=False)), base)
+    messages = [m for m in git(root, 'log', '--reverse', '--format=%B%x00', f'{ref}..{branch}', check=False).split('\x00') if m.strip()]
+    prompt = next((p for p in map(unquote, reversed(messages)) if p), '') or next(
+        (p for p in map(unquote, git(root, 'log', '-50', '--format=%B%x00', branch).split('\x00')) if p), '')
+    subjects = [m.strip().split('\n', 1)[0] for m in messages]
+    title = re.sub(r'^(\[[^\]]*\])+\s*', '', subjects[0]) if subjects else slug
+    link, found = from_commits(messages)
+    state = {'slug': slug, 'branch': branch, 'base': base, 'title': title, 'prompt': prompt, 'pr': link,
+             'rebuilt': True, 'started': runstats.now().isoformat()}
     save_state(root, state)
-    for n, data in enumerate(earlier(info.get('body') or '') if state['pr'] else []):
-        write_text(os.path.join(run_dir(root, slug), 'summaries', f'earlier.{n:03d}.json'),
+    for n, (step, data) in enumerate(found):
+        write_text(os.path.join(run_dir(root, slug), 'summaries', f'{summary_name(step, data["title"])}.json'),
                    dumps(dict(data, recorded=n - 1000)))
     return state
 
@@ -471,10 +524,10 @@ def resume(root, slug):
         state, how = load_state(root), ''
         state.pop('cost', None)
     else:
-        state, how = rebuild(root, slug, branch), ' (its state rebuilt from the branch and pull request)'
+        state, how = rebuild(root, slug, branch), ' (its state rebuilt from the branch\'s commits)'
     state['started'] = runstats.now().isoformat()  # a rework's Run section times the rework, not the first run
     save_state(root, state)
-    print(f'on {branch}{how}; pull request: {state.get("pr") or "not opened yet"}')
+    print(f'on {branch}{how}; review: {state.get("pr") or "not posted yet"}')
 
 
 def read_summary(args):
@@ -508,9 +561,10 @@ def main(argv):
     cg = c.add_mutually_exclusive_group()
     cg.add_argument('--json', help='the step\'s summary, recorded first: the same as publish summary <action> --json')
     cg.add_argument('--file', help='the step\'s summary from a JSON file')
-    c.add_argument('--pr', action='store_true', help='then push and open or update the pull request, as publish pr')
+    c.add_argument('--pr', action='store_true', help='then push and post the review, as publish pr')
     o = sub.add_parser('pr')
     o.add_argument('--cost', type=float, help='what the run cost so far, in US dollars, when the caller knows it')
+    o.add_argument('--link', help='record a review posted by hand, after a hand-off')
     sub.add_parser('sync')
     r = sub.add_parser('resume')
     r.add_argument('slug')
@@ -529,7 +583,7 @@ def main(argv):
         if args.pr:
             pr(root)
     elif args.command == 'pr':
-        pr(root, args.cost)
+        pr(root, args.cost, args.link)
     elif args.command == 'sync':
         sync(root)
     elif args.command == 'resume':
@@ -537,5 +591,5 @@ def main(argv):
     else:
         state = load_state(root)
         print(f'run {state["branch"]} from {state["base"]}: {state["title"]}')
-        print(f'summaries: {", ".join(summaries(root)) or "none"}; pull request: {state.get("pr") or "not opened yet"}')
+        print(f'summaries: {", ".join(summaries(root)) or "none"}; review: {state.get("pr") or "not posted yet"}')
     return 0

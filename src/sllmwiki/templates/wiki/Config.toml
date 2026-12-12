@@ -30,3 +30,8 @@ epub_book = false           # an EPUB: e-readers and phones
 html_book = false           # one self-contained HTML file, for a browser
 title = ""                  # the book's title, on its cover and in readers' libraries; empty: the repository's name
 author = ""                 # its author; empty: the title
+
+# How a run posts its review, the command your review system takes (/sllmwiki:init asks).
+[structural-llm-wiki-review]
+enabled = true              # false: post no review; the description, its checklist unticked, goes in a final commit
+publish = ""                # the command, with {base}, {branch}, {title} and {body} (the description's file); it prints the link. "": hand off to you

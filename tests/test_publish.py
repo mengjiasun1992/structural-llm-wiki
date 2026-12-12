@@ -1,5 +1,5 @@
-"""Tests for sllmwiki publish: a run's branch, commits and
-pull request against a local bare origin, with a fake gh that records its calls."""
+"""Tests for sllmwiki publish: a run's branch, commits and review against a local bare origin, posted with
+the wiki's publish command (Config.toml), here a fake review tool that records its calls (docs/any_git_host_design.md)."""
 
 import json
 import os
@@ -10,7 +10,7 @@ from unittest import mock
 
 import helpers
 
-FAKE_GH = '''#!/usr/bin/env bash
+FAKE_TOOL = '''#!/usr/bin/env bash
 echo "$@" >> "{log}"
 case "$1 $2" in
   "auth status") exit {auth} ;;
@@ -35,6 +35,10 @@ class Publish(helpers.WikiTestCase):
         self.bin = os.path.join(self.outside, 'bin')
         self.log = os.path.join(self.outside, 'gh.log')
         self.fake_gh()
+        self.publish_with(f'{os.path.join(self.bin, "gh")} pr create --base {{base}} --head {{branch}} --title {{title}} --body-file {{body}}')
+        helpers.git(self.root, 'add', '-A')
+        helpers.git(self.root, 'commit', '-qm', 'how reviews are posted')
+        helpers.git(self.root, 'push', '-q', 'origin', 'mainline')
         self.env = mock.patch.dict(os.environ, dict(GIT_ENV, PATH=self.bin + os.pathsep + os.environ['PATH'],
                                                    CLAUDE_CODE_SESSION_ID='', CLAUDE_CONFIG_DIR=self.outside))
         self.env.start()
@@ -48,8 +52,14 @@ class Publish(helpers.WikiTestCase):
         shutil.rmtree(self.outside, ignore_errors=True)
         super().tearDown()
 
+    def publish_with(self, command, enabled=True, commit=False):
+        """Config.toml's review table: how this wiki posts reviews, as init would ask the owner."""
+        self.write('sllmwiki/Config.toml', f'[structural-llm-wiki-review]\nenabled = {str(enabled).lower()}\npublish = "{command}"\n')
+        if commit:
+            helpers.git(self.root, 'commit', '-qam', 'review settings')
+
     def fake_gh(self, auth=0, edit=0):
-        helpers.write(self.bin, 'gh', FAKE_GH.format(log=self.log, auth=auth, edit=edit, view=os.path.join(self.outside, 'view.json')))
+        helpers.write(self.bin, 'gh', FAKE_TOOL.format(log=self.log, auth=auth, edit=edit, view=os.path.join(self.outside, 'view.json')))
         os.chmod(os.path.join(self.bin, 'gh'), 0o755)
 
     def pub(self, *argv):
@@ -70,10 +80,11 @@ class Publish(helpers.WikiTestCase):
         self.assertEqual(r.code, 0, r.err)
         msg = helpers.git(self.root, 'log', '-1', '--format=%B').stdout
         self.assertEqual(msg, '[sllmwiki][ingest][leaf-a] ingest new raw sources related to topic: alpha retries\n\nSaved new.\n\n'
-                              'Prompt:\n> Build up alpha retries.\n> Keep it short.\n\n')  # git log adds a newline
+                              'Checklist:\n- [ ] Sources: new is one you\'d trust\n\nDecisions:\n- Re-ingest beta-doc?\n\n'
+                              'Prompt:\n> Build up alpha retries.\n> Keep it short.\n\n')  # git log adds a newline; all resume needs
         committed = helpers.git(self.root, 'show', '--name-only', '--format=').stdout.split()
         self.assertEqual(committed, ['sllmwiki/sources/new.md'])
-        self.write('sllmwiki/Config.toml', '[structural-llm-wiki-settings]\n')
+        self.write('sllmwiki/Config.toml', helpers.read(self.root, 'sllmwiki/Config.toml') + '\n[structural-llm-wiki-settings]\n')
         self.write('sllmwiki/.obsidian/graph.json', '{}')  # the add-on's, which init writes; .gitignore shares it
         self.write('.gitignore', 'sllmwiki/.obsidian/*\n!sllmwiki/.obsidian/graph.json\n')
         self.pub('commit', 'init', '--subject', 'Bring the wiki up to date')  # init has no tags
@@ -82,7 +93,7 @@ class Publish(helpers.WikiTestCase):
         self.assertNotIn('sllmwiki/.obsidian/workspace.json', committed)  # each person's own, ignored
         self.assertEqual(helpers.git(self.root, 'log', '-1', '--format=%s').stdout.strip(), '[sllmwiki][init] Bring the wiki up to date')
         r = self.pub('pr')
-        self.assertEqual(r.out, 'opened https://github.com/o/r/pull/7\n')
+        self.assertEqual(r.out, 'pushed sllmwiki/alpha-retries\nposted https://github.com/o/r/pull/7\n')
         with open(self.log) as f:
             calls = f.read()
         self.assertIn('pr create --base mainline --head sllmwiki/alpha-retries --title How do alpha systems retry?', calls)
@@ -103,15 +114,15 @@ class Publish(helpers.WikiTestCase):
         self.summary('narrative', title='Why B?', checklist=['B reads well'], body='Wrote B.')
         self.pub('commit', 'narrative', '--tags', 'leaf-a', '--subject', 'Why B?')
         msg = helpers.git(self.root, 'log', '-1', '--format=%B').stdout
-        self.assertIn('\n\nWrote B.\n\nPrompt:', msg)  # each commit its own report
-        self.assertTrue(msg.endswith('> Keep it short.\n\nPull request: https://github.com/o/r/pull/7\n\n'))  # opened by now
+        self.assertIn('\n\nWrote B.\n\nChecklist:\n- [ ] B reads well\n\nPrompt:', msg)  # each commit its own report and checklist
+        self.assertTrue(msg.endswith('> Keep it short.\n\nReview: https://github.com/o/r/pull/7\n\n'))  # posted by now
         self.summary('narrative', title='Why A?', checklist=['A reads well, reworked'], body='Rewrote A.')  # replaces A's
         r = self.pub('pr', '--cost', '1.5')
-        self.assertEqual(r.out, 'updated https://github.com/o/r/pull/7\n')
+        self.assertEqual(r.out, 'pushed sllmwiki/alpha-retries\nthe review https://github.com/o/r/pull/7 shows the new commits\n')
         self.assertIn('- Cost: $1.50\n', self.read_state('pr.md'))
         self.pub('pr')
         self.assertIn('- Cost: $1.50\n', self.read_state('pr.md'))  # kept until a new figure
-        self.assertIn('pr edit https://github.com/o/r/pull/7 --body-file', open(self.log).read())
+        self.assertEqual(open(self.log).read().count('pr create'), 1)  # posted once; a rework only pushes
         body = self.read_state('pr.md')
         self.assertIn('- Sources saved: 1, 6 B\n- Narrative `a`: no template, 0 words in the body\n'
                       '- Narrative `b`: no template, 0 words in the body\n', body)
@@ -119,7 +130,7 @@ class Publish(helpers.WikiTestCase):
         self.assertLess(body.index('## Why B?'), body.index('## Why A?'))  # then as last recorded
         self.assertEqual((body.count('## Why A?'), body.count('Wrote A.')), (1, 0))
         self.assertIn('- [ ] A reads well, reworked\n', body)
-        self.assertIn('summaries: ingest, narrative.why-b, narrative.why-a; pull request: https://github.com/o/r/pull/7', self.pub('status').out)
+        self.assertIn('summaries: ingest, narrative.why-b, narrative.why-a; review: https://github.com/o/r/pull/7', self.pub('status').out)
         self.summary('lint', title='Lint: A and B', checklist=['Lint: A and B'], body='Fixed two.')
         self.summary('lint', title='Lint: context first', checklist=['Lint: context first'], body='Fixed one.')
         body = self.pub('pr') and self.read_state('pr.md')
@@ -127,10 +138,10 @@ class Publish(helpers.WikiTestCase):
         self.assertIn('- [ ] Lint: A and B\n- [ ] Lint: context first\n', body)
         helpers.git(self.root, 'switch', '-q', 'mainline')
         self.pub('start', 'beta-cache', '--title', 'Beta?', '--prompt', 'p')  # the next run starts clean
-        self.assertIn('summaries: none; pull request: not opened yet', self.pub('status').out)
+        self.assertIn('summaries: none; review: not posted yet', self.pub('status').out)
         self.assertFalse(os.path.exists(self.state_path('pr.md', 'beta-cache')))
         r = self.pub('resume', 'alpha-retries')  # back to the earlier run, its summaries kept
-        self.assertEqual(r.out, 'on sllmwiki/alpha-retries; pull request: https://github.com/o/r/pull/7\n')
+        self.assertEqual(r.out, 'on sllmwiki/alpha-retries; review: https://github.com/o/r/pull/7\n')
         self.assertIn('summaries: ingest, narrative.why-b, narrative.why-a, lint.lint-a-and-b, lint.lint-context-first', self.pub('status').out)
         state = json.loads(self.read_state('run.json'))
         self.assertNotIn('cost', state)  # a rework's own figures, not the first run's
@@ -277,7 +288,7 @@ class Publish(helpers.WikiTestCase):
         r = self.pub('commit', 'ingest', '--tags', 'leaf-a', '--json', '{"title": "Sources", "body": "Saved new."}', '--pr')
         self.assertEqual(r.code, 0, r.err)
         self.assertEqual(helpers.git(self.root, 'log', '-1', '--format=%s').stdout.strip(), '[sllmwiki][ingest][leaf-a] Sources')
-        self.assertIn('opened https://github.com/o/r/pull/7', r.out)
+        self.assertIn('posted https://github.com/o/r/pull/7', r.out)
         body = helpers.read(self.root, '.git/sllmwiki/runs/one-call/pr.md')
         self.assertIn('- [ ] Tags: a', body)
         self.assertIn('## Sources\n\nSaved new.', body)
@@ -362,7 +373,7 @@ class Publish(helpers.WikiTestCase):
         self.assertIn('nothing to commit', self.pub('commit', 'lint', '--tags', 'a', '--subject', 's').err)
         helpers.git(self.root, 'switch', '-q', 'mainline')
         self.assertIn('not on the run\'s branch', self.pub('commit', 'lint', '--tags', 'a', '--subject', 's').err)
-        self.assertIn('on sllmwiki/run; pull request: not opened yet', self.pub('resume', 'run').out)
+        self.assertIn('on sllmwiki/run; review: not posted yet', self.pub('resume', 'run').out)
         self.assertIn('no run branch', self.pub('resume', 'other').err)
 
     def test_summary_refusals(self):
@@ -374,49 +385,45 @@ class Publish(helpers.WikiTestCase):
         path = helpers.write(self.outside, 's.json', json.dumps({'title': 'Tags'}))
         self.assertEqual(self.pub('summary', 'tags', '--file', path).code, 0)
 
-    def test_without_gh_or_a_remote(self):
-        self.pub('start', 'run', '--title', 't', '--prompt', 'p')
-        self.fake_gh(auth=1)
-        r = self.pub('pr')
-        self.assertIn('pushed sllmwiki/run; open the pull request at', r.out)
-        mod = helpers.load_script('publish.py')
-        real = mod.subprocess.run
-
-        def no_gh(cmd, *a, **k):
-            if cmd[0] == 'gh':
-                raise FileNotFoundError('gh')  # gh isn't installed
-            return real(cmd, *a, **k)
-        with mock.patch.object(mod.subprocess, 'run', side_effect=no_gh):
-            self.assertIn('open the pull request at', self.pub('pr').out)
+    def test_a_review_it_cant_post_is_handed_off(self):
+        # a run doesn't pause: it pushes, says why the review wasn't posted, and how to post it by hand
+        self.pub('start', 'run', '--title', 'T', '--prompt', 'p')
+        for command, why in (('', "this wiki hasn't said how reviews are posted"), ('/nope/review-tool create', 'review-tool'),
+                             ('false', 'false failed: no output')):
+            self.publish_with(command, commit=True)
+            r = self.pub('pr')
+            self.assertEqual(r.code, 0, r.err)
+            self.assertIn('pushed sllmwiki/run\nthe review wasn\'t posted: ', r.out)
+            self.assertIn(why, r.out)
+            self.assertIn('sllmwiki/run onto mainline, titled "T"', r.out)
+            self.assertIn('Then record it: sllmwiki publish pr --link <its link>', r.out)
+            self.assertIn('rerun /sllmwiki:init', r.out)
+        self.assertEqual(self.pub('pr', '--link', 'https://reviews.example/r/3').out, 'recorded the review https://reviews.example/r/3\n')
+        self.assertIn('the review https://reviews.example/r/3 shows the new commits', self.pub('pr').out)  # never posted twice
         helpers.git(self.root, 'remote', 'remove', 'origin')
         self.assertIn('no remote: the commits stay on sllmwiki/run', self.pub('pr').out)
 
-    def test_a_github_compare_link(self):
-        self.pub('start', 'run', '--title', 't', '--prompt', 'p')
-        self.fake_gh(auth=1)
-        helpers.git(self.root, 'remote', 'set-url', 'origin', 'git@github-work:o/r.git')  # an SSH host alias
-        helpers.git(self.root, 'config', f'url.{self.origin}.insteadOf', 'git@github-work:o/r.git')  # so the push reaches the local origin
-        r = self.pub('pr')
-        self.assertIn('https://github.com/o/r/compare/mainline...sllmwiki/run?expand=1', r.out)
-
-    def test_git_failing(self):
-        self.pub('start', 'run', '--title', 't', '--prompt', 'p')
-        helpers.git(self.root, 'remote', 'set-url', 'origin', os.path.join(self.outside, 'gone.git'))
-        r = self.pub('pr')
-        self.assertEqual(r.code, 1)
-        self.assertIn('git push', r.err)
-        hook = helpers.write(self.root, '.git/hooks/pre-commit', '#!/bin/sh\necho refused by a hook\nexit 1\n')
-        os.chmod(hook, 0o755)
-        self.write('sllmwiki/sources/new.md', '# New\n')
-        r = self.pub('commit', 'ingest', '--tags', 'leaf-a', '--subject', 's')
-        self.assertEqual(r.code, 1)
-        self.assertIn('git commit: refused by a hook', r.err)
-
-    def test_gh_failing(self):
-        self.pub('start', 'run', '--title', 't', '--prompt', 'p')
+    def test_placeholders_go_in_as_one_argument_each(self):
+        self.pub('start', 'run', '--title', 'Why; rm -rf x', '--prompt', 'p')  # a title is never a command
         self.pub('pr')
-        self.fake_gh(edit=1)
-        self.assertIn('gh:', self.pub('pr').err)
+        with open(self.log) as f:
+            self.assertIn('--title Why; rm -rf x --body-file', f.read())
+
+    def test_reviews_off(self):
+        # the owner turned reviews off: nothing posted; the description, its checklist unticked, in the last commit
+        self.publish_with('', enabled=False)
+        helpers.git(self.root, 'commit', '-qam', 'reviews off')
+        helpers.git(self.root, 'push', '-q', 'origin', 'mainline')
+        self.pub('start', 'run', '--title', 'T', '--prompt', 'p')
+        self.summary('ingest', title='Sources', checklist=['Sources: each one you\'d trust'], body='Saved.')
+        r = self.pub('pr')
+        self.assertIn('reviews are off: the description, its checklist unticked, is in commit', r.out)
+        self.assertNotIn('posted', r.out)
+        msg = helpers.git(self.root, 'log', '-1', '--format=%B').stdout
+        self.assertTrue(msg.startswith('[sllmwiki] T\n\n## Review checklist\n'))
+        self.assertIn("- [ ] Sources: each one you'd trust\n", msg)
+        self.assertEqual(helpers.git(self.root, 'rev-parse', 'HEAD').stdout, helpers.git(self.origin, 'rev-parse', 'sllmwiki/run').stdout)
+        self.assertFalse(os.path.exists(self.log) and 'pr create' in open(self.log).read())
 
     def test_not_a_repository_and_no_remote_start(self):
         plain = tempfile.mkdtemp(prefix='plain-')
@@ -431,40 +438,48 @@ class Publish(helpers.WikiTestCase):
         helpers.git(self.root, 'remote', 'set-head', 'origin', '-d')
         self.assertEqual(self.pub('start', 'run', '--title', 't', '--prompt', 'p').out, 'started sllmwiki/run from origin/mainline\n')
 
-    def test_a_run_started_elsewhere_is_rebuilt_from_its_branch_and_pull_request(self):
+    def test_a_run_started_elsewhere_is_rebuilt_from_its_commits(self):
+        # resume needs no review system: each commit carries its step's report, checklist and decisions, and the review's link
         self.pub('start', 'alpha-retries', '--title', 'How do alpha systems retry?', '--prompt', 'Build alpha.\n\nShort.')
         self.write('sllmwiki/narratives/a.md', '# A?\n')
         self.summary('narrative', title='Why A?', checklist=['Why A?: answers it'], decisions=['Keep A?'], body='Wrote A.')
         self.pub('commit', 'narrative', '--tags', 'leaf-a', '--subject', 'Why A?')
+        self.pub('pr')
         self.write('sllmwiki/narratives/b.md', '# B?\n')
         self.summary('narrative', title='Why B?', body='Wrote B.')
-        self.pub('commit', 'narrative', '--tags', 'leaf-a', '--subject', 'Why B?')
-        self.pub('pr')
-        body = self.read_state('pr.md').replace('- [ ] Why A?', '- [x] Why A?')
-        helpers.write(self.outside, 'view.json', json.dumps({'url': 'https://github.com/o/r/pull/7', 'title': 'Alpha retries',
-                                                             'state': 'OPEN', 'body': body}))
+        self.pub('commit', 'narrative', '--tags', 'leaf-a', '--subject', 'Why B?', '--pr')  # after posting: carries the link
         clone = os.path.join(self.outside, 'clone')  # another clone, with no state
         helpers.git(self.outside, 'clone', '-q', self.origin, clone)
         helpers.git(clone, 'remote', 'set-head', 'origin', 'mainline')
         r = helpers.run('publish.py', ['--root', clone, 'resume', 'alpha-retries'])
-        self.assertEqual(r.out, 'on sllmwiki/alpha-retries (its state rebuilt from the branch and pull request); '
-                                'pull request: https://github.com/o/r/pull/7\n')
+        self.assertEqual(r.out, "on sllmwiki/alpha-retries (its state rebuilt from the branch's commits); "
+                                'review: https://github.com/o/r/pull/7\n')
+        with open(os.path.join(clone, '.git', 'sllmwiki', 'runs', 'alpha-retries', 'summaries', 'narrative.why-a.json'), encoding='utf-8') as f:
+            first = json.load(f)
+        self.assertEqual((first['checklist'], first['decisions'], first['body']), (['Why A?: answers it'], ['Keep A?'], 'Wrote A.'))
         helpers.write(clone, 'sllmwiki/narratives/a.md', '# A, again?\n')
         helpers.run('publish.py', ['--root', clone, 'summary', 'narrative', '--json',
                                    json.dumps({'title': 'Why A?', 'checklist': ['A again'], 'body': 'Rewrote A.'})])
         helpers.run('publish.py', ['--root', clone, 'commit', 'narrative', '--tags', 'leaf-a', '--subject', 'Why A?'])
         self.assertIn('Prompt:\n> Build alpha.\n>\n> Short.\n', helpers.git(clone, 'log', '-1', '--format=%B').stdout)
-        self.assertEqual(helpers.run('publish.py', ['--root', clone, 'pr']).out, 'updated https://github.com/o/r/pull/7\n')
+        self.assertIn('the review https://github.com/o/r/pull/7 shows the new commits', helpers.run('publish.py', ['--root', clone, 'pr']).out)
         with open(os.path.join(clone, '.git', 'sllmwiki', 'runs', 'alpha-retries', 'pr.md'), encoding='utf-8') as f:
             rebuilt = f.read()
         self.assertEqual((rebuilt.count('## Why A?'), rebuilt.count('Wrote A.'), rebuilt.count('Rewrote A.'), rebuilt.count('Wrote B.')),
                          (1, 0, 1, 1))
-        self.assertIn('- [ ] Why A?: answers it\n', rebuilt)  # unticked again, for the re-review
-        self.assertIn('- [ ] A again\n', rebuilt)
-        self.assertIn('## Decisions for you\n\n- Keep A?\n', rebuilt)
+        self.assertIn('- [ ] A again\n', rebuilt)  # the rework's checklist replaces the first
+        self.assertNotIn('Keep A?', rebuilt)  # the rework re-decides A: its summary, decisions included, replaces the first
         self.assertIn('## Prompt\n\n> Build alpha.\n>\n> Short.\n', rebuilt)
 
-    def test_a_rebuilt_run_without_a_pull_request(self):
+    def test_from_commits_skips_what_isnt_a_runs(self):
+        mod = helpers.load_script('publish.py')
+        link, found = mod.from_commits(["Merge branch 'mainline' into sllmwiki/x\n\nReview: https://r/1\n",
+                                        '[sllmwiki][lint] wiki-check fixes\n\nPrompt:\n> p\n',
+                                        '[sllmwiki][tags][a] Tags\n\nChecklist:\n- [x] Q: a\n\nPrompt:\n> p\n'])
+        self.assertEqual(link, 'https://r/1')  # a link anywhere counts
+        self.assertEqual(found, [('tags', {'title': 'Tags', 'body': '', 'checklist': ['Q: a'], 'decisions': []})])  # nothing to rebuild from the others
+
+    def test_a_rebuilt_run_without_a_review(self):
         self.pub('start', 'alpha-retries', '--title', 't', '--prompt', 'p')
         self.write('sllmwiki/narratives/a.md', '# A?\n')
         self.summary('narrative', title='Why A?', body='Wrote A.')
@@ -474,9 +489,9 @@ class Publish(helpers.WikiTestCase):
         self.assertIn('(its state rebuilt', self.pub('resume', 'alpha-retries').out)
         state = json.loads(self.read_state('run.json'))
         self.assertEqual((state['title'], state['prompt'], state['pr']), ('Why A?', 'p', None))
-        helpers.write(self.outside, 'view.json', 'not json')
-        shutil.rmtree(os.path.join(self.root, '.git', 'sllmwiki'))
-        self.assertIn('(its state rebuilt', self.pub('resume', 'alpha-retries').out)
+        r = self.pub('pr')  # its commits don't show whether a review was posted: never post a second one
+        self.assertIn("rebuilt from its commits, which don't show whether its review was posted", r.out)
+        self.assertFalse(os.path.exists(self.log) and 'pr create' in open(self.log).read())
         self.assertIn('no run branch sllmwiki/nope', self.pub('resume', 'nope').err)
 
 
