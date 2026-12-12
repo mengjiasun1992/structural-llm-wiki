@@ -19,6 +19,11 @@ so they're never edited by hand (design doc §4.2-§4.4).
   sllmwiki manifest put-narrative <slug> --template NAME --primary a,b [--supporting c] [--read s1,s2]
       Usually through sllmwiki finish-narrative, which also pins the sources read.
   sllmwiki manifest remove <tags|sources|narratives> <key>
+  sllmwiki manifest remove narratives <key> --replaced-by <slug>
+      Merges a narrative into the one that absorbed it: deletes its file, its entry
+      and its figures, points every link to it in the other narratives at <slug>
+      (keeping an anchor only when <slug> has that section), moves the prerequisites
+      and built_on that named it to <slug>, and rewrites the reading-order parts.
 
 Every command takes --root <wiki> (default: the repository around the working
 directory), and rewrites the index and tag pages after it writes. Exit code: 0 done, 1 refused (the reason is printed), 2 usage error.
@@ -27,7 +32,7 @@ directory), and rewrites the index and tag pages after it writes. Exit code: 0 d
 import argparse
 import json
 
-from sllmwiki.lib import manifest, wikiindex
+from sllmwiki.lib import manifest, prerequisites, tagoverview, wikiindex
 from sllmwiki.lib.layout import Cli
 from sllmwiki.lib.util import comma_list, today
 
@@ -75,6 +80,7 @@ def parser():
     r = sub.add_parser('remove')
     r.add_argument('kind', choices=['tags', 'sources', 'narratives'])
     r.add_argument('key')
+    r.add_argument('--replaced-by', metavar='SLUG')
     return p
 
 
@@ -128,6 +134,14 @@ def main(argv):
         elif args.command == 'put-narrative':
             manifest.put_narrative(root, args.slug, args.template, args.primary, args.supporting, args.read)
             print(f'recorded narrative {args.slug}')
+        elif args.replaced_by:
+            if args.kind != 'narratives':
+                cli.usage('--replaced-by merges narratives: remove narratives <key> --replaced-by <slug>')
+            changed = manifest.replace_narrative(root, args.key, args.replaced_by)
+            prerequisites.sync(root, write=True)
+            tagoverview.sync(root, write=True)
+            print(f'removed narrative {args.key}, replaced by {args.replaced_by}; '
+                  + (f'pointed {sum(n for _, n in changed)} link(s) at it in {", ".join(s for s, _ in changed)}' if changed else 'no links pointed at it'))
         else:
             manifest.remove(root, args.kind, args.key)
             print(f'removed {args.key} from {args.kind}')

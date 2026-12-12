@@ -7,6 +7,8 @@ breaks when its target renumbers; these find and repair that.
   repair(root, rel, text)   (text, links fixed): a link whose section only moved gets its new number, a link
                             to another narrative's section or to one of its own (#anchor) alike
   check_all(root, fix)      [(severity, code, file, message)] across the narratives; with fix, repaired first
+  retarget(text, old, new, target)
+                            (text, links changed): links to the narrative old pointed at new, for a merge
 """
 
 import os
@@ -91,3 +93,19 @@ def check_all(root, fix=False):
                 text = new
         out += [(sev, code, f'{rel}:{line}', msg) for sev, code, line, msg in check(root, rel, text)]
     return out
+
+
+def retarget(text, old, new, target):
+    """(text, links changed): every link to the narrative old (old.md, or old.md#anchor), outside code, pointed at new,
+    whose text is target; an anchor is kept only when target has that section."""
+    have = numbering.anchors(target)
+    pattern = re.compile(r'\]\((?:\./)?' + re.escape(old) + r'\.md(?:#(?P<anchor>[^)\s]*))?\)')
+    lines = text.split('\n')
+    kinds, _ = scan(lines)
+    changed = 0
+    for i, line in enumerate(lines):
+        if kinds[i] != 'text':
+            continue
+        fixed, n = pattern.subn(lambda m: f']({new}.md' + (f'#{m.group("anchor")}' if m.group('anchor') in have else '') + ')', line)
+        lines[i], changed = fixed, changed + n
+    return '\n'.join(lines), changed

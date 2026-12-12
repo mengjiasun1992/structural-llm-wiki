@@ -252,6 +252,7 @@ Shorter documents, and documents without an outline, stay one file. A slice star
 ```yaml
 what-is-gateway:
   template: technical_brief_overview
+  owns: How the gateway routes a request   # what it covers, in one line (finish-narrative --owns)
   tags:
     primary: [gateway]
     supporting: [routing]
@@ -377,7 +378,8 @@ A template is a folder with `template.md` and `guide.md`. The skeleton in `templ
 
 - its headings are the required sections, in order;
 - a heading ending in `(optional)` may be left out;
-- a section holding a `<picture: …>` line needs a picture. The line says what the picture must show and the kinds that fit. The writer picks the format, among `picture_formats`, that shows it best.
+- a section holding a `<picture: …>` line needs a picture. The line says what the picture must show and the kinds that fit. The writer picks the format, among `picture_formats`, that shows it best;
+- a section holding a `<reference: …>` line is reference content, reached by its anchor, and left out of the body's budget (the `tag_overview` template's Shared examples and Glossary).
 
 A short YAML header gives `description`, `use_when`, `max_words` (the body's budget) and `abstract_words`. `--skeleton` names the budget, and a length to draft to, 90% of it: writers that saw the number only when choosing a template drafted a few percent over and spent eight or nine calls trimming (#226). A body over its budget (`BODY_LENGTH`) says by how much, and asks for one secondary example or variant moved to the Appendix in one edit.
 
@@ -392,6 +394,7 @@ A template is chosen by the subject, not the question's wording:
 | `comparison` | A choice among common candidates | Each candidate in turn on one base scenario, a condition changed until it wins; then when to pick which, and every dimension to think through | knows each candidate, what sets it apart, and which one their situation calls for | 1,500 words |
 | `survey` | Anything not concrete: a domain, or an umbrella term for subtopics or directions that each go deep their own way | Wide over deep: the main dishes on the table that one can't miss, an overview with context and scope, the items grouped and mapped first, their tensions, classic case studies, where to go deeper | knows the main areas of the domain and where to go deeper in each | 2,200 words |
 | `case_study` | One real, documented instance a concept or domain is known by: an incident, a production system, a design decision | Deep on the one case, in one of two shapes (an incident's timeline, a decision's options): its context, what happened, why (the causal chain), the ideas at work (linked to their narratives), the lessons that carry over | knows what happened and why, and can apply its lessons elsewhere | 1,500 words |
+| `tag_overview` | Not a question: the overview of a parent tag and the tags under it ([tag_overview_design.md](tag_overview_design.md)) | An Overview with the tag's map and its narratives in reading order, each with its owns line (generated); the Shared examples two or more of them reuse; a Glossary, A to Z by letter, giving each term its kind, one canonical definition, which the narratives copy word for word (`SHARED_TERM_DRIFT`), and a link | finds each of the tag's shared terms and examples defined once | 600 words, the Overview only |
 
 Four are shown in the [demo wiki](https://github.com/mengjiasun1992/sllmwiki-demo): [concept](https://github.com/mengjiasun1992/sllmwiki-demo/blob/main/sllmwiki/narratives/what-is-a-distributed-system.md), [technical](https://github.com/mengjiasun1992/sllmwiki-demo/blob/main/sllmwiki/narratives/what-is-an-ewma-exponentially-weighted-moving-average-and-how-does-it-work.md), [comparison](https://github.com/mengjiasun1992/sllmwiki-demo/blob/main/sllmwiki/narratives/when-should-software-use-an-ewma-instead-of-other-moving-averages.md) and [survey](https://github.com/mengjiasun1992/sllmwiki-demo/blob/main/sllmwiki/narratives/what-are-the-common-design-tenets-and-principles-for-distributed-systems.md).
 
@@ -399,7 +402,7 @@ Four are shown in the [demo wiki](https://github.com/mengjiasun1992/sllmwiki-dem
 
 ![The five templates placed by breadth and depth: technical and case study narrow and deep; concept narrow, at definition depth; comparison in between; survey wide and shallow; each with its aim](images/template-map.svg)
 
-*Figure 4-3: The five templates by how wide and how deep each goes, with their aims.*
+*Figure 4-3: The five templates that answer a question, by how wide and how deep each goes, with their aims; the `tag_overview` answers none.*
 
 | Template | Aim |
 |---|---|
@@ -408,12 +411,13 @@ Four are shown in the [demo wiki](https://github.com/mengjiasun1992/sllmwiki-dem
 | `survey` | concise, thorough, breadth over depth: every item the sources agree on, or named as left out |
 | `comparison` | precise, breadth and depth in balance: every common candidate, depth only where it decides the choice |
 | `case_study` | faithful, causal, transferable; deep on one case: every event cited, the chain from trigger to impact explained, each lesson with when it holds |
+| `tag_overview` | canonical, complete, concise: each shared term and example once, every one two narratives share, an Overview at a glance |
 
 Lint grades each narrative on each axis of its template's aim: met, partly or missed, with the evidence. `sllmwiki narrative-format --stats` helps. It reports the body against its budget, the words, citations and markers per section, and the citations by the authority of what they cite.
 
 #### 4.5.5 A wiki's own templates
 
-The five bundled templates cover the common kinds of questions. A group adds its own templates for the kinds they don't fit, such as a postmortem of its incidents, a runbook, or a ten-minute primer on one paper.
+The five bundled templates that answer questions cover the common kinds, and `tag_overview` holds what the narratives under a parent tag share. A group adds its own templates for the kinds they don't fit, such as a postmortem of its incidents, a runbook, or a ten-minute primer on one paper.
 
 - **What it is.** A folder in the wiki's `sllmwiki/.templates/` with a `template.md` and a `guide.md`, the same two files as a bundled template. The wiki's template is offered next to the bundled ones, and the narrative step picks it by its `use_when` like any other. A wiki template with a bundled template's name replaces that template in this wiki.
 - **How it's made.** Asking for one ("make a template for <what it's for>") runs the `template` step. The step:
@@ -446,6 +450,7 @@ After any edit, the agent runs one command, `finish-narrative` (§7.5). It:
 - bumps the version and history when asked;
 - writes the manifest entry with the current pins of the sources the narrative read, the narratives it builds on and its prerequisites;
 - writes Before you read, Where to go next and the Read first pointer, in this narrative and in those its prerequisites changed (§4.5.2);
+- records its owns line (`--owns`) and writes the list of narratives in each tag overview's Overview ([tag_overview_design.md](tag_overview_design.md));
 - regenerates the index and tag pages.
 
 The reading-time line is `*About 5 min read.*`, in the narrative's language. The script keeps its minutes because a hand-kept line drifted on every edit. `narrative-format` reports a stale line (`READING_TIME_OUTDATED`). The word count leaves the line out, and the book drops it for its own line: the date the narrative last changed and its reading time.
@@ -840,7 +845,7 @@ One narrative answers one question, so the narrative step looks for an existing 
 - **expands** one: a new version, with wider scope or new sources;
 - writes a **new** one, only for a genuinely different question, linked to the closest existing one.
 
-The step decides without pausing and says why on the pull request. The owner can ask there for a different choice.
+The step decides without pausing and says why on the pull request. The owner can ask there for a different choice. One case is asked before the run starts: an existing narrative covers the same mechanism or topic from another angle. The owner chooses to expand it, to merge the two into one re-focused narrative (`manifest remove narratives <key> --replaced-by <slug>` removes the absorbed one and repoints its links), or to write a new one. A subtopic becomes a narrative of its own only when its Abstract can be written without first setting up another narrative's example; otherwise it is a section or an FAQ entry (`steps/narrative.md` §1). Terms and examples several narratives under a parent tag share live in its tag overview ([tag_overview_design.md](tag_overview_design.md)).
 
 ### 7.5 One finishing command
 

@@ -26,7 +26,8 @@ def _first_sentence(text, limit=30):
 
 def render(tree, tag, questions, minutes=None, order=None):
     """The page for tag; questions maps a narrative slug to its question, and minutes to its reading time;
-    its narratives are numbered in reading order (lib/readingorder.py), each naming a prerequisite filed elsewhere."""
+    its narratives are numbered in reading order (lib/readingorder.py), each naming a prerequisite filed elsewhere,
+    then what it covers, its owns line, when it has one."""
     from .readingorder import Order
     minutes, order = minutes or {}, order or Order(tree, questions)
     e = tree.tags[tag]
@@ -43,8 +44,10 @@ def render(tree, tag, questions, minutes=None, order=None):
         listed = {n for n, _ in rows}
         for i, (n, role) in enumerate(rows, 1):
             needs = [f'[{questions.get(p, p)}](../narratives/{p}.md)' for p in order.needs.get(n, ()) if p not in listed]
+            owns = (tree.narratives.get(n) or {}).get('owns')
             lines.append(f'{i}. [{questions.get(n, n)}](../narratives/{n}.md){f" · {minutes[n]} min" if minutes.get(n) else ""}'
-                         f'{" (supporting)" if role == "supporting" else ""}' + (f', needs {", ".join(needs)}' if needs else ''))
+                         f'{" (supporting)" if role == "supporting" else ""}' + (f', needs {", ".join(needs)}' if needs else '')
+                         + (f': {owns}' if owns else ''))
         lines.append('')
     sources = tree.sources_of(tag)
     if sources:

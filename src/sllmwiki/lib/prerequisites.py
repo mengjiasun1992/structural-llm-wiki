@@ -402,7 +402,7 @@ def stated_order(text, tag=language.DEFAULT):
     end = next((h.line for h in heads if re.sub(r'\A[0-9.]+\s+|\s*\(optional\)\Z', '', h.title).lower() in stop), len(lines))
     kinds, _ = compat.scan(lines)
     english = tag.lower().split('-')[0] == 'en'
-    out, run = [], []
+    out, run, generated = [], [], False
 
     def close():
         if len(run) >= 2 and sum(1 for _, has in run if has) * 2 > len(run):
@@ -410,6 +410,9 @@ def stated_order(text, tag=language.DEFAULT):
         run.clear()
 
     for i in range(start, end):
+        if lines[i].startswith(metadata.OVERVIEW_START) or generated:  # a tag overview's generated list is the order, kept current
+            generated = lines[i].strip() != metadata.OVERVIEW_END
+            continue
         line = compat.mask_spans(lines[i]) if kinds[i] == 'text' else ''
         if _ITEM.match(line):
             run.append((i, bool(_TO.search(line))))

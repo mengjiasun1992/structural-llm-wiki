@@ -53,6 +53,7 @@ SCHEMAS = {
     },
     'narratives': {
         'template': Field('template', required=True),
+        'owns': Field('str'),  # what it covers, in one line, set by finish-narrative --owns (docs/tag_overview_design.md)
         'tags': Field('struct', required=True, fields={
             'primary': Field('list', required=True, item=Field('slug'), nonempty=True),
             'supporting': Field('list', required=True, item=Field('slug')),

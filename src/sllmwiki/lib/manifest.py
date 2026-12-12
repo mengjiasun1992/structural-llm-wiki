@@ -169,8 +169,9 @@ def repin(root, before):
     return changed
 
 
-def put_narrative(root, slug, template, primary, supporting, read, grades=None, model=None, built_on=None, prerequisites=None):
-    """Write a narrative's entry: its template, tags and the current pins of the sources it read;
+def put_narrative(root, slug, template, primary, supporting, read, grades=None, model=None, built_on=None, prerequisites=None, owns=None):
+    """Write a narrative's entry: its template, its owns line (what it covers, one line; None keeps the recorded one),
+    tags and the current pins of the sources it read;
     grades, the reading plan's, replace the recorded ones; model, (version, name), is added to models;
     built_on, the narratives it builds on, and prerequisites, those a reader reads first, are pinned
     (None keeps the recorded ones, re-pinned; a prerequisite must be a narrative)."""
@@ -180,8 +181,10 @@ def put_narrative(root, slug, template, primary, supporting, read, grades=None, 
         raise ManifestError(f'no such tag(s): {", ".join(unknown)}; add them first (sllmwiki manifest add-tag)')
     if not os.path.isfile(os.path.join(root, layout.NARRATIVES, f'{slug}.md')):
         raise ManifestError(f'no narrative {layout.NARRATIVES}/{slug}.md')
-    entry = {'template': template, 'tags': {'primary': list(primary), 'supporting': list(supporting)}, 'read': pins(root, read)}
     recorded = load(root, 'narratives').get(slug) or {}
+    owns = ' '.join(owns.split()) if owns is not None else recorded.get('owns')
+    entry = {'template': template, 'owns': owns or None, 'tags': {'primary': list(primary), 'supporting': list(supporting)},
+             'read': pins(root, read)}
     if grades or recorded.get('grades'):
         entry['grades'] = dict(grades or recorded['grades'])
     models = dict(recorded.get('models') or {}, **dict([model] if model else []))
@@ -263,3 +266,44 @@ def put_tag(root, name, description=None, smes=None):
         if not smes:
             entry.pop('smes')
     return save(root, 'tags', name, {**entry, 'parent': entry.get('parent')})
+
+
+def replace_narrative(root, old, new):
+    """Merge: remove the narrative old, its file, its entry and its figures, after pointing every link to it in the other
+    narratives at new, the narrative that absorbed it (an anchor new lacks is dropped), and moving the prerequisites and
+    built_on that named it to new, pinned. [(narrative, links changed)]; raises ManifestError when either isn't a narrative."""
+    import shutil
+    from . import figures, xrefs
+    entries = load(root, 'narratives')
+    folder = os.path.join(root, layout.NARRATIVES)
+    for slug in (old, new):
+        if slug not in entries or not os.path.isfile(os.path.join(folder, f'{slug}.md')):
+            raise ManifestError(f'{slug} isn\'t a recorded narrative with a file in {layout.NARRATIVES}/')
+    if old == new:
+        raise ManifestError('a narrative can\'t replace itself')
+    target = read_text(os.path.join(folder, f'{new}.md'))
+    out, before = [], {}
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith('.md') or name == f'{old}.md':
+            continue
+        path = os.path.join(folder, name)
+        was = read_text(path)
+        text, n = xrefs.retarget(was, old, new, target)
+        if n:
+            write_text(path, text)
+            out.append((name[:-3], n))
+            before[name[:-3]] = was
+    os.remove(os.path.join(folder, f'{old}.md'))
+    shutil.rmtree(os.path.join(folder, figures.FOLDER, old), ignore_errors=True)
+    remove(root, 'narratives', old)
+    for slug, e in load(root, 'narratives').items():
+        moved = dict(e)
+        for field in ('built_on', 'prerequisites'):
+            named = list(e.get(field) or {})
+            if old in named:
+                keep = list(dict.fromkeys(new if s == old else s for s in named if not (s == old and slug == new)))
+                moved[field] = narrative_pins(root, keep) or None
+        if moved != e:
+            save(root, 'narratives', slug, moved)
+    repin(root, before)  # a link pointed elsewhere isn't a change the narratives built on it need to recheck
+    return out

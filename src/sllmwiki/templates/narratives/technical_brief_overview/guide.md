@@ -14,7 +14,7 @@ Present tense, second person where it helps ("you configure …"). No hype.
 
 ## Structure
 
-- **Background:** the orientation, then the problem through the running example, then what the reader must know before the mechanism. A long one is split into subsections, its assumptions before the numbers that use them.
+- **Background:** the orientation, then the problem through the running example, then what the reader must know before the mechanism. A long one is split into subsections, its assumptions before the numbers that use them; a shared example's own assumptions stay in the tag overview. A shared example is recapped and linked (`shared.md`, Shared context), then what this narrative zooms into.
 - **How it works, worked:** a numbered walkthrough, one step per arrow or transition of the diagram, each on the running example.
 - **The subject is the main actor:** when the question is about a tool, service or system, introduce it right after the example's problem: what it is, its parts at a glance by what each does, and what it automates. Each step then leads with its part ("NVSentinel's monitor, on each tray, reads …"), then the supporting systems' response; where it helps, what an operator would do without it.
 - **Each step is a handoff:** who acts and where it runs, what it reads, what it does, and what it produces for whom. Its first sentence starts from the step before's output.
