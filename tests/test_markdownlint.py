@@ -34,7 +34,7 @@ class Run(helpers.WikiTestCase):
         # off CI, npx runs only an installed or cached markdownlint-cli2, and a skip says what to ask (issue #253)
         with mock.patch.dict(os.environ, {'CI': '', 'SLLMWIKI_DOWNLOAD': ''}):
             found, run = self.lint(done(1, '', 'npm error canceled'))
-            self.assertEqual(run.call_args[0][0][1], '--no')
+            self.assertEqual(run.call_args[0][0][1], '--yes=false')
             self.assertIn('ask the user before installing it: npm install -g markdownlint-cli2@', found[0][3])
         with mock.patch.dict(os.environ, {'CI': '', 'SLLMWIKI_DOWNLOAD': 'yes'}):  # the user agreed
             self.assertEqual(self.lint(done(0))[1].call_args[0][0][1], '--yes')

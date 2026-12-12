@@ -86,8 +86,10 @@ def may_download():
 
 
 def npx_install_flag():
-    """npx's flag: --yes to download a package that isn't there, where allowed; --no to run only one installed or cached."""
-    return '--yes' if may_download() else '--no'
+    """npx's flag: --yes to download a package that isn't there, where allowed; --yes=false to run only one installed
+    or cached. Not --no: npm reads `--no <package>` as that package's name negated, and the package's own arguments
+    then go to npx itself."""
+    return '--yes' if may_download() else '--yes=false'
 
 
 def today():
