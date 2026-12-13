@@ -153,6 +153,17 @@ def generated_lines(lines):
     return out
 
 
+def field_lines(text):
+    """The indexes of the Metadata lines write() writes from FIELDS (- **Template:** intro_101): names and dates, not prose,
+    so the prose checks skip them. History notes and anything else in the section are the author's, and are checked."""
+    span = numbering.section(text, 'Metadata')
+    if not span:
+        return set()
+    labels = {label.lower() for _, label in FIELDS}
+    lines = text.split('\n')
+    return {i for i in range(span[0] + 1, span[1]) if (m := _FIELD.match(lines[i])) and m.group('name').lower() in labels}
+
+
 def without_generated(text):
     """text without what lib/prerequisites.py writes, the reading-order region in the Appendix and the Read first
     sentence under the title, and the list of its narratives lib/tagoverview.py writes into a tag overview's Overview. They're

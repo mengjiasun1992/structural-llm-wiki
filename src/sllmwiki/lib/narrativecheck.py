@@ -233,11 +233,12 @@ def check(root, rel, text, settings, offered):
     out += tagoverview.check_glossary(text) if name == tagoverview.TEMPLATE else []
     lines = text.split('\n')
     kinds, _ = scan(lines)
+    fields = metadata.field_lines(text)  # finish-narrative writes them: a template named intro_101 isn't a formula (#280)
     for i, line in enumerate(lines):
         m = PLACEHOLDER.search(mask_code_spans(line)) if kinds[i] == 'text' else None
         if m:
             out.append(('error', 'PLACEHOLDER', i + 1, f'"{m.group(0)}" is the skeleton\'s placeholder; write the content'))
-        m = FORMULA.search(mask_spans(line)) if kinds[i] == 'text' else None
+        m = FORMULA.search(mask_spans(line)) if kinds[i] == 'text' and i not in fields else None
         if m:
             out.append(('warning', 'MATH_AS_TEXT', i + 1, f'"{m.group(0)}" looks like a formula written as text; write it as TeX, $...$'))
         m = DOUBLED.search(re.sub(r'\]\([^)]*\)', ']', mask_spans(line))) if kinds[i] == 'text' else None
