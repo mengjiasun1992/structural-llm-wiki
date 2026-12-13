@@ -19,11 +19,12 @@ nothing in the skill starts one at the right time:
 So an area grows narrative by narrative, each defining its terms again, until
 the owner consolidates it by hand. In the owner's wiki, reinforcement learning
 grew across five tags until issue mengjia-sllmwiki#131 re-bucketed it under
-`rl-foundations` and `rl-engineering`. That took five pull requests (mengjia-sllmwiki#133
-to #138), and two more consolidated ML engineering (#145) and the
-foundations (#147): seven overviews over 59 narratives, each written after the fact. That
-is the cost this design removes: starting an overview with an area is cheap,
-and consolidating dozens of narratives afterwards isn't.
+`rl-foundations` and `rl-engineering`. That took five pull requests
+(mengjia-sllmwiki#133 to mengjia-sllmwiki#138), and two more consolidated ML
+engineering (mengjia-sllmwiki#145) and the foundations (mengjia-sllmwiki#147):
+seven overviews over 59 narratives, each written after the fact. That is the
+cost this design removes: starting an overview with an area is cheap, and
+consolidating dozens of narratives afterwards isn't.
 
 ## 2. Evidence
 
@@ -122,7 +123,8 @@ Terminology of the narratives it would cover, A to Z under its letter, with each
 narrative's definition and citations. A term defined differently in two
 narratives is marked for the agent, which writes the one canonical definition.
 Sorting, grouping by letter and finding the differences are mechanical; the
-definition is judgment. It does for case 2 what mengjia-sllmwiki#135, #145 and #147 did by hand.
+definition is judgment. It does for case 2 what mengjia-sllmwiki#135,
+mengjia-sllmwiki#145 and mengjia-sllmwiki#147 did by hand.
 
 ## 5. Instruction changes
 
