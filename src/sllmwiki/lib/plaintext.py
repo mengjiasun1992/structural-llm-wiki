@@ -5,6 +5,7 @@
       block, page headers and footers left out
   rst(text) -> markdown, or None: reStructuredText with its section titles as
       headings, levels in the order their adornments first appear, the rest verbatim
+      but for a backslash before a line markdown would read as a code fence
   code(text, name) -> markdown: a code file verbatim in one fenced block, so
       its line numbers are the file's own
   lines(markdown, anchor) -> the code lines an #L<start>-L<end> anchor names, or None
@@ -65,6 +66,8 @@ def standard(text):
 
 
 ADORNMENT = re.compile(r'([!-/:-@\[-`{-~])\1{2,}\s*\Z')  # one punctuation character, repeated
+SHORT_ADORNMENT = 4  # docutils 0.21 takes an adornment shorter than its title as one from 4 characters, with a warning
+FENCE_LIKE = re.compile(r'\A( {0,3})([~`]{3,})')  # a line markdown would read as a code fence
 
 
 def rst(text):
@@ -76,7 +79,7 @@ def rst(text):
         title = lines[at].strip() if at < len(lines) else ''
         under = lines[at + 1] if at + 1 < len(lines) else ''
         if (title and not ADORNMENT.match(lines[at]) and (over or not lines[at][:1].isspace()) and ADORNMENT.match(under)
-                and len(under.strip()) >= len(title) and (at == 0 or over or not lines[at - 1].strip())):
+                and len(under.strip()) >= min(len(title), SHORT_ADORNMENT) and (at == 0 or over or not lines[at - 1].strip())):
             style = (under.strip()[0], bool(over))
             if style not in styles:
                 styles.append(style)
@@ -84,7 +87,7 @@ def rst(text):
             found += 1
             i = at + 2
             continue
-        out.append(lines[i])
+        out.append(FENCE_LIKE.sub(r'\1\\\2', lines[i]))
         i += 1
     return '\n'.join(out) if found else None
 
