@@ -16,11 +16,16 @@ Depth comes after context, never instead of it.
 
 ## Spine, plan, then steps
 
+A narrative goes top down: the whole before its parts, each section adding what the reader does not have yet.
+
+- **Objectives:** name what the reader can do at the end, one thing or a few ("trace one request through the network and say what each part does to it"), where the narrative first says why it matters. The big picture and every objective are explained fully; everything else gets the line that connects it and a link. A step belongs when, without it, the reader could not meet an objective or would picture a wrong mechanism; what only makes the thing faster, larger or more stable goes to the template's section for scale or limits. Before keeping a paragraph, ask what new thing it gives the reader toward an objective; if nothing, cut it. No section restates another: the Abstract's takeaways are the only summary.
+- **Stay on the question's phase:** a question about using a system is answered on the system in use; how it was built or trained gets a line or two (who sets each part, when, and that it is then fixed) and a link, never a section.
 - **The spine first:** before anything else, write the answer as one paragraph of 5–8 sentences on the running example, each following from the one before; for a process, the example's timeline. Each section, or each step, expands one of its sentences, in the same order, and ends with the state or question the next one starts from.
 - **Then check the concepts against it:** list the new concepts and what each is built from, the atomic ones first, then what combines them. Each is introduced by the time the spine needs it: the plan is a check, not the outline.
-- **How it works, first:** a narrative on how something works describes it working, end to end, before any "why" or "why not something else".
+- **How it works, first:** a narrative on how something works describes it working, end to end, before any "why" or "why not something else". Say which parts every such system has and which are the example's choice (ReLU is one activation function, not the mechanism).
+- **Why each part is there:** after the walk-through, take each part away and show, with the example's numbers, what breaks.
 - **The big picture fits the subject,** on the running example, in everyday words, at the top of the section it maps, naming no new term:
-  - a structure: a short map of its parts, each by what it does;
+  - a structure: a short map of its parts, each opening with its mission in one sentence ("a neuron adds one bend to the answer"), then how. Then how they work together, precisely: what a group shares (the same inputs, the same fixed function), what each has of its own, what passes on, what runs at once and what waits;
   - a process: its steps in the order they happen, setup before use. Each says what it does, how often it runs (at start, per job or every time), and what it hands the next step and why that step needs it ("first we time each reply, so the next step has numbers to smooth");
   - both: the map, then the steps.
 
@@ -35,7 +40,8 @@ Depth comes after context, never instead of it.
 - **One name each, to the end:** once a value, part or idea has a name, use only that name, never a synonym ("the rate" for w2, "direction" for slope); a new name means a new value, part or idea. Explaining a concept brings in no other new name: no shorthand of your own ("the floor": say what it is), no term defined later. An alias goes in Terminology. When two terms are close (a first principle and a fact), say once how they differ. A name also keeps one meaning across the wiki's narratives: when another narrative uses the word for something else, pick another word here.
 - **Every kind of use, named:** when the running example shows one kind of problem the idea serves (checking an answer that exists), say early which other kinds there are (finding one where none exists) and how the steps change for them, or link the narrative that covers them.
 - **Say where each value comes from:** set by hand to teach, chosen before the run, learned or measured, or fixed in use. Call out each assumption where it is made, so the reader never guesses; one about a shared example stays with it in the tag overview, and a narrative refers back to it. A "must" needs a fact, or it is a convention. Where the toy behaves unlike the real system, say so there.
-- **A derivation goes one link at a time:** the nearest case first, every hop shown, each link checked with a number, then the general rule. Say why each intermediate value exists ("the forward run keeps these because the slopes are built from them"). Show the arithmetic behind every rule and number, never "by calculus" or "the rule is"; give each quantity its unit and write each division out; say when a number is a rate at a point rather than the effect of a whole step; never explain a method with the one it replaces. Name what a rejected alternative protected against.
+- **The next-question pass:** before finishing, read as the newcomer and write down, after each section, the question they would ask next (is this number set by hand or learned? fixed once set? what is this word?). The next section, or one line where it comes up, answers it.
+- **A derivation is a chain of written inferences** (Math underneath, below), every hop shown. Say why each intermediate value exists ("the forward run keeps these because the slopes are built from them"). Show the arithmetic behind every rule and number, never "by calculus" or "the rule is"; give each quantity its unit and write each division out; say when a number is a rate at a point rather than the effect of a whole step; never explain a method with the one it replaces. Name what a rejected alternative protected against.
 
 ## Plain sentences
 
@@ -62,7 +68,7 @@ A list longer than five to seven items is grouped under a few named areas, each 
 
 ## One or two key examples
 
-One running example carries the narrative: each section that explains something comes back to it, so the reader never switches context to follow a point. A second only shows what the first can't. Others go in the Appendix, or are named in a sentence with a link. Pick the examples that fit this question; when a related narrative's key example fits just as well, reuse it as `shared.md`'s Shared context says. Work anything computed on the running example, with its numbers, step by step, in a small table where it helps: three numbers are easier to follow than one formula. Name each value for what it is (`past`, `pred`), not by a bare letter.
+One running example carries the narrative: each section that explains something comes back to it, so the reader never switches context to follow a point. A second only shows what the first can't. Others go in the Appendix, or are named in a sentence with a link. Pick the examples that fit this question; when a related narrative's key example fits just as well, reuse it as `shared.md`'s Shared context says. Work anything computed on the running example, with its numbers, step by step, in a small table where it helps. Name each value for what it is, and each computed one as a function of its inputs (`guess(w, hidden)`), never by a bare letter or a coined noun.
 
 ## The shape fits the content
 
@@ -94,3 +100,15 @@ Each picture is followed by its caption, on a line of its own: `*Figure 5-1: <it
 Pseudocode, in a ```text block, explains an algorithm or procedure step by step, where it shows what the prose and pictures don't. Write it in the narrative's notation and cite the source it follows; don't copy a source's code.
 
 Write formulas as TeX: `$x_t$` inline, a display formula between `$$` lines of its own, one equation per block. Use one notation throughout: define each symbol once, in Terminology or in the sentence before the formula that alone uses it, and translate a source's notation rather than adopt it.
+
+### Math underneath
+
+When a mechanism has math underneath, the math is the explanation: no reader can reason about an algorithm until the whole chain is clear, step by step. Words, tables and pictures say what each line means, never stand in for one. Math is underneath when a number is computed from others, a rule says how one thing changes with another, or a step is chosen because it shrinks a quantity. Never tell such a rule in a sentence ("one more unit of w adds 4 ms"); write it out:
+
+1. **Name each part as a function of its inputs,** by its role, with its starting values (`guess(w, hidden)`), and **compose them into one** (`loss(w, v)`).
+2. **Ask the question as math** (`∂loss/∂v`), and write the structure in symbols (each path's chain, the update) before any number.
+3. **Derive each piece as a written inference:** the rule (power rule, chain rule, the definition of a slope), what it applies to, its condition (a small move), the result. A table of results summarizes these steps, never replaces them.
+4. **Numbers last,** none before the line that produces it; derive why the method works, not only what it does.
+5. **Only the concepts the math uses,** in the field's notation and signs (`−64`, not "64, up"); a picture's boxes hold its functions.
+
+The test: from the text alone, can the reader derive a case it did not show?
