@@ -123,6 +123,35 @@ class Checks(helpers.WikiTestCase):
         self.assertIn('SENTENCE_TRAILING', [c for c, _ in self.codes(trailing)])
         self.assertNotIn('SENTENCE_TRAILING', [c for c, _ in self.codes(trailing, language='zh-Hans')])  # English only
 
+    def opt_in(self):
+        """technical_brief_overview, as the wiki's own, with the stand-in words its header rules out (issue #281)."""
+        bundled = os.path.join(helpers.TEMPLATES, 'narratives', 'technical_brief_overview')
+        helpers.write(self.root, 'sllmwiki/.templates/technical_brief_overview/template.md',
+                      helpers.read(bundled, 'template.md').replace('---\n', '---\nstand_ins:\n  knob: weight\n  memo: KV cache\n', 1))
+        helpers.write(self.root, 'sllmwiki/.templates/technical_brief_overview/guide.md', helpers.read(bundled, 'guide.md'))
+
+    def test_stand_in_terms(self):
+        extra = ('\nEach knob scales one input, and a memo keeps what was computed.\n\nThe Knobs move again; a knobby or '
+                 'knob-like word is another word.\n')
+        quiet = ('\nA `knob` in code, [a knob](https://example.com/knob), $knob$ in math.\n\n> A knob, quoted.\n\n'
+                 '```text\nknob memo\n```\n')
+        text = helpers.narrative_text(extra=extra + quiet)
+        line = next(i for i, x in enumerate(text.split('\n'), 1) if x.startswith('Each knob'))
+        self.assertEqual([c for c, _ in self.codes(text) if c == 'STAND_IN_TERM'], [])  # the template doesn't opt in
+        self.opt_in()
+        found = [f for f in narrativecheck.check(self.root, NARRATIVE, text, config.DEFAULTS, templates.available(self.root)[0])
+                 if f[1] == 'STAND_IN_TERM']
+        self.assertEqual([(f[0], f[2]) for f in found], [('warning', line), ('warning', line)])  # each word once
+        self.assertIn('"knob" is a stand-in word technical_brief_overview rules out: write "weight"', found[0][3])
+        self.assertIn('write "KV cache"', found[1][3])
+        plural = helpers.narrative_text(extra='\nThe memos pile up.\n')
+        self.assertEqual([c for c, _ in self.codes(plural) if c == 'STAND_IN_TERM'], ['STAND_IN_TERM'])
+        self.assertEqual([c for c, _ in self.codes(helpers.narrative_text(extra=quiet)) if c == 'STAND_IN_TERM'], [])
+        refs = text.replace(extra, '\n').replace('### 8.1 Sources read\n', '### 8.1 Sources read\n\nA knob.\n')
+        self.assertEqual([c for c, _ in self.codes(refs) if c == 'STAND_IN_TERM'], [])  # not in the References
+        heading = helpers.narrative_text().replace('## 3. Background', '## 3. Background\n\n### 3.1 The memo')
+        self.assertIn('STAND_IN_TERM', [c for c, _ in self.codes(heading)])
+
     def test_words(self):
         self.assertEqual(narrativecheck.words(['A [link](https://x.y/z) and `code`.', '|---|---|', '```text', 'one two']), 6)
 
@@ -221,6 +250,13 @@ class Command(helpers.WikiTestCase):
         r = self.nf('--guide', 'nope')
         self.assertEqual(r.code, 1)
         self.assertIn('no template nope; there are case_study, comparison', r.err)
+
+    def test_the_guide_lists_the_stand_in_words(self):
+        self.assertNotIn('STAND_IN_TERM', self.nf('--guide', 'technical_brief_overview').out)
+        Checks.opt_in(self)
+        out = self.nf('--guide', 'technical_brief_overview').out
+        self.assertIn('<!-- the stand-in words technical_brief_overview rules out (STAND_IN_TERM): write the field\'s term instead -->\n'
+                      '- knob: weight\n- memo: KV cache\n', out)
 
     def test_the_skeleton_names_the_budget(self):
         # a writer saw its budget only in --templates, drafted a few % over, and trimmed for 8-9 calls (issue #226)

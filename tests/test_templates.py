@@ -99,6 +99,12 @@ class WikiTemplates(helpers.WikiTestCase):
         t = templates.get(self.root, 'runbook')
         self.assertEqual((t.source, t.max_words, [s.title for s in t.sections()][2]), ('wiki', 800, 'Steps'))
 
+    def test_a_template_opts_in_to_stand_in_words(self):
+        self.add('runbook')
+        self.assertEqual(templates.get(self.root, 'runbook').stand_ins, {})
+        self.add('runbook', TEMPLATE.replace('max_words: 800', 'max_words: 800\nstand_ins:\n  knob: weight'))
+        self.assertEqual(templates.get(self.root, 'runbook').stand_ins, {'knob': 'weight'})
+
     def test_a_wiki_template_replaces_a_bundled_one(self):
         self.add('concept_brief_overview')
         self.assertEqual(templates.get(self.root, 'concept_brief_overview').source, 'wiki')
@@ -119,6 +125,8 @@ class WikiTemplates(helpers.WikiTestCase):
             ('extra-key', TEMPLATE.replace('max_words: 800', 'max_words: 800\ncolor: red'), GUIDE, 'unknown color'),
             ('bad-budget', TEMPLATE.replace('max_words: 800', 'max_words: 0'), GUIDE, 'max_words must be a positive whole number'),
             ('bad-range', TEMPLATE.replace('[100, 200]', '[300, 200]'), GUIDE, 'abstract_words [min, max]'),
+            ('bad-stand-ins', TEMPLATE.replace('max_words: 800', 'max_words: 800\nstand_ins: [knob, memo]'), GUIDE,
+             'stand_ins must map each coined word'),
             ('no-guide', TEMPLATE, None, 'no guide.md'),
             ('thin-guide', TEMPLATE, '# G\n\n## Audience and purpose\n', 'missing Voice and tone'),
         ]

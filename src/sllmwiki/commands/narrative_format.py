@@ -15,7 +15,8 @@ narrative shares (design doc §4.5, §4.8, §4.10).
         tag overview's Glossary letter section instead of its Glossary section (GLOSSARY_LETTER_LINK, a warning); elsewhere, a row worded
         otherwise than the Glossary that holds its term (SHARED_TERM_DRIFT: give only the instance,
         "here, ...", or the definition word for word); a term named by an alias the Glossary lists
-        after "also:" (TERM_NOT_PRIMARY: an error in Terminology, a warning in the prose); in a tag overview,
+        after "also:" (TERM_NOT_PRIMARY: an error in Terminology, a warning in the prose); a coined
+        word the template's stand_ins rules out ("knob" for weight: STAND_IN_TERM, a warning); in a tag overview,
         warnings for a Glossary row out of order or under the wrong letter or range (GLOSSARY_ORDER),
         a letter's section past 15 rows (GLOSSARY_SECTION_LONG), a Kind its guide doesn't list
         (GLOSSARY_KIND_UNKNOWN) and a shared example past 250 words (SHARED_EXAMPLE_LONG);
@@ -48,7 +49,8 @@ narrative shares (design doc §4.5, §4.8, §4.10).
                                       (the file Config.toml's audience names, which comes first), the
                                       template's guide.md, then shared.md (what every narrative shares:
                                       citations, markers, quoting) and shared-guide.md (the style every
-                                      narrative shares)
+                                      narrative shares), then the stand-in words the template rules out,
+                                      each with the term to write, when its header lists stand_ins
   sllmwiki narrative-format --skeleton NAME --guide
                      both in one call: the guides, then the skeleton (issue #235)
   sllmwiki narrative-format --audience      the audience profile alone, for what isn't a narrative, such as
@@ -143,6 +145,9 @@ def main(argv):
                             ('shared.md', os.path.join(templates.BUNDLED, 'shared.md')),
                             ('shared-guide.md', os.path.join(templates.BUNDLED, 'shared-guide.md'))):
             print(f'<!-- {title} -->\n{read_text(path).rstrip()}\n')
+        if guide.stand_ins:
+            print(f'<!-- the stand-in words {guide.name} rules out (STAND_IN_TERM): write the field\'s term instead -->\n'
+                  + ''.join(f'- {w}: {t}\n' for w, t in sorted(guide.stand_ins.items())))
         if not args.skeleton:
             return 0
         print(f'<!-- the skeleton of {args.skeleton}: start the narrative from it -->')

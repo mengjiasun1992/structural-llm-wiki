@@ -2,7 +2,8 @@
 each a folder with template.md and guide.md.
 
 template.md starts with a YAML header (description, use_when, max_words,
-abstract_words) and holds the template's body sections. The skeleton a
+abstract_words; optionally stand_ins, the coined stand-in words a narrative on it must not write, each
+mapped to the field's term it stands in for: STAND_IN_TERM, lib/narrativecheck.py) and holds the template's body sections. The skeleton a
 narrative follows is shared-skeleton.md with the body put where it says
 <!-- sllmwiki:body -->, and the skeleton is the schema: its ## headings are the
 required sections, in order; a heading ending in "(optional)" may be left out;
@@ -28,6 +29,7 @@ SHARED_SKELETON = os.path.join(BUNDLED, 'shared-skeleton.md')
 BODY_MARK = '<!-- sllmwiki:body -->'
 GUIDE_SECTIONS = ('Audience and purpose', 'Voice and tone', 'Structure', 'Evidence', 'Length', 'Checklist')
 HEADER_KEYS = ('description', 'use_when', 'max_words', 'abstract_words')
+OPTIONAL_KEYS = ('stand_ins',)  # {coined word: the field's term}, which a template opts in to
 OPTIONAL = re.compile(r'\s*\(optional\)\s*\Z', re.I)
 PICTURE = re.compile(r'<picture:', re.I)  # a section's placeholder for the picture it needs
 REFERENCE = re.compile(r'<reference:', re.I)  # a section's placeholder saying it is reference content, outside the budget
@@ -71,15 +73,20 @@ class Template:
         except wikiyaml.YamlError as e:
             raise TemplateError(f'{name}: its header: {e}') from None
         missing = [k for k in HEADER_KEYS if k not in header]
-        unknown = [k for k in header if k not in HEADER_KEYS]
+        unknown = [k for k in header if k not in HEADER_KEYS + OPTIONAL_KEYS]
         if missing or unknown:
-            raise TemplateError(f'{name}: its header needs exactly {", ".join(HEADER_KEYS)}'
+            raise TemplateError(f'{name}: its header needs exactly {", ".join(HEADER_KEYS)}, and may add {", ".join(OPTIONAL_KEYS)}'
                                 + (f'; missing {", ".join(missing)}' if missing else '') + (f'; unknown {", ".join(unknown)}' if unknown else ''))
         self.description, self.use_when = header['description'], header['use_when']
         self.max_words, self.abstract_words = header['max_words'], header['abstract_words']
         if not (isinstance(self.max_words, int) and self.max_words > 0 and isinstance(self.abstract_words, list) and len(self.abstract_words) == 2
                 and all(isinstance(v, int) and v > 0 for v in self.abstract_words) and self.abstract_words[0] <= self.abstract_words[1]):
             raise TemplateError(f'{name}: max_words must be a positive whole number and abstract_words [min, max]')
+        self.stand_ins = header.get('stand_ins') or {}
+        if not (isinstance(self.stand_ins, dict) and all(isinstance(k, str) and isinstance(v, str) and k.strip() and v.strip()
+                                                          for k, v in self.stand_ins.items())):
+            raise TemplateError(f'{name}: stand_ins must map each coined word to the field\'s term it stands in for, '
+                                'one "word: term" line each, indented under it')
         self.body = text[m.end():].strip('\n') + '\n'
         self.guide = os.path.join(folder, 'guide.md')
         if not os.path.isfile(self.guide):

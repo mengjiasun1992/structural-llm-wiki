@@ -178,6 +178,32 @@ def check_stated_order(text, tag):
              'statement and keep what is around it') for i, said in prerequisites.stated_order(text, tag)]
 
 
+def check_stand_ins(text, template):
+    """STAND_IN_TERM (warning), once per word: a coined stand-in the template's stand_ins rules out ("knob" for
+    weight), written in the narrative's headings, prose or tables, as a whole word or its plural, any case; not in
+    code or math, links, quotes, the References, SMEs or Metadata, or what sllmwiki generates from other narratives."""
+    if not template.stand_ins:
+        return []
+    words = {w.strip().casefold(): t.strip() for w, t in template.stand_ins.items()}
+    said = re.compile(r'(?<![\w-])(' + '|'.join(re.escape(w) for w in sorted(words, key=len, reverse=True)) + r')(?:e?s)?(?![\w-])', re.I)
+    lines = text.split('\n')
+    kinds, _ = scan(lines)
+    generated = metadata.generated_lines(lines)
+    out, seen, skip = [], set(), False
+    for i, line in enumerate(lines):
+        if line.startswith('## '):
+            skip = plain._skipped(re.sub(r'^##\s+(?:[0-9.]+\s+)?', '', line).strip())
+        if skip or i in generated or kinds[i] != 'text' or line.lstrip().startswith(('>', '$$')):
+            continue
+        for m in said.finditer(compat._mask_links(mask_spans(line))):
+            w = ' '.join(m.group(1).split()).casefold()
+            if w not in seen:
+                seen.add(w)
+                out.append(('warning', 'STAND_IN_TERM', i + 1, f'"{m.group(0)}" is a stand-in word {template.name} rules out: write '
+                                                               f'"{words[w]}", the field\'s term, explained plainly where it first appears'))
+    return out
+
+
 def check(root, rel, text, settings, offered):
     """Every finding for one narrative, in line order."""
     out = []
@@ -230,6 +256,7 @@ def check(root, rel, text, settings, offered):
     out += plain.check(text, tag)
     out += check_stated_order(text, tag)
     out += tagoverview.check(root, rel, text)
+    out += check_stand_ins(text, template) if template else []
     out += tagoverview.check_glossary(text) if name == tagoverview.TEMPLATE else []
     lines = text.split('\n')
     kinds, _ = scan(lines)
