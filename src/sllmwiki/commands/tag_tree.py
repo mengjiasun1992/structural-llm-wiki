@@ -1,9 +1,11 @@
 """tag-tree: answer questions about the tag tree (design doc §4.1).
 
   sllmwiki tag-tree tree [--brief]   every tag, indented under its parent, with its
-                               description (--brief: names and counts only)
+                               description and its tag overview, if it has one
+                               (--brief: names, counts and overviews only)
   sllmwiki tag-tree show <tag>       a tag: description, parent, ancestors, children,
-                               adjacent tags, SMEs, sources and narratives
+                               adjacent tags, SMEs, sources, narratives, and the
+                               tag overview covering it (its own or an ancestor's)
   sllmwiki tag-tree review [--new a,b]
                                the tree, then each tag a reader may not expect
                                where it is (exit 1 when there's one). The new
@@ -50,16 +52,25 @@ Exit code: 0, or 1 for an unknown tag, a review or domains finding, 2 for a usag
 
 import argparse
 
-from sllmwiki.lib import domains, prerequisites, tagtree
+from sllmwiki.lib import domains, prerequisites, tagoverview, tagtree
 from sllmwiki.lib.layout import Cli
 from sllmwiki.lib.util import comma_list, dumps
 
 cli = Cli('sllmwiki tag-tree', 'usage: sllmwiki tag-tree tree [--brief] | show <tag> | review | domains')
 
 
+def own_overviews(tree):
+    """{tag: its tag overview's slug}."""
+    out = {}
+    for slug, tag in sorted(tagoverview.overviews(tree.narratives).items()):
+        out.setdefault(tag, slug)
+    return out
+
+
 def describe(tree, tag):
     e = tree.tags[tag]
-    return {'tag': tag, 'description': e.get('description'), 'parent': e.get('parent'), 'ancestors': tree.ancestors(tag),
+    own = own_overviews(tree)
+    return {'overview': next((own[t] for t in [tag] + tree.ancestors(tag) if t in own), None),'tag': tag, 'description': e.get('description'), 'parent': e.get('parent'), 'ancestors': tree.ancestors(tag),
             'children': tree.children(tag), 'adjacent': tree.adjacent(tag), 'smes': e.get('smes') or [],
             'sources': tree.sources_of(tag), 'narratives': tree.narratives_of(tag)}
 
@@ -94,6 +105,8 @@ def main(argv):
             print(f'  {label}: {", ".join(d[key]) or "none"}')
         for role in ('primary', 'supporting'):
             print(f'  narratives ({role}): {", ".join(d["narratives"][role]) or "none"}')
+        if d['overview']:
+            print(f'  tag overview: {d["overview"]}')
         for sme in d['smes']:
             print(f'  sme: {sme}')
         return 0
@@ -125,13 +138,14 @@ def main(argv):
         print(f'tag-tree review: {len(findings)} finding(s)')
         return 1 if findings else 0
 
+    own = own_overviews(tree)
     rows = [{'tag': tag, 'depth': depth, 'description': tree.tags[tag].get('description'), 'sources': len(tree.sources_of(tag)),
-             'narratives': sum(len(v) for v in tree.narratives_of(tag).values())} for depth, tag in tree.walk()]
+             'narratives': sum(len(v) for v in tree.narratives_of(tag).values()), 'overview': own.get(tag)} for depth, tag in tree.walk()]
     if args.json:
         print(dumps(rows))
         return 0
     for r in rows:
-        counts = f'({r["sources"]} sources, {r["narratives"]} narratives)'
+        counts = f'({r["sources"]} sources, {r["narratives"]} narratives' + (f'; tag overview {r["overview"]})' if r['overview'] else ')')
         print(f'{"  " * r["depth"]}{r["tag"]} {counts}' + ('' if args.brief else f': {r["description"]}'))
     return 0
 

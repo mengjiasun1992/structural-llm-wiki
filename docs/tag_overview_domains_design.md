@@ -191,7 +191,7 @@ should need about a third of the 600 words.
 - **`workflows/build.md`:** §6 writes the overviews `steps/tags.md` §4 started
   before the questions' narratives, and §8's pointer moves to `steps/tags.md`
   §5.
-- **`templates/narratives/tag_overview/guide.md`:** a few lines on a domain
+- **`narratives/tag_overview.md`:** a few lines on a domain
   overview: its areas in reading order and only the domain's own terms.
 - **`steps/narrative.md`:** the tag overview bullet keeps its rule for a
   covered tag and drops "or start one … when there is none", which `steps/tags.md` §4 now

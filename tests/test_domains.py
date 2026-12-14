@@ -4,6 +4,7 @@ its areas."""
 
 import json
 import re
+import tempfile
 import unittest
 
 import helpers
@@ -213,6 +214,17 @@ class Domain(Base):
         r = self.run_domains(as_json=True)
         self.assertEqual(json.loads(r.out)[0]['data']['areas'], ['hub-one', 'hub-two'])
 
+    def test_the_tree_shows_each_overview(self):
+        r = helpers.run('tag-tree', ['--root', self.root, 'tree', '--brief'])
+        self.assertIn('  x-one (0 sources, 2 narratives; tag overview hub-one)', r.out)
+        self.assertIn('  area-x (0 sources, 0 narratives)', r.out)
+        r = helpers.run('tag-tree', ['--root', self.root, 'show', 'x-two'])
+        self.assertIn('  tag overview: hub-two', r.out)
+        self.overview('hub-root', 'root-topic')
+        d = json.loads(helpers.run('tag-tree', ['--root', self.root, '--json', 'show', 'area-y']).out)
+        self.assertEqual(d['overview'], 'hub-root')  # an ancestor's covers it
+        self.assertIsNone(json.loads(helpers.run('tag-tree', ['--root', self.root, '--json', 'show', 'o-leaf']).out)['overview'])
+
     def test_one_area_or_a_root_is_not_a_domain(self):
         helpers.run('manifest', ['--root', self.root, 'remove', 'narratives', 'hub-two'])
         self.assertEqual(self.codes(), [])
@@ -232,6 +244,19 @@ class Domain(Base):
         text = self.read('sllmwiki/narratives/hub-x.md')
         start = text.index(tagoverview.START)
         self.assertEqual(re.findall(r'^\d+\. \[[^]]*\]\(([^)]*)\.md\)', text[start:], re.M), ['hub-one', 'hub-two', 'on-x'])
+
+
+class EvalFixture(unittest.TestCase):
+    def test_each_case_gives_its_finding(self):  # evals/domains-*: the fixture they build
+        for case, finding in (('growing', ('DOMAIN_GROWING', 'caching')), ('missing', ('DOMAIN_MISSING', 'root-topic')),
+                              ('domain', ('DOMAIN_WITHOUT_OVERVIEW', 'caching'))):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                helpers.make_wiki(tmp, git=False)
+                helpers.add_areas(tmp, case)
+                found = domains.findings(tmp, tagtree.load(tmp))
+                self.assertEqual([(f.code, f.tag) for f in found], [finding])
+                with self.assertRaises(ValueError):
+                    helpers.add_areas(tmp, 'nope')
 
 
 class Glossary(Base):

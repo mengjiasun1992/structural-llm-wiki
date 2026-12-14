@@ -8,6 +8,7 @@ import http.server
 import importlib.util
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -262,6 +263,75 @@ def add_narrative(root, slug, question, template='technical_brief_overview', pri
     if built_on:
         entry += '  built_on:\n' + ''.join(f'    {b}: {md5(b.encode())}\n' for b in built_on)
     write(root, 'sllmwiki/narratives/manifest.yaml', read(root, 'sllmwiki/narratives/manifest.yaml') + entry)
+
+
+def set_terminology(root, slug, rows):
+    """Replace a fixture narrative's Terminology table with rows [(term, definition)]."""
+    rel = f'sllmwiki/narratives/{slug}.md'
+    table = ''.join(f'| **{term}** | {definition} |\n' for term, definition in rows)
+    write(root, rel, re.sub(r'(## 2\. Terminology\n\n)(?:.*\n\n)?(\| Term \| Definition \|\n\|---\|---\|\n)(?:\|.*\n)+',
+                            lambda m: m.group(1) + m.group(2) + table, read(root, rel), count=1))
+
+
+AREA_TAGS = '''
+caching:
+  description: Request caching, from warming a cache to evicting from it
+  parent: root-topic
+
+cache-warming:
+  description: Filling a cache before traffic arrives
+  parent: caching
+
+cache-eviction:
+  description: Choosing what a full cache drops
+  parent: caching
+'''
+CACHE_TERMS = [('Hit ratio', 'The share of reads a cache answers.'), ('Cold start', 'A cache serving with nothing in it.'),
+               ('Working set', 'The keys a workload reads in a window.')]
+ROOT_TERMS = [(f'{name}', f'What {name.lower()} is.') for name in (
+    'Trajectory', 'Policy', 'Reward', 'Rollout', 'Verifier', 'Episode', 'Advantage', 'Training step', 'Sandbox', 'Turn')]
+
+
+def overview_text(tag, glossary):
+    """A minimal tag overview for tag, its Glossary holding rows [(term, definition)]."""
+    rows = ''.join(f'| **{term}** | concept | {definition} | |\n' for term, definition in sorted(glossary))
+    letters = sorted({term[0].upper() for term, _ in glossary})
+    body = ''.join(f'### 4.{i} {x}\n\n| Term | Kind | Definition | Link |\n|---|---|---|---|\n'
+                   + ''.join(r for r in rows.splitlines(True) if r.startswith(f'| **{x}')) + '\n' for i, x in enumerate(letters, 1))
+    return (f'# What do the narratives on {tag} share?\n\n## 1. Abstract\n\n{ABSTRACT}\n\n## 2. Terminology\n\n'
+            f'The terms are in the [Glossary](#4-glossary).\n\n## 3. Overview\n\nWhat {tag} covers.\n\n## 4. Glossary\n\n{body}'
+            '## 5. Metadata\n\n- **Version:** 1.0\n- **Template:** tag_overview\n')
+
+
+def add_areas(root, case):
+    """Fixture content for the tag overview evals (docs/tag_overview_domains_design.md): "growing", a caching area whose
+    four narratives define three terms again; "missing", ten terms meeting only at root-topic; "domain", the caching
+    domain with an overview on each of its two areas and none of its own."""
+    write(root, 'sllmwiki/tags/tags.yaml', read(root, 'sllmwiki/tags/tags.yaml') + AREA_TAGS)
+    if case == 'growing':
+        for i, tag in enumerate(['cache-warming', 'cache-warming', 'cache-eviction', 'cache-eviction']):
+            slug = f'cache-narrative-{i + 1}'
+            add_narrative(root, slug, f'How does caching work, part {i + 1}?', primary=(tag,))
+            set_terminology(root, slug, CACHE_TERMS)
+    elif case == 'missing':
+        for i, tag in enumerate(['leaf-a', 'leaf-b', 'cache-warming']):
+            slug = f'agent-training-{i + 1}'
+            add_narrative(root, slug, f'How do agents learn, part {i + 1}?', primary=(tag,))
+            set_terminology(root, slug, ROOT_TERMS)
+    elif case == 'domain':
+        for tag, terms in (('cache-warming', [('Warm pool', 'Entries loaded before traffic.')]),
+                           ('cache-eviction', [('Eviction policy', 'The rule choosing what a full cache drops.')])):
+            slug = f'what-do-the-narratives-on-{tag}-share'
+            write(root, f'sllmwiki/narratives/{slug}.md', overview_text(tag, terms))
+            write(root, 'sllmwiki/narratives/manifest.yaml', read(root, 'sllmwiki/narratives/manifest.yaml')
+                  + f'\n{slug}:\n  template: tag_overview\n  tags:\n    primary: [{tag}]\n    supporting: []\n  read: {{}}\n')
+        add_narrative(root, 'how-is-a-cache-warmed', 'How is a cache warmed?', primary=('cache-warming',))
+        set_terminology(root, 'how-is-a-cache-warmed', [('Warm pool', 'Here, 1,000 entries.')])
+        for i in (1, 2):
+            add_narrative(root, f'how-does-eviction-work-{i}', f'How does eviction work, part {i}?', primary=('cache-eviction',))
+            set_terminology(root, f'how-does-eviction-work-{i}', [('Warm pool', 'Here, what eviction keeps.')])
+    else:
+        raise ValueError(case)
 
 
 # Four longer sources and a narrative citing twelve of their sections, for a lint that should read the cited
