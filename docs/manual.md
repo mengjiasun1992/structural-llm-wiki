@@ -168,7 +168,7 @@ Set `obsidian = true` and rerun `/sllmwiki:init`. Then open `sllmwiki/` as a vau
 
 **Join a wiki.** Clone it and start Claude Code inside. Trust the folder, and accept the `sllmwiki` plugin the repository offers. `init` records the plugin in the wiki's `.claude/settings.json`. The wiki's README, which `init` writes, says what to run when no offer appears and how other agents join. Your first `sllmwiki` command installs the plugin's code.
 
-**Update the plugin.** `/sllmwiki:init` checks for a newer release and offers to upgrade. On a yes, it runs `claude plugin marketplace update structural-llm-wiki && claude plugin update sllmwiki@structural-llm-wiki`; then restart. After a plugin update, rerun `/sllmwiki:init`: it brings the wiki's layout, continuous integration (CI) checks and release workflow up to date in a pull request, and keeps the wiki's own files.
+**Update the plugin.** Rerunning `/sllmwiki:init` offers to upgrade. On a yes, it runs `claude plugin marketplace update structural-llm-wiki && claude plugin update sllmwiki@structural-llm-wiki`; then restart. After a plugin update, rerun `/sllmwiki:init`: it brings the wiki's layout, continuous integration (CI) checks and release workflow up to date in a pull request, and keeps the wiki's own files.
 
 **Other agents.** Codex, Cursor, Copilot and other agents that support [Agent Skills](https://agentskills.io) install the skill with the [`skills` CLI](https://skills.sh): `npx skills add mengjiasun1992/structural-llm-wiki -g`. They install the code it runs with `pipx install sllmwiki==<version>`, the version its `SKILL.md` names. These agents have no commands: ask for what you want in your own words ("lint the gateway narratives").
 

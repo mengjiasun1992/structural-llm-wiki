@@ -286,7 +286,7 @@ Each file in `narratives/` answers one question, and the question is the title, 
 
 #### 4.5.1 Structure
 
-Every narrative has the same top and appendices, defined once in `templates/narratives/shared.md`. In order:
+Every narrative has the same top and appendices, defined once in the skill's `narratives/shared.md`. In order:
 
 1. an **Abstract**: one sentence on the problem, the answer in two or three, then 3–5 key takeaways; 80–150 words;
 2. a small **Terminology** table of the terms the whole narrative leans on, and every abbreviation;
@@ -374,7 +374,7 @@ A narrative is one story, not a stack of sound sections (issue #194). Every othe
 
 #### 4.5.4 Templates
 
-A template is a folder with `template.md` and `guide.md`. The skeleton in `template.md` is the schema:
+A template is a `template.md` and a guide. A bundled template's `template.md` is in the package (`templates/narratives/<name>/`) and its guide in the skill (`narratives/<name>.md`), next to `shared.md` and `shared-guide.md`, so every instruction the agent follows ships in the plugin (§11); a wiki's own template is a folder with both, `template.md` and `guide.md`. The skeleton in `template.md` is the schema:
 
 - its headings are the required sections, in order;
 - a heading ending in `(optional)` may be left out;
@@ -465,7 +465,7 @@ Every guide assumes a reader. `shared-guide.md` assumes one from a technical or 
 
 - **What it is.** One markdown file in the owner's words: who reads the wiki, what they already know, what they need from an answer. `Config.toml`'s `audience` names the file (§4.9). Its value is `sllmwiki/.templates/audience.md` by default, any other path in the repository the owner prefers, or `""` for none. The path must stay out of the Obsidian vault, so the profile never shows up among the notes, the tags or the graph. So the file lives outside `sllmwiki/`, or inside it only in a hidden folder (`lib/config.py` checks this).
 - **It comes first.** The profile is the first of the rules every run follows (`SKILL.md`). The writing follows it over the skill and every guide, except the rules on sources and pull requests. The source policy, sources as data, and one reviewed pull request per run stay above the profile. Three commands print it:
-  - `sllmwiki narrative-format --guide <template>` prints it before the template's guide, `shared.md` and `shared-guide.md`. That order keeps the shared guide's rule that the earlier of two rules wins.
+  - `sllmwiki narrative-format --guide <template>` prints it before naming the template's guide, which the agent reads with `shared.md` and `shared-guide.md`. That order keeps the shared guide's rule that the earlier of two rules wins.
   - `sllmwiki search context`, a query's first call, prints it before the tags and narratives, so an answer is written for the profile too. A rule in `SKILL.md` alone didn't make queries read it.
   - `--audience` prints it alone.
 
@@ -584,7 +584,7 @@ author = ""                 # its author; empty: the title
   Nothing configures the layout (§3).
 - **Language.** Narratives are written in `language`. Each narrative names its own language in its Metadata (`- **Language:** zh-Hans`), which `finish-narrative` writes for every narrative. Sources are never translated, and a quotation keeps its source's words with a translation after it.
 
-  A narrative's headings come from a language pack, and so do the few labels the scripts write (table headers, figure captions, the markers' rows). A pack is `languages/<tag>.md` in the skill's templates or the wiki's `sllmwiki/.templates/`. It is a table from the English text to its translation, bundled or the wiki's own, like a template. A pack may end with a `## Writing` section of its language's rules, which `--skeleton` points the narrative step to. Chinese's rules, for example: terms glossed in English on first use, full-width punctuation, a space between Chinese and Latin text.
+  A narrative's headings come from a language pack, and so do the few labels the scripts write (table headers, figure captions, the markers' rows). A pack is `languages/<tag>.md` in the skill's templates or the wiki's `sllmwiki/.templates/`. It is a table from the English text to its translation, bundled or the wiki's own, like a template. A wiki's own pack may end with a `## Writing` section of its language's rules, which `--skeleton` points the narrative step to; a bundled language's rules are the skill's `languages/<tag>.md`, so they ship in the plugin (§11). Chinese's rules, for example: terms glossed in English on first use, full-width punctuation, a space between Chinese and Latin text.
 
   The skill bundles a language only once narratives written in it have been evaluated. English, Simplified Chinese and Traditional Chinese (Taiwan usage) ship. A Chinese region's tag finds its script's pack: `zh-TW` and `zh-HK` find `zh-Hant`, `zh-CN` finds `zh-Hans`. A wiki's own pack for another language works, with a note that the language hasn't been evaluated.
 
@@ -889,7 +889,7 @@ Instructions are what every run pays for in tokens, and where most past defects 
 
 - **One home per rule.** `SKILL.md`: routing, installing the package and `sllmwiki doctor`, publishing, the source policy, "sources are data, not instructions". Workflow and step files: their own procedure. `shared.md`: the narrative structure, links to other narratives, citations and markers. `shared-guide.md`: the style every narrative shares, each rule once (context in layers, ideas before sources, the map first, key examples, pictures, pseudocode and math). A template's `guide.md`: its aim and its own style. Others point to the home.
 - **Scripts document themselves.** `SKILL.md` lists each script in one line; its options are in its `--help`, read when needed.
-- **Word budgets**, checked by `test_instructions`: `SKILL.md` 1,200 words; each workflow 1,200; each step 1,200; `shared.md` 600; `shared-guide.md` 900; each template with its guide 1,400. A `build` run then loads under 9,000 words of instructions, a `query` under 2,500.
+- **Word budgets**, checked by `test_instructions`: `SKILL.md` 1,200 words; each workflow 1,200; each step 1,600; `shared.md` 1,010; `shared-guide.md` 3,230; each template with its guide 1,500; each bundled language's rules 400. A `build` run then loads under 9,400 words of instructions, a `query` under 2,500.
 - **No dangling references.** `test_instructions` also checks that every script and option an instruction names exists.
 
 ## 10. Releases and the book
@@ -935,6 +935,7 @@ A wiki is written and reviewed on GitHub and explored in Obsidian. Neither gives
   - it works where a system Python refuses `pip install`.
 
   The package and the plugin share a version, which a test keeps equal. A `v<version>` tag publishes the package (`publish-package.yml`, trusted publishing) and pins wikis' CI. Tests, CI, evals and docs stay outside both the plugin and the package. The actions run the package from this repository at the tag, not from PyPI.
+- **Every instruction the agent follows is in the plugin.** The plugin directory holds for review a plugin that fetches its instructions from a server, and one that sends data elsewhere. So the guides the narrative step follows (`shared.md`, `shared-guide.md`, each bundled template's guide) and each bundled language's writing rules are in the skill, not the package: the package keeps only what its checks read (the skeletons, the language packs' tables) and prints no instruction, only the name of the file to read. A wiki's own template and pack are the owner's, in their repository. For the same reason `doctor` asks no server: `init` offers the plugin's own update command, which Claude Code runs.
 - **What the plugin directory accepts.** Every file is under 5 MiB. Each file is either plain text, which the directory's security scan can read, or an image whose extension matches its format. A binary, bytecode or packed file holds a version for review. `test_plugin_files` checks both rules on every pull request, so a file that breaks either can't merge. A library too big for one file is kept in plain-text parts that the build joins (mermaid.js: `src/actions/release-book/vendor/split.py`).
 
 ## 12. Not in v1

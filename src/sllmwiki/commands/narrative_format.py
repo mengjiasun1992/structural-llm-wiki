@@ -36,21 +36,24 @@ narrative shares (design doc §4.5, §4.8, §4.10).
       pictures, and the Appendix's ### subsections nothing outside them links to (the
       Glossary, an FAQ and the reading-order sections aside), for lint to judge.
   sllmwiki narrative-format --templates     the templates this wiki offers, with use_when, budgets and the aim lint
+                                      (a bundled one's is its guide's, the skill's narratives/NAME.md)
                                       grades on; a problem with one of the wiki's own (exit 1), and a heading
                                       its language pack doesn't translate (a warning)
   sllmwiki narrative-format --new-template NAME --from BASE
                      starts the wiki's own template NAME in sllmwiki/.templates/NAME/, a copy of
-                     BASE's template.md and guide.md to edit; named like a bundled
+                     BASE's template.md, and of its guide.md when BASE is the wiki's own (a bundled
+                     guide is the skill's narratives/BASE.md), to edit; named like a bundled
                      template, it replaces it
   sllmwiki narrative-format --skeleton NAME the skeleton a new narrative starts from, in the wiki's language
                      [--language TAG]  or in another one (a BCP 47 tag, such as zh-Hans); on stderr, the body's budget
                                       and the length to draft to, 90% of it
-  sllmwiki narrative-format --guide NAME    how to write it: the wiki's audience profile when it says something
-                                      (the file Config.toml's audience names, which comes first), the
-                                      template's guide.md, then shared.md (what every narrative shares:
-                                      citations, markers, quoting) and shared-guide.md (the style every
-                                      narrative shares), then the stand-in words the template rules out,
-                                      each with the term to write, when its header lists stand_ins
+  sllmwiki narrative-format --guide NAME    which guide to follow: the wiki's audience profile when it says
+                                      something (the file Config.toml's audience names, which comes first),
+                                      then the wiki's own guide.md for its own template, or the name of the
+                                      skill's guide for a bundled one (the skill carries the guides, and
+                                      shared.md and shared-guide.md, which every narrative follows),
+                                      then the stand-in words the template rules out, each with the term
+                                      to write, when its header lists stand_ins
   sllmwiki narrative-format --skeleton NAME --guide
                      both in one call: the guides, then the skeleton (issue #235)
   sllmwiki narrative-format --audience      the audience profile alone, for what isn't a narrative, such as
@@ -105,12 +108,16 @@ def main(argv):
         except templates.TemplateError as e:
             cli.fail(str(e))
         rel = os.path.relpath(folder, root).replace(os.sep, '/')
-        print(f'started {rel}/ from {args.base}: edit template.md (its header and body sections) and guide.md, '
+        guide = 'guide.md' if os.path.isfile(os.path.join(folder, 'guide.md')) else \
+            f'guide.md, a copy of the skill\'s narratives/{args.base}.md to start from'
+        print(f'started {rel}/ from {args.base}: edit template.md (its header and body sections) and {guide}, '
               f'then check it with sllmwiki narrative-format --templates and --skeleton {args.new_template}')
         return 0
     if args.templates:
         rows = [{'name': t.name, 'source': t.source, 'description': t.description, 'use_when': t.use_when,
-                 'max_words': t.max_words, 'abstract_words': t.abstract_words, 'aim': t.aim} for t in offered.values()]
+                 'max_words': t.max_words, 'abstract_words': t.abstract_words, 'aim': t.aim,
+                 'guide': os.path.relpath(t.guide, root).replace(os.sep, '/') if t.guide else f'the skill\'s narratives/{t.name}.md'}
+                for t in offered.values()]
         tag = config.get(root).settings['language']
         pack = language.pack(tag)
         warnings = [f'template {t.name}: {tag} keeps "{title}" in English: translate it in {layout.TEMPLATES}/{language.FOLDER}/{tag}.md'
@@ -120,7 +127,8 @@ def main(argv):
             print(dumps({'templates': rows, 'problems': problems, 'warnings': warnings}))
         else:
             for r in rows:
-                print(f'{r["name"]} ({r["source"]}, body up to {r["max_words"]} words; aim: {", ".join(r["aim"])}): {r["description"]}. '
+                aim = f'aim: {", ".join(r["aim"])}' if r['aim'] else f'aim and guide: {r["guide"]}'
+                print(f'{r["name"]} ({r["source"]}, body up to {r["max_words"]} words; {aim}): {r["description"]}. '
                       f'Use for {r["use_when"]}')
             for prob in problems:
                 print(f'problem: {prob}')
@@ -141,10 +149,11 @@ def main(argv):
         if profile:
             print(f'<!-- {audience.path(root)}: who this wiki is written for; it comes before the skill and the guides '
                   f'below -->\n{profile}\n')
-        for title, path in ((f'{guide.name}/guide.md ({guide.source})', guide.guide),
-                            ('shared.md', os.path.join(templates.BUNDLED, 'shared.md')),
-                            ('shared-guide.md', os.path.join(templates.BUNDLED, 'shared-guide.md'))):
-            print(f'<!-- {title} -->\n{read_text(path).rstrip()}\n')
+        if guide.guide:
+            print(f'<!-- {guide.name}/guide.md ({guide.source}): this wiki\'s own guide, in place of the skill\'s -->\n'
+                  f'{read_text(guide.guide).rstrip()}\n')
+        else:
+            print(f'<!-- {guide.name}\'s guide is the skill\'s narratives/{guide.name}.md -->\n')
         if guide.stand_ins:
             print(f'<!-- the stand-in words {guide.name} rules out (STAND_IN_TERM): write the field\'s term instead -->\n'
                   + ''.join(f'- {w}: {t}\n' for w, t in sorted(guide.stand_ins.items())))
@@ -163,6 +172,8 @@ def main(argv):
             print(f'narrative-format: {p.name} is this wiki\'s own pack; the skill hasn\'t evaluated writing in it', file=sys.stderr)
         if p and p.writing:
             print(f'narrative-format: write in {p.name}: follow the Writing section of {p.path}', file=sys.stderr)
+        elif p and p.source == 'bundled' and p.tag != language.DEFAULT:
+            print(f'narrative-format: write in {p.name}: follow the skill\'s languages/{p.tag}.md', file=sys.stderr)
         t = offered[args.skeleton]
         print(f'narrative-format: the body\'s budget is {t.max_words:,} words, the Abstract {t.abstract_words[0]}-{t.abstract_words[1]}; '
               f'draft to about {round(t.max_words * DRAFT_SHARE, -1):,.0f}, since checking and fixing add words', file=sys.stderr)

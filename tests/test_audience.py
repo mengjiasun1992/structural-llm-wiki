@@ -29,7 +29,7 @@ class Profile(helpers.WikiTestCase):
         r = self.nf('--audience')
         self.assertEqual(r.code, 0)
         self.assertIn('no audience profile', r.out)
-        self.assertTrue(self.nf('--guide', 'comparison').out.startswith('<!-- comparison/guide.md (bundled) -->\n'))
+        self.assertEqual(self.nf('--guide', 'comparison').out, "<!-- comparison's guide is the skill's narratives/comparison.md -->\n\n")
         for empty in ('  \n\n', audience.STARTER, '# Readers\n\n## Who\n<!-- later -->\n'):  # says nothing: none
             self.write(layout.AUDIENCE, empty)
             self.assertIsNone(audience.read(self.root), empty)
@@ -45,8 +45,7 @@ class Profile(helpers.WikiTestCase):
         self.assertEqual((r.code, r.out, r.err), (0, PROFILE.strip() + '\n', ''))
         out = self.nf('--guide', 'comparison').out
         self.assertTrue(out.startswith(HEADER + '# Who reads this wiki\n'), out[:300])
-        self.assertLess(out.index('Product managers'), out.index('<!-- comparison/guide.md (bundled) -->'))
-        self.assertLess(out.index('<!-- comparison/guide.md'), out.index('<!-- shared.md -->'))
+        self.assertLess(out.index('Product managers'), out.index("<!-- comparison's guide is the skill's"))
         self.assertNotIn('AUDIENCE_TOO_LONG', self.codes())
         skill = helpers.read(helpers.SKILL_DIR, 'SKILL.md')
         rules = skill[skill.index('## Rules every run follows'):]

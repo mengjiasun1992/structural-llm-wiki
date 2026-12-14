@@ -373,7 +373,7 @@ class Sections(Base):
         self.assertEqual([c for _, c, _, _ in tagoverview.check_glossary(long)], ['SHARED_EXAMPLE_LONG'])
 
     def test_the_guide_lists_the_kinds(self):
-        guide = helpers.read(helpers.TEMPLATES, 'narratives/tag_overview/guide.md')
+        guide = helpers.read(helpers.GUIDES, 'tag_overview.md')
         self.assertIn('**Kinds:** ' + ', '.join(tagoverview.KINDS) + '.', guide)
 
 
