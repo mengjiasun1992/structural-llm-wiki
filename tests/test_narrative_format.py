@@ -112,8 +112,8 @@ class Checks(helpers.WikiTestCase):
 
     def test_a_template_named_like_a_formula(self):  # #280: finish-narrative writes - **Template:** intro_101; the author can't change it
         folder = os.path.join(helpers.TEMPLATES, 'narratives', 'technical_brief_overview')
-        for name in os.listdir(folder):
-            helpers.write(self.root, f'sllmwiki/.templates/intro_101/{name}', helpers.read(folder, name))
+        helpers.write(self.root, 'sllmwiki/.templates/intro_101/template.md', helpers.read(folder, 'template.md'))
+        helpers.write(self.root, 'sllmwiki/.templates/intro_101/guide.md', helpers.read(helpers.GUIDES, 'technical_brief_overview.md'))
         text = helpers.narrative_text().replace('- **Template:** technical_brief_overview', '- **Template:** intro_101')
         self.assertIn('- **Template:** intro_101', text)
         self.assertEqual(self.codes(text), [])
@@ -143,7 +143,7 @@ class Checks(helpers.WikiTestCase):
         bundled = os.path.join(helpers.TEMPLATES, 'narratives', 'technical_brief_overview')
         helpers.write(self.root, 'sllmwiki/.templates/technical_brief_overview/template.md',
                       helpers.read(bundled, 'template.md').replace('---\n', '---\nstand_ins:\n  knob: weight\n  memo: KV cache\n', 1))
-        helpers.write(self.root, 'sllmwiki/.templates/technical_brief_overview/guide.md', helpers.read(bundled, 'guide.md'))
+        helpers.write(self.root, 'sllmwiki/.templates/technical_brief_overview/guide.md', helpers.read(helpers.GUIDES, 'technical_brief_overview.md'))
 
     def test_stand_in_terms(self):
         extra = ('\nEach knob scales one input, and a memo keeps what was computed.\n\nThe Knobs move again; a knobby or '
@@ -243,7 +243,7 @@ class Command(helpers.WikiTestCase):
     def test_templates_and_skeleton(self):
         r = self.nf('--templates')
         self.assertEqual(r.code, 0)
-        self.assertIn('technical_brief_overview (bundled, body up to 1800 words; aim: concise, authoritative, depth over breadth)', r.out)
+        self.assertIn("technical_brief_overview (bundled, body up to 1800 words; aim and guide: the skill's narratives/technical_brief_overview.md)", r.out)
         rows = json.loads(self.nf('--templates', '--json').out)['templates']
         self.assertEqual([t['name'] for t in rows], ['case_study', 'comparison', 'concept_brief_overview', 'survey', 'tag_overview', 'technical_brief_overview'])
         skel = self.nf('--skeleton', 'concept_brief_overview').out
@@ -252,16 +252,16 @@ class Command(helpers.WikiTestCase):
         self.assertEqual(self.nf('--skeleton', 'nope').code, 1)
 
     def test_the_guide_to_follow(self):
-        out = self.nf('--guide', 'comparison').out
-        self.assertTrue(out.startswith('<!-- comparison/guide.md (bundled) -->\n'))
-        for part in ('## Audience and purpose', '<!-- shared.md -->', '<!-- shared-guide.md -->'):
-            self.assertIn(part, out)
-        self.assertLess(out.index('<!-- shared.md -->'), out.index('<!-- shared-guide.md -->'))
+        # a bundled template's guide is in the plugin, never printed by the package (the plugin directory's review)
+        self.assertEqual(self.nf('--guide', 'comparison').out, "<!-- comparison's guide is the skill's narratives/comparison.md -->\n\n")
         helpers.write(self.root, 'sllmwiki/.templates/comparison/template.md',
                       helpers.read(os.path.join(helpers.TEMPLATES, 'narratives', 'comparison'), 'template.md'))
         helpers.write(self.root, 'sllmwiki/.templates/comparison/guide.md', '# Ours\n\n'
-                      + helpers.read(os.path.join(helpers.TEMPLATES, 'narratives', 'comparison'), 'guide.md').split('\n', 1)[1])
-        self.assertTrue(self.nf('--guide', 'comparison').out.startswith('<!-- comparison/guide.md (wiki) -->\n# Ours\n'))
+                      + helpers.read(helpers.GUIDES, 'comparison.md').split('\n', 1)[1])
+        self.assertTrue(self.nf('--guide', 'comparison').out.startswith(
+            "<!-- comparison/guide.md (wiki): this wiki's own guide, in place of the skill's -->\n# Ours\n"))
+        row = json.loads(self.nf('--templates', '--json').out)['templates'][1]
+        self.assertEqual((row['guide'], row['aim']), ('sllmwiki/.templates/comparison/guide.md', ['precise', 'breadth and depth in balance']))
         r = self.nf('--guide', 'nope')
         self.assertEqual(r.code, 1)
         self.assertIn('no template nope; there are case_study, comparison', r.err)

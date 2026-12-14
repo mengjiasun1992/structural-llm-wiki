@@ -6,7 +6,7 @@ A wiki can bring its own templates, for kinds of answers the bundled ones don't 
 
 ## 1. Start from the closest template
 
-From what the owner describes (the questions it answers, its reader, what each answer must contain), pick the closest template in `sllmwiki narrative-format --templates`. Then `sllmwiki narrative-format --new-template <name> --from <closest>` copies it into `sllmwiki/.templates/<name>/` for you to change. To change a bundled template for this wiki only, give its own name. Choose a short noun for a new name, such as `postmortem`.
+From what the owner describes (the questions it answers, its reader, what each answer must contain), pick the closest template in `sllmwiki narrative-format --templates`. Then `sllmwiki narrative-format --new-template <name> --from <closest>` copies its `template.md` into `sllmwiki/.templates/<name>/` for you to change; copy the closest's guide next to it as `guide.md`: this skill's `narratives/<closest>.md`, or the wiki's own `guide.md`, which the command copies. To change a bundled template for this wiki only, give its own name. Choose a short noun for a new name, such as `postmortem`.
 
 ## 2. Shape the template
 
@@ -15,7 +15,7 @@ From what the owner describes (the questions it answers, its reader, what each a
 - **Header:** `description`, one line of what the template produces; `use_when`, the questions it fits, with two or three examples in the owner's words, and how it differs from the closest bundled template; `max_words` for the body and `abstract_words`, `[min, max]`. For readers new to the field, `stand_ins` may list the coined words narratives must not write, one `word: the field's term` line each, indented under it.
 - **Body:** one `## N. Title` section per part every answer needs, in reading order, each with a `<…>` line saying what goes there. Mark a section a narrative may leave out `(optional)`. Where every answer needs a picture, give that section a `<picture: what it must show>` line, with the kinds of picture that fit (a timeline, a flowchart, a chart), not image formats: Config.toml's `picture_formats` sets those.
 
-`guide.md` is how to write it, with at least these `##` sections: Audience and purpose, Voice and tone, Structure, Evidence, Length, Checklist (the bundled guides add Examples). Audience and purpose opens with a `**Takeaway:**` line, what the reader takes away, and an `**Aim:**` line, the axes lint grades every narrative of this kind on (`**Aim:** exact, safe. Exact: … Safe: …`), then what each means. Keep what still holds from the template you copied, and change what the owner's description changes. Say each rule once: what every narrative shares stays in `shared.md` and `shared-guide.md` (`sllmwiki narrative-format --guide <closest>` prints them).
+`guide.md` is how to write it, with at least these `##` sections: Audience and purpose, Voice and tone, Structure, Evidence, Length, Checklist (the bundled guides add Examples). Audience and purpose opens with a `**Takeaway:**` line, what the reader takes away, and an `**Aim:**` line, the axes lint grades every narrative of this kind on (`**Aim:** exact, safe. Exact: … Safe: …`), then what each means. Keep what still holds from the template you copied, and change what the owner's description changes. Say each rule once: what every narrative shares stays in this skill's `narratives/shared.md` and `narratives/shared-guide.md`.
 
 ## 3. Check it
 

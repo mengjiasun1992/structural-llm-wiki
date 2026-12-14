@@ -1,5 +1,7 @@
-"""The narrative templates (design doc §4.5): the bundled ones and the wiki's own,
-each a folder with template.md and guide.md.
+"""The narrative templates (design doc §4.5): the bundled ones, each a folder with
+template.md, and the wiki's own, each a folder with template.md and guide.md. A
+bundled template's guide is the skill's narratives/<name>.md, in the plugin, so every
+instruction the agent follows is in the plugin the directory reviewed.
 
 template.md starts with a YAML header (description, use_when, max_words,
 abstract_words; optionally stand_ins, the coined stand-in words a narrative on it must not write, each
@@ -88,15 +90,17 @@ class Template:
             raise TemplateError(f'{name}: stand_ins must map each coined word to the field\'s term it stands in for, '
                                 'one "word: term" line each, indented under it')
         self.body = text[m.end():].strip('\n') + '\n'
-        self.guide = os.path.join(folder, 'guide.md')
-        if not os.path.isfile(self.guide):
-            raise TemplateError(f'{name}: no guide.md next to its template.md')
-        guide = read_text(self.guide)
-        heads = [h.title for h in numbering.headings(guide) if h.level == 2]
-        missing = [s for s in GUIDE_SECTIONS if s not in heads]
-        if missing:
-            raise TemplateError(f'{name}: guide.md needs the sections {", ".join(GUIDE_SECTIONS)}; missing {", ".join(missing)}')
-        self.takeaway, self.aim = _purpose(name, guide)
+        self.guide, self.takeaway, self.aim = None, None, []  # a bundled template's guide is in the skill
+        if source != 'bundled':
+            self.guide = os.path.join(folder, 'guide.md')
+            if not os.path.isfile(self.guide):
+                raise TemplateError(f'{name}: no guide.md next to its template.md')
+            guide = read_text(self.guide)
+            heads = [h.title for h in numbering.headings(guide) if h.level == 2]
+            missing = [s for s in GUIDE_SECTIONS if s not in heads]
+            if missing:
+                raise TemplateError(f'{name}: guide.md needs the sections {", ".join(GUIDE_SECTIONS)}; missing {", ".join(missing)}')
+            self.takeaway, self.aim = _purpose(name, guide)
         _check_body(name, self.body)
 
     def skeleton(self, tag=None):
@@ -197,7 +201,7 @@ def get(root, name):
 
 def create(root, name, base):
     """Start the wiki's own template name from base (a template it offers, bundled or its own), as a copy of
-    its template.md and guide.md in sllmwiki/.templates/<name>/; the folder. Named like a bundled template, it replaces
+    its template.md, and its guide.md when base is the wiki's own, in sllmwiki/.templates/<name>/; the folder. Named like a bundled template, it replaces
     it. Raises TemplateError when the name is taken or not a template's, or base isn't offered."""
     if not NAME.match(name):
         raise TemplateError(f'{name}: a template\'s name is lowercase letters, digits, _ and -')
@@ -207,5 +211,6 @@ def create(root, name, base):
     source = get(root, base).folder
     os.makedirs(folder)
     for f in ('template.md', 'guide.md'):
-        shutil.copyfile(os.path.join(source, f), os.path.join(folder, f))
+        if os.path.isfile(os.path.join(source, f)):
+            shutil.copyfile(os.path.join(source, f), os.path.join(folder, f))
     return folder

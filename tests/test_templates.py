@@ -159,14 +159,17 @@ class NewTemplate(helpers.WikiTestCase):
     def test_start_one_from_a_bundled_template(self):
         folder = templates.create(self.root, 'postmortem', 'case_study')
         self.assertEqual(folder, os.path.join(self.root, 'sllmwiki', '.templates', 'postmortem'))
-        for f in ('template.md', 'guide.md'):
-            self.assertEqual(helpers.read(folder, f), helpers.read(os.path.join(templates.BUNDLED, 'case_study'), f))
+        self.assertEqual(helpers.read(folder, 'template.md'), helpers.read(os.path.join(templates.BUNDLED, 'case_study'), 'template.md'))
+        self.assertFalse(os.path.exists(os.path.join(folder, 'guide.md')))  # the skill's guide, which the agent copies
+        self.assertEqual(templates.available(self.root)[1], ['wiki template postmortem: no guide.md next to its template.md'])
+        helpers.write(folder, 'guide.md', helpers.read(helpers.GUIDES, 'case_study.md'))
         offered, problems = templates.available(self.root)
         self.assertEqual((offered['postmortem'].source, problems), ('wiki', []))
         self.assertEqual(offered['case_study'].source, 'bundled')  # the one it came from is still there
 
     def test_replace_a_bundled_template_and_start_from_the_wikis_own(self):
         templates.create(self.root, 'survey', 'survey')  # a copy that replaces the bundled survey here
+        helpers.write(self.root, 'sllmwiki/.templates/survey/guide.md', helpers.read(helpers.GUIDES, 'survey.md'))
         self.assertEqual(templates.get(self.root, 'survey').source, 'wiki')
         templates.create(self.root, 'field-survey', 'survey')  # from the wiki's own
         self.assertEqual(helpers.read(self.root, 'sllmwiki/.templates/field-survey/template.md'), helpers.read(self.root, 'sllmwiki/.templates/survey/template.md'))
@@ -184,8 +187,12 @@ class NewTemplate(helpers.WikiTestCase):
     def test_the_command(self):
         r = helpers.run('narrative-format.py', ['--new-template', 'postmortem', '--from', 'case_study'], cwd=self.root)
         self.assertEqual(r.code, 0, r.err)
-        self.assertIn('started sllmwiki/.templates/postmortem/ from case_study', r.out)
+        self.assertIn("started sllmwiki/.templates/postmortem/ from case_study: edit template.md (its header and body sections) and "
+                      "guide.md, a copy of the skill's narratives/case_study.md to start from", r.out)
+        helpers.write(self.root, 'sllmwiki/.templates/postmortem/guide.md', helpers.read(helpers.GUIDES, 'case_study.md'))
         self.assertIn('postmortem (wiki,', helpers.run('narrative-format.py', ['--templates'], cwd=self.root).out)
+        r = helpers.run('narrative-format.py', ['--new-template', 'incident', '--from', 'postmortem'], cwd=self.root)
+        self.assertIn('from postmortem: edit template.md (its header and body sections) and guide.md, then', r.out)
         self.assertEqual(helpers.run('narrative-format.py', ['--new-template', 'postmortem', '--from', 'case_study'], cwd=self.root).code, 1)
         r = helpers.run('narrative-format.py', ['--new-template', 'other'], cwd=self.root)
         self.assertEqual((r.code, '--new-template needs --from BASE' in r.err), (2, True))
@@ -196,15 +203,26 @@ class Schema(helpers.WikiTestCase):
     """What every template must have, a wiki's own as much as a bundled one."""
     git = False
 
-    def test_every_bundled_template_has_its_aim(self):
-        found = {n: t.aim for n, t in templates.available(self.root)[0].items()}
+    def test_every_bundled_template_has_its_guide_in_the_skill(self):
+        # the guides are in the plugin, so the directory reviews every instruction the agent follows; the package has none
+        offered = templates.available(self.root)[0]
+        self.assertTrue(all(t.guide is None and t.aim == [] for t in offered.values()))
+        self.assertEqual(sorted(f for f in os.listdir(helpers.GUIDES) if f.endswith('.md')),
+                         sorted([f'{n}.md' for n in offered] + ['shared-guide.md', 'shared.md']))
+        found = {}
+        for n in offered:  # each as a wiki's own copy, checked as one
+            helpers.write(self.root, f'sllmwiki/.templates/{n}/template.md', helpers.read(os.path.join(templates.BUNDLED, n), 'template.md'))
+            helpers.write(self.root, f'sllmwiki/.templates/{n}/guide.md', helpers.read(helpers.GUIDES, f'{n}.md'))
+        offered, problems = templates.available(self.root)
+        self.assertEqual(problems, [])
+        found = {n: t.aim for n, t in offered.items()}
         self.assertEqual(found, {'case_study': ['faithful', 'causal', 'transferable', 'deep on one case'],
                                  'comparison': ['precise', 'breadth and depth in balance'],
                                  'concept_brief_overview': ['concise', 'precise', 'rigorous'],
                                  'survey': ['concise', 'thorough', 'breadth over depth'],
                                  'tag_overview': ['canonical', 'complete', 'concise'],
                                  'technical_brief_overview': ['concise', 'authoritative', 'depth over breadth']})
-        self.assertTrue(all(t.takeaway for t in templates.available(self.root)[0].values()))
+        self.assertTrue(all(t.takeaway for t in offered.values()))
 
     def problem(self, template=TEMPLATE, guide=GUIDE):
         helpers.write(self.root, 'sllmwiki/.templates/runbook/template.md', template)

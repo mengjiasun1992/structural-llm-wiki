@@ -170,14 +170,15 @@ class Bundled(helpers.WikiTestCase):
             p = language.pack(tag)
             self.assertEqual({k for k in keys if not p.strings.get(k)}, set(), tag)
             self.assertEqual(set(p.strings) - keys, set(), tag)  # nothing en.md doesn't list
-            self.assertTrue(p.writing, f'{tag} has a ## Writing section')
+            self.assertFalse(p.writing, f'{tag}: how to write in it is the skill\'s languages/{tag}.md, not in the package')
+            self.assertTrue(os.path.isfile(os.path.join(helpers.SKILL_DIR, 'languages', f'{tag}.md')), tag)
 
     def test_simplified_chinese(self):
         self.assertIn('zh-Hans', language.bundled())
         r = helpers.run('narrative-format.py', ['--skeleton', 'concept_brief_overview', '--language', 'zh-Hans'], cwd=self.root)
         self.assertEqual(r.code, 0, r)
         self.assertIn('## 1. 摘要', r.out)
-        self.assertIn('follow the Writing section of', r.err)
+        self.assertIn("write in 简体中文: follow the skill's languages/zh-Hans.md", r.err)
         self.assertNotIn('evaluated', r.err)
 
     def test_traditional_chinese(self):

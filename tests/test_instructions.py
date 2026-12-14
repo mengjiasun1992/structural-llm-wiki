@@ -15,10 +15,10 @@ BUDGETS = {  # words per file; a run loads SKILL.md, a workflow, its steps, shar
     'SKILL.md': 1200,  # room to grow; 900 until the bootstrap that installs the package moved in (#145), 1000 until #203
     'workflows/*.md': 1200,
     'steps/*.md': 1600,  # 1570 until lint flags an example leaning on another narrative and an example picture without its parts' labels; 1550 until lint audits reasoning from first principles: premises, rebuilding toward them, limits, complete lists; 1430 until lint checks names in explanations, legends, close terms, definitions' instances, kinds of use, step outputs, and asks the reader's questions; 1400 until lint runs the tag review and fixes missing tags (#204); 1380 until lint reviews tag-tree findings (#204); 1350 until lint checks prerequisites, used and missing (#205); 1270 until lint checks the writing standard: hedges, thin and contrary evidence, the Abstract, paragraphs, numbers, charts; 1240 until lint's whole-narrative coherence check (#194); 1210 until statement headings and re-planning a rework (#188); 1200 until the big picture moved to the steps it lists
-}
-TEMPLATE_BUDGETS = {  # the same, for the narrative templates in the package
     'narratives/shared.md': 1010,  # 1000 until a shared example keeps the overview's numbers; 740 until the owner raised it (#184); 600 until readers' annotations (#176); 720 until the reading-time line (#182)
     'narratives/shared-guide.md': 3230,  # 2900 until top down from the wiki's intro_101 (one objective, the question's phase, missions, each part taken away, the next-question pass); 2665 until math underneath is written out, step by step (the wiki's 101 reviews); 2650 until each component placed (the wiki's reviews); 2610 until the example's picture names its parts; 2495 until no new names in an explanation, close terms told apart, a definition's instance, every kind of use, each step's output, legends and arrow labels, nothing the answer doesn't need; 2460 until "often" beside "faster", tables for three or more numbers, only the abbreviation once defined, modifiers the word implies; 2220 until paragraphs, numbers over adjectives, plain claims, cut words, evidence against and thin, charts (the writing-standard audit); 2150 until the spine first, section links, write then cite (#194); 2090 until each narrative frames its example, the picture first, how often a step runs, whole and representative diagrams (#190); 2020 until how it works first, map or steps, statement headings (#188); 2000 until the big picture moved to the steps it lists, and related content side by side; 1900 until plain sentences (#184); 1850 until why each concept is here; 1800 until maps and links count as uses; 1730 until concepts in dependency order; 900 until Pictures became a judgment rule (#156); 1060 until Tell it as a story; 1300 until the foundations lessons; 1450 until the reasoning lessons; 1560 until one example, one name; 1670 until the goal first and one meaning per word (#182)
+    'narratives/*.md': 1100,  # each bundled template's guide, read with its template.md (TEMPLATE_AND_GUIDE)
+    'languages/*.md': 400,  # how to write in a bundled language, read when the wiki writes in it
 }
 TEMPLATE_AND_GUIDE = 1500  # 1400 until the owner raised it (#184)
 BUILD_LOAD = 9400  # 9050 until top down (intro_101's lessons); 9000 until math underneath (the wiki's 101 reviews); SKILL.md, build, its steps, shared.md, shared-guide.md and the largest template with its guide
@@ -30,9 +30,15 @@ def words(path):
         return len(f.read().split())
 
 
+def bundled():
+    """{name: (its template.md in the package, its guide in the skill)}"""
+    folders = glob.glob(os.path.join(helpers.TEMPLATES, 'narratives', '*', ''))
+    return {os.path.basename(os.path.dirname(f)): (os.path.join(f, 'template.md'), os.path.join(helpers.GUIDES, os.path.basename(os.path.dirname(f)) + '.md'))
+            for f in folders}
+
+
 def instruction_files():
-    files = [os.path.join(SKILL, 'SKILL.md'), os.path.join(helpers.TEMPLATES, 'narratives', 'shared.md'),
-             os.path.join(helpers.TEMPLATES, 'narratives', 'shared-guide.md')]
+    files = [os.path.join(SKILL, 'SKILL.md')] + glob.glob(os.path.join(helpers.GUIDES, '*.md')) + glob.glob(os.path.join(SKILL, 'languages', '*.md'))
     files += glob.glob(os.path.join(SKILL, 'workflows', '*.md')) + glob.glob(os.path.join(SKILL, 'steps', '*.md'))
     files += glob.glob(os.path.join(helpers.TEMPLATES, 'narratives', '*', '*.md')) + glob.glob(os.path.join(COMMANDS, '*.md'))
     return sorted(files)
@@ -40,26 +46,27 @@ def instruction_files():
 
 class Budgets(unittest.TestCase):
     def test_each_file(self):
-        for base, budgets in ((SKILL, BUDGETS), (helpers.TEMPLATES, TEMPLATE_BUDGETS)):
-            for pattern, budget in budgets.items():
-                paths = glob.glob(os.path.join(base, pattern))
-                self.assertTrue(paths, pattern)
-                for path in paths:
-                    with self.subTest(file=os.path.relpath(path, base)):
-                        self.assertLessEqual(words(path), budget)
+        for pattern, budget in BUDGETS.items():
+            paths = glob.glob(os.path.join(SKILL, pattern))
+            self.assertTrue(paths, pattern)
+            for path in paths:
+                rel = os.path.relpath(path, SKILL).replace(os.sep, '/')
+                if '*' in pattern and rel in BUDGETS:
+                    continue  # a file with a budget of its own
+                with self.subTest(file=rel):
+                    self.assertLessEqual(words(path), budget)
 
     def test_each_template_with_its_guide(self):
-        for folder in glob.glob(os.path.join(helpers.TEMPLATES, 'narratives', '*', '')):
-            with self.subTest(template=os.path.basename(os.path.dirname(folder))):
-                self.assertLessEqual(words(os.path.join(folder, 'template.md')) + words(os.path.join(folder, 'guide.md')), TEMPLATE_AND_GUIDE)
+        for name, (template, guide) in bundled().items():
+            with self.subTest(template=name):
+                self.assertLessEqual(words(template) + words(guide), TEMPLATE_AND_GUIDE)
 
     def test_what_a_run_loads(self):
         skill = words(os.path.join(SKILL, 'SKILL.md'))
         steps = sum(words(os.path.join(SKILL, 'steps', f'{s}.md')) for s in ('tags', 'ingest', 'narrative'))
-        largest = max(words(os.path.join(f, 'template.md')) + words(os.path.join(f, 'guide.md'))
-                      for f in glob.glob(os.path.join(helpers.TEMPLATES, 'narratives', '*', '')))
-        build = skill + words(os.path.join(SKILL, 'workflows', 'build.md')) + steps + words(os.path.join(helpers.TEMPLATES, 'narratives', 'shared.md')) + largest \
-            + words(os.path.join(helpers.TEMPLATES, 'narratives', 'shared-guide.md'))
+        largest = max(words(t) + words(g) for t, g in bundled().values())
+        build = skill + words(os.path.join(SKILL, 'workflows', 'build.md')) + steps + words(os.path.join(helpers.GUIDES, 'shared.md')) + largest \
+            + words(os.path.join(helpers.GUIDES, 'shared-guide.md'))
         self.assertLessEqual(build, BUILD_LOAD)
         self.assertLessEqual(skill + words(os.path.join(SKILL, 'workflows', 'query.md')), QUERY_LOAD)
 

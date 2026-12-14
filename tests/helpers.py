@@ -19,6 +19,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # tests/ is 
 SKILL_DIR = os.path.join(REPO, 'plugin', 'skills', 'sllmwiki')
 if not os.path.isdir(SKILL_DIR):  # the copy src/tools/eval-plugin.sh assembles for the evals: the plugin's contents at its root
     SKILL_DIR = os.path.join(REPO, 'skills', 'sllmwiki')
+GUIDES = os.path.join(SKILL_DIR, 'narratives')  # the bundled templates' guides, shared.md and shared-guide.md
 SCRIPTS = os.path.join(SKILL_DIR, 'scripts')  # preflight.sh
 PACKAGE_SRC = os.path.join(REPO, 'src')  # the sllmwiki package, imported from the checkout
 if PACKAGE_SRC not in sys.path:

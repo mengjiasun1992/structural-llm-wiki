@@ -20,8 +20,8 @@ Read in that order, each source once, and only what the plan says: whole sources
 
 ## 3. Write
 
-- **Template:** pick one with `sllmwiki narrative-format --templates`, by its use_when; when none fits the subject, take the closest. Then `sllmwiki narrative-format --skeleton <template> --guide` prints, in one call, what to follow (the audience profile when there is one, the template's guide, `shared.md` and `shared-guide.md`) and the skeleton to start from.
-- **Language:** write in the wiki's language (Config.toml's `language`, English by default), or in the one the user asks for: add `--language <tag>`, which writes it into Metadata, puts the headings in that language and names the pack's Writing rules to follow.
+- **Template:** pick one with `sllmwiki narrative-format --templates`, by its use_when; when none fits the subject, take the closest. Then `sllmwiki narrative-format --skeleton <template> --guide` prints, in one call, the audience profile when there is one, which guide to follow (this skill's `narratives/<template>.md`, or the wiki's own) and the skeleton to start from. Read that guide, then this skill's `narratives/shared.md` and `narratives/shared-guide.md`: every narrative follows them.
+- **Language:** write in the wiki's language (Config.toml's `language`, English by default), or in the one the user asks for: add `--language <tag>`, which writes it into Metadata, puts the headings in that language and names the rules for writing in it (this skill's `languages/<tag>.md` for a bundled language).
 - **Where:** save the narrative as `sllmwiki/narratives/<question-slug>.md`.
 - **Updating:** keep the narrative's version history and say what changed. After a guide change, or when asked to rework it, plan it again: a new spine and outline from the guides, with the old text only a quarry of cited facts. Keep no heading, question form or section boundary because it was there.
 - **Tag overview:** under a tag with a tag overview (`shared.md`, Shared context), use its Glossary and examples, and add each term this narrative needs that no Glossary holds to the overview's Glossary in this run. When two narratives under it would define the same term or reuse an example (`wiki-check`'s `TERM_NOT_SHARED`), move it into the overview, or start one on the `tag_overview` template for their parent tag when there is none.
@@ -29,7 +29,7 @@ Read in that order, each source once, and only what the plan says: whole sources
 
 ## 4. Finish
 
-1. Go over the checklists, and fix what fails: each Checklist `--guide` printed.
+1. Go over the checklists, and fix what fails: each Checklist of the profile and the guides you read.
 2. Check it against the spine and `shared-guide.md`'s Spine, plan, then steps, reading as the reader, new to the topic: they always know where they are on the path and why each paragraph is there. Recompute every worked number, and look at every picture as rendered (`finish-narrative`, below, renders the mermaid ones; when it can't, look at them on GitHub before asking for review). After any rewrite, read it again: a fix can contradict what was there.
 3. Run `sllmwiki finish-narrative <slug> --primary <tags> --supporting <tags> --read <the slugs read in full> --grades <file> --owns "<what it covers, one line>"`, with the grades file from §2. The owns line names the mechanism or topic this narrative owns, so overlaps show on its tag page.
    - On an update, add `--bump minor --note "<what changed>"`, or `major` for a new answer.
