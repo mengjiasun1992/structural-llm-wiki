@@ -109,6 +109,21 @@ class Checks(helpers.WikiTestCase):
         for fine in ('$s_t = \\alpha x_t$', '`max_quote_words`', 'snake_case_names', 'Greek α alone'):
             self.assertNotIn('MATH_AS_TEXT', [c for c, _ in self.codes(text.replace('Requests fail', fine + '. Requests fail'))], fine)
         self.assertIn('LINK_PATH', [c for c, _ in self.codes(text.replace('Requests fail', 'See [x](nowhere.md). Requests fail'))])
+
+    def test_a_template_named_like_a_formula(self):  # #280: finish-narrative writes - **Template:** intro_101; the author can't change it
+        folder = os.path.join(helpers.TEMPLATES, 'narratives', 'technical_brief_overview')
+        for name in os.listdir(folder):
+            helpers.write(self.root, f'sllmwiki/.templates/intro_101/{name}', helpers.read(folder, name))
+        text = helpers.narrative_text().replace('- **Template:** technical_brief_overview', '- **Template:** intro_101')
+        self.assertIn('- **Template:** intro_101', text)
+        self.assertEqual(self.codes(text), [])
+        noted = text.replace('- **History:**\n', '- **History:**\n  - 1.1 (2026-10-21): Set s_t = a x_t.\n')
+        self.assertIn('MATH_AS_TEXT', [c for c, _ in self.codes(noted)])  # a History note is the author's prose
+        body = text.replace('Requests fail', '- **Template:** s_t. Requests fail')
+        self.assertIn('MATH_AS_TEXT', [c for c, _ in self.codes(body)])  # the field's form outside Metadata is still prose
+
+    def test_questions_and_order(self):
+        text = helpers.narrative_text()
         asked = text.replace('Requests fail', '### Why switches, not direct links?\n\nRequests fail')
         self.assertIn('QUESTION_HEADING', [c for c, _ in self.codes(asked)])
         stated = text.replace('Requests fail', '### Switches join every GPU\n\nRequests fail')
