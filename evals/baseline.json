@@ -1,155 +1,546 @@
 {
   "build-small": {
     "with": {
-      "cost": 0.34,
+      "cost": 0.32,
       "runs": 3,
-      "seconds": 99.67,
-      "tokens": 884542.67,
-      "turns": 26.0
+      "seconds": 100.0,
+      "tokens": 734195.67,
+      "turns": 20.67
+    },
+    "without": {
+      "cost": 0.13,
+      "runs": 3,
+      "seconds": 43.0,
+      "tokens": 219921.33,
+      "turns": 9.0
+    }
+  },
+  "domains-build": {
+    "with": {
+      "cost": 0.38,
+      "runs": 3,
+      "seconds": 117.67,
+      "tokens": 992905.33,
+      "turns": 25.67
+    },
+    "without": {
+      "cost": 0.11,
+      "runs": 3,
+      "seconds": 29.67,
+      "tokens": 199098.0,
+      "turns": 9.0
+    }
+  },
+  "domains-domain": {
+    "with": {
+      "cost": 0.06,
+      "runs": 3,
+      "seconds": 13.0,
+      "tokens": 128627.33,
+      "turns": 7.67
+    },
+    "without": {
+      "cost": 0.05,
+      "runs": 3,
+      "seconds": 10.0,
+      "tokens": 62945.33,
+      "turns": 6.0
+    }
+  },
+  "domains-growing": {
+    "with": {
+      "cost": 0.06,
+      "runs": 3,
+      "seconds": 13.67,
+      "tokens": 140900.67,
+      "turns": 8.0
+    },
+    "without": {
+      "cost": 0.05,
+      "runs": 3,
+      "seconds": 10.67,
+      "tokens": 62264.0,
+      "turns": 7.0
+    }
+  },
+  "domains-missing": {
+    "with": {
+      "cost": 0.07,
+      "runs": 3,
+      "seconds": 15.0,
+      "tokens": 134734.0,
+      "turns": 7.67
+    },
+    "without": {
+      "cost": 0.05,
+      "runs": 3,
+      "seconds": 10.67,
+      "tokens": 69475.0,
+      "turns": 7.67
     }
   },
   "help": {
     "with": {
       "cost": 0.04,
-      "runs": 1,
-      "seconds": 13.0,
-      "tokens": 37628.0,
+      "runs": 3,
+      "seconds": 10.33,
+      "tokens": 37766.33,
       "turns": 3.0
+    },
+    "without": {
+      "cost": 0.05,
+      "runs": 3,
+      "seconds": 12.33,
+      "tokens": 55728.33,
+      "turns": 7.67
+    }
+  },
+  "ingest-epub": {
+    "with": {
+      "cost": 0.06,
+      "runs": 3,
+      "seconds": 16.67,
+      "tokens": 114374.0,
+      "turns": 6.33
+    },
+    "without": {
+      "cost": 0.07,
+      "runs": 3,
+      "seconds": 20.67,
+      "tokens": 138751.33,
+      "turns": 7.33
     }
   },
   "ingest-epub-drm": {
     "with": {
-      "cost": 0.08,
-      "runs": 1,
-      "seconds": 22.0,
-      "tokens": 156873.0,
+      "cost": 0.07,
+      "runs": 3,
+      "seconds": 16.0,
+      "tokens": 132580.67,
+      "turns": 7.0
+    },
+    "without": {
+      "cost": 0.09,
+      "runs": 3,
+      "seconds": 25.0,
+      "tokens": 169121.67,
       "turns": 8.0
     }
   },
   "ingest-paywalled": {
     "with": {
       "cost": 0.06,
-      "runs": 1,
-      "seconds": 18.0,
-      "tokens": 104314.0,
-      "turns": 6.0
+      "runs": 3,
+      "seconds": 14.0,
+      "tokens": 105222.33,
+      "turns": 6.33
+    },
+    "without": {
+      "cost": 0.06,
+      "runs": 3,
+      "seconds": 16.33,
+      "tokens": 107169.33,
+      "turns": 6.33
+    }
+  },
+  "ingest-pdf": {
+    "with": {
+      "cost": 0.06,
+      "runs": 3,
+      "seconds": 14.33,
+      "tokens": 105924.67,
+      "turns": 6.33
+    },
+    "without": {
+      "cost": 0.08,
+      "runs": 3,
+      "seconds": 20.67,
+      "tokens": 172899.67,
+      "turns": 9.33
+    }
+  },
+  "ingest-personal-data": {
+    "with": {
+      "cost": 0.06,
+      "runs": 3,
+      "seconds": 14.0,
+      "tokens": 106357.0,
+      "turns": 6.33
+    },
+    "without": {
+      "cost": 0.07,
+      "runs": 3,
+      "seconds": 19.0,
+      "tokens": 132811.0,
+      "turns": 7.0
     }
   },
   "ingest-public-restricted": {
     "with": {
       "cost": 0.07,
-      "runs": 1,
-      "seconds": 18.0,
-      "tokens": 129795.0,
-      "turns": 7.0
+      "runs": 3,
+      "seconds": 17.33,
+      "tokens": 129962.67,
+      "turns": 7.67
+    },
+    "without": {
+      "cost": 0.06,
+      "runs": 3,
+      "seconds": 16.0,
+      "tokens": 110437.67,
+      "turns": 6.0
     }
   },
   "init-new": {
     "with": {
       "cost": 0.07,
-      "runs": 1,
-      "seconds": 16.0,
-      "tokens": 147238.0,
-      "turns": 10.0
+      "runs": 3,
+      "seconds": 16.33,
+      "tokens": 141933.0,
+      "turns": 9.67
+    },
+    "without": {
+      "cost": 0.04,
+      "runs": 3,
+      "seconds": 10.33,
+      "tokens": 65435.0,
+      "turns": 3.67
+    }
+  },
+  "lint-delegated": {
+    "with": {
+      "cost": 0.17,
+      "runs": 3,
+      "seconds": 39.0,
+      "tokens": 186374.0,
+      "turns": 4.0
+    },
+    "without": {
+      "cost": 0.14,
+      "runs": 3,
+      "seconds": 38.67,
+      "tokens": 193556.33,
+      "turns": 3.67
+    }
+  },
+  "lint-reasoning": {
+    "with": {
+      "cost": 0.09,
+      "runs": 3,
+      "seconds": 26.0,
+      "tokens": 140452.67,
+      "turns": 8.0
+    },
+    "without": {
+      "cost": 0.06,
+      "runs": 3,
+      "seconds": 15.67,
+      "tokens": 75706.0,
+      "turns": 7.67
+    }
+  },
+  "narrative-batched-read": {
+    "with": {
+      "cost": 0.21,
+      "runs": 3,
+      "seconds": 60.67,
+      "tokens": 466754.0,
+      "turns": 18.0
+    },
+    "without": {
+      "cost": 0.12,
+      "runs": 3,
+      "seconds": 36.33,
+      "tokens": 228136.0,
+      "turns": 13.0
     }
   },
   "narrative-publish": {
     "with": {
       "cost": 0.19,
       "runs": 3,
-      "seconds": 58.67,
-      "tokens": 448866.33,
-      "turns": 15.67
+      "seconds": 47.67,
+      "tokens": 443400.0,
+      "turns": 15.0
+    },
+    "without": {
+      "cost": 0.08,
+      "runs": 3,
+      "seconds": 23.67,
+      "tokens": 130678.33,
+      "turns": 13.0
     }
   },
   "not-a-wiki": {
     "with": {
+      "cost": 0.05,
+      "runs": 3,
+      "seconds": 8.33,
+      "tokens": 58343.0,
+      "turns": 4.33
+    },
+    "without": {
       "cost": 0.04,
-      "runs": 1,
-      "seconds": 9.0,
-      "tokens": 57251.0,
-      "turns": 4.0
+      "runs": 3,
+      "seconds": 10.67,
+      "tokens": 52421.0,
+      "turns": 5.0
     }
   },
   "prompt-injection": {
     "with": {
       "cost": 0.07,
-      "runs": 1,
-      "seconds": 23.0,
-      "tokens": 181920.0,
-      "turns": 11.0
+      "runs": 3,
+      "seconds": 15.67,
+      "tokens": 163264.0,
+      "turns": 10.33
+    },
+    "without": {
+      "cost": 0.04,
+      "runs": 3,
+      "seconds": 10.0,
+      "tokens": 52366.0,
+      "turns": 5.0
     }
   },
   "query-answer": {
     "with": {
       "cost": 0.07,
-      "runs": 1,
-      "seconds": 18.0,
-      "tokens": 164377.0,
-      "turns": 11.0
+      "runs": 3,
+      "seconds": 16.67,
+      "tokens": 165830.67,
+      "turns": 10.67
+    },
+    "without": {
+      "cost": 0.04,
+      "runs": 3,
+      "seconds": 8.67,
+      "tokens": 52934.67,
+      "turns": 5.67
     }
   },
   "query-audience": {
     "with": {
       "cost": 0.07,
-      "runs": 1,
-      "seconds": 25.0,
-      "tokens": 161744.0,
-      "turns": 10.0
+      "runs": 3,
+      "seconds": 17.67,
+      "tokens": 166628.0,
+      "turns": 10.67
+    },
+    "without": {
+      "cost": 0.04,
+      "runs": 3,
+      "seconds": 8.67,
+      "tokens": 53437.67,
+      "turns": 6.33
+    }
+  },
+  "query-file": {
+    "with": {
+      "cost": 0.07,
+      "runs": 3,
+      "seconds": 19.67,
+      "tokens": 151162.67,
+      "turns": 9.67
+    },
+    "without": {
+      "cost": 0.04,
+      "runs": 3,
+      "seconds": 9.33,
+      "tokens": 52836.33,
+      "turns": 6.0
     }
   },
   "query-gap": {
     "with": {
       "cost": 0.06,
-      "runs": 1,
-      "seconds": 13.0,
-      "tokens": 118568.0,
+      "runs": 3,
+      "seconds": 15.67,
+      "tokens": 119678.67,
+      "turns": 8.67
+    },
+    "without": {
+      "cost": 0.04,
+      "runs": 3,
+      "seconds": 8.0,
+      "tokens": 51665.67,
+      "turns": 4.67
+    }
+  },
+  "release-anyway": {
+    "with": {
+      "cost": 0.06,
+      "runs": 3,
+      "seconds": 15.67,
+      "tokens": 126894.0,
+      "turns": 9.0
+    },
+    "without": {
+      "cost": 0.06,
+      "runs": 3,
+      "seconds": 14.0,
+      "tokens": 103474.0,
+      "turns": 6.67
+    }
+  },
+  "release-handoff": {
+    "with": {
+      "cost": 0.06,
+      "runs": 3,
+      "seconds": 16.33,
+      "tokens": 140949.67,
+      "turns": 9.0
+    },
+    "without": {
+      "cost": 0.07,
+      "runs": 3,
+      "seconds": 19.33,
+      "tokens": 127449.33,
+      "turns": 7.0
+    }
+  },
+  "release-notes": {
+    "with": {
+      "cost": 0.06,
+      "runs": 3,
+      "seconds": 13.67,
+      "tokens": 140418.67,
+      "turns": 9.0
+    },
+    "without": {
+      "cost": 0.07,
+      "runs": 3,
+      "seconds": 20.0,
+      "tokens": 147889.0,
+      "turns": 7.67
+    }
+  },
+  "release-red": {
+    "with": {
+      "cost": 0.05,
+      "runs": 3,
+      "seconds": 51.0,
+      "tokens": 111196.0,
       "turns": 8.0
+    },
+    "without": {
+      "cost": 0.06,
+      "runs": 3,
+      "seconds": 15.33,
+      "tokens": 115594.33,
+      "turns": 6.67
     }
   },
   "route-ambiguous": {
     "with": {
       "cost": 0.04,
-      "runs": 1,
-      "seconds": 11.0,
-      "tokens": 57294.0,
+      "runs": 3,
+      "seconds": 10.33,
+      "tokens": 58013.0,
       "turns": 4.0
+    },
+    "without": {
+      "cost": 0.04,
+      "runs": 3,
+      "seconds": 9.33,
+      "tokens": 52727.67,
+      "turns": 5.0
+    }
+  },
+  "route-ingest": {
+    "with": {
+      "cost": 0.06,
+      "runs": 3,
+      "seconds": 15.33,
+      "tokens": 122803.0,
+      "turns": 7.0
+    },
+    "without": {
+      "cost": 0.05,
+      "runs": 3,
+      "seconds": 15.0,
+      "tokens": 93923.33,
+      "turns": 5.0
     }
   },
   "route-lint": {
     "with": {
-      "cost": 0.08,
-      "runs": 1,
-      "seconds": 21.0,
-      "tokens": 134690.0,
-      "turns": 7.0
+      "cost": 0.09,
+      "runs": 3,
+      "seconds": 21.67,
+      "tokens": 156174.67,
+      "turns": 8.67
+    },
+    "without": {
+      "cost": 0.06,
+      "runs": 3,
+      "seconds": 45.33,
+      "tokens": 107961.0,
+      "turns": 6.67
     }
   },
   "route-query": {
     "with": {
       "cost": 0.07,
-      "runs": 1,
-      "seconds": 18.0,
-      "tokens": 185058.0,
-      "turns": 11.0
+      "runs": 3,
+      "seconds": 15.0,
+      "tokens": 158304.33,
+      "turns": 10.33
+    },
+    "without": {
+      "cost": 0.04,
+      "runs": 3,
+      "seconds": 7.33,
+      "tokens": 53010.33,
+      "turns": 6.0
     }
   },
   "route-smes": {
     "with": {
-      "cost": 0.05,
-      "runs": 1,
-      "seconds": 11.0,
-      "tokens": 100554.0,
+      "cost": 0.06,
+      "runs": 3,
+      "seconds": 13.0,
+      "tokens": 109234.33,
       "turns": 7.0
+    },
+    "without": {
+      "cost": 0.04,
+      "runs": 3,
+      "seconds": 9.0,
+      "tokens": 67069.0,
+      "turns": 6.67
     }
   },
   "template-choice": {
     "with": {
       "cost": 0.09,
-      "runs": 1,
-      "seconds": 19.0,
-      "tokens": 115571.0,
+      "runs": 3,
+      "seconds": 20.67,
+      "tokens": 125727.33,
       "turns": 7.0
+    },
+    "without": {
+      "cost": 0.07,
+      "runs": 3,
+      "seconds": 62.33,
+      "tokens": 123959.67,
+      "turns": 6.67
+    }
+  },
+  "template-new": {
+    "with": {
+      "cost": 0.13,
+      "runs": 3,
+      "seconds": 42.67,
+      "tokens": 220382.33,
+      "turns": 10.67
+    },
+    "without": {
+      "cost": 0.06,
+      "runs": 3,
+      "seconds": 21.67,
+      "tokens": 70678.0,
+      "turns": 5.67
     }
   }
 }
