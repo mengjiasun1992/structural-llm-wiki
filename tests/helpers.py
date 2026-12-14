@@ -288,6 +288,15 @@ cache-eviction:
 '''
 CACHE_TERMS = [('Hit ratio', 'The share of reads a cache answers.'), ('Cold start', 'A cache serving with nothing in it.'),
                ('Working set', 'The keys a workload reads in a window.')]
+AGENT_TAGS = '''
+agent-sandboxes:
+  description: Sandboxes an agent runs its tools in, during training and serving
+  parent: root-topic
+
+rl-training-systems:
+  description: Systems that train language models with reinforcement learning
+  parent: root-topic
+'''
 ROOT_TERMS = [(f'{name}', f'What {name.lower()} is.') for name in (
     'Trajectory', 'Policy', 'Reward', 'Rollout', 'Verifier', 'Episode', 'Advantage', 'Training step', 'Sandbox', 'Turn')]
 
@@ -305,7 +314,8 @@ def overview_text(tag, glossary):
 
 def add_areas(root, case):
     """Fixture content for the tag overview evals (docs/tag_overview_domains_design.md): "growing", a caching area whose
-    four narratives define three terms again; "missing", ten terms meeting only at root-topic; "domain", the caching
+    four narratives define three terms again; "missing", ten terms that narratives under two of root-topic's children
+    define, meeting only at it; "domain", the caching
     domain with an overview on each of its two areas and none of its own."""
     write(root, 'sllmwiki/tags/tags.yaml', read(root, 'sllmwiki/tags/tags.yaml') + AREA_TAGS)
     if case == 'growing':
@@ -313,10 +323,13 @@ def add_areas(root, case):
             slug = f'cache-narrative-{i + 1}'
             add_narrative(root, slug, f'How does caching work, part {i + 1}?', primary=(tag,))
             set_terminology(root, slug, CACHE_TERMS)
-    elif case == 'missing':
-        for i, tag in enumerate(['leaf-a', 'leaf-b', 'cache-warming']):
-            slug = f'agent-training-{i + 1}'
-            add_narrative(root, slug, f'How do agents learn, part {i + 1}?', primary=(tag,))
+    elif case == 'missing':  # two siblings under the root whose narratives share a domain the tree doesn't have
+        write(root, 'sllmwiki/tags/tags.yaml', read(root, 'sllmwiki/tags/tags.yaml') + AGENT_TAGS)
+        for slug, question, tag in (('how-does-a-sandbox-run-an-agents-tools', 'How does a sandbox run an agent\'s tools?', 'agent-sandboxes'),
+                                    ('how-does-rl-training-run-its-rollouts', 'How does RL training run its rollouts?', 'rl-training-systems'),
+                                    ('where-does-the-time-go-in-one-training-step', 'Where does the time go in one training step?',
+                                     'rl-training-systems')):
+            add_narrative(root, slug, question, primary=(tag,))
             set_terminology(root, slug, ROOT_TERMS)
     elif case == 'domain':
         for tag, terms in (('cache-warming', [('Warm pool', 'Entries loaded before traffic.')]),
