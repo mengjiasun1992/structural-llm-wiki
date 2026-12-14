@@ -80,7 +80,7 @@ The workflows and steps share one data model, one set of scripts and one set of 
 structural-llm-wiki/
 ├── .claude-plugin/marketplace.json        # makes this repo a plugin marketplace; lists plugin/
 ├── plugin/                                # the plugin: instructions only (issue #145)
-│   ├── .claude-plugin/                    # plugin.json (the manifest) and icon.png
+│   ├── .claude-plugin/                    # plugin.json (the manifest)
 │   ├── skills/sllmwiki/                   # the one skill
 │   │   ├── SKILL.md                       # routing and the rules every run shares
 │   │   ├── workflows/                     # build, query, release, init: read when the workflow runs
@@ -938,7 +938,7 @@ A wiki is written and reviewed on GitHub and explored in Obsidian. Neither gives
 
   The package and the plugin share a version, which a test keeps equal. A `v<version>` tag publishes the package (`publish-package.yml`, trusted publishing) and pins wikis' CI. Tests, CI, evals and docs stay outside both the plugin and the package. The actions run the package from this repository at the tag, not from PyPI.
 - **Every instruction the agent follows is in the plugin.** The plugin directory holds for review a plugin that fetches its instructions from a server, and one that sends data elsewhere. So the guides the narrative step follows (`shared.md`, `shared-guide.md`, each bundled template's guide) and each bundled language's writing rules are in the skill, not the package: the package keeps only what its checks read (the skeletons, the language packs' tables) and prints no instruction, only the name of the file to read. A wiki's own template and pack are the owner's, in their repository. For the same reason `doctor` asks no server: `init` offers the plugin's own update command, which Claude Code runs.
-- **What the plugin directory accepts.** Every file is under 5 MiB. Each file is either plain text, which the directory's security scan can read, or an image whose extension matches its format. A binary, bytecode or packed file holds a version for review. In `plugin/`, only Markdown, text, JSON, YAML and images: the directory refused 1.7.2 over a `.markdownlint.jsonc` there, so a config the repository needs beside the guides is YAML. `test_plugin_files` checks all three rules on every pull request, so a file that breaks one can't merge. A library too big for one file is kept in plain-text parts that the build joins (mermaid.js: `src/actions/release-book/vendor/split.py`).
+- **What the plugin directory accepts.** Every file is under 5 MiB. Each file is either plain text, which the directory's security scan can read, or an image whose extension matches its format. A binary, bytecode or packed file holds a version for review. In `plugin/`, only Markdown, text, JSON and YAML: the directory refused 1.7.2 over a `.markdownlint.jsonc` there, so a config the repository needs beside the guides is YAML, and the next version over its icon, since its automated review can't check images or fonts, so the plugin has no icon. `test_plugin_files` checks all three rules on every pull request, so a file that breaks one can't merge. A library too big for one file is kept in plain-text parts that the build joins (mermaid.js: `src/actions/release-book/vendor/split.py`).
 
 ## 12. Not in v1
 

@@ -4,7 +4,7 @@ This repository is the `sllmwiki` plugin: one Agent Skill (`plugin/skills/sllmwi
 
 ## Layout
 
-- `plugin/`: the plugin, instructions only (issue #145): `.claude-plugin/plugin.json` (and the icon), `skills/sllmwiki/` (the skill: `SKILL.md`; `workflows/` and `steps/`, instructions read when they run) and `commands/` (Claude Code commands, one per workflow: init, query, build, release; steps run when asked for in words). The marketplace manifest at the root (`.claude-plugin/marketplace.json`) points to it.
+- `plugin/`: the plugin, instructions only (issue #145): `.claude-plugin/plugin.json`, `skills/sllmwiki/` (the skill: `SKILL.md`; `workflows/` and `steps/`, instructions read when they run) and `commands/` (Claude Code commands, one per workflow: init, query, build, release; steps run when asked for in words). The marketplace manifest at the root (`.claude-plugin/marketplace.json`) points to it.
 - `tests/`: unit tests for the scripts, with a parallel runner.
 - `evals/`: behavior evals for the skill (see `evals/README.md`), run through `src/tools/eval-plugin.sh`.
 - `src/sllmwiki/`: the `sllmwiki` package, all the code: one command, `sllmwiki <command>` (`cli.py`), one module per command in `commands/`, the shared `lib/`, and `templates/` (the narrative templates and language packs, what `init` installs: `wiki/` and the CI workflows, and the book's Sphinx template). Python standard library only, one copy. `pyproject.toml` builds it; the plugin installs it from PyPI, at the plugin's own version.
@@ -26,7 +26,7 @@ Nothing outside `plugin/` ships with the plugin, so tests, CI, evals and docs ne
 - **Coverage stays at 95% or above.** CI measures line coverage of `src/sllmwiki/` and fails below 95% (`fail_under` in `pyproject.toml`). Don't lower the threshold, and don't exclude code from coverage to pass it; test it instead.
 - **Tests are standard library only.** Use `unittest`; don't add test dependencies beyond `coverage` (CI-only, pinned). Tests never use the network: serve fixtures from a local `http.server`. They never write outside a temporary directory.
 - **The scripts stay standard library only** and run on Python 3.9 or later. Run the tests on 3.9 (`/usr/bin/python3` on macOS) as well as the latest 3 before pushing.
-- **Files the plugin directory accepts:** under 5 MiB, plain text or a true image, never a binary or packed file (design doc §11, checked by `test_plugin_files`).
+- **Files the plugin directory accepts:** under 5 MiB, plain text or a true image, never a binary or packed file, and in `plugin/` only Markdown, text, JSON and YAML, no image or font (design doc §11, checked by `test_plugin_files`).
 - **Lint must pass:** ruff (rules in `pyproject.toml`) and shellcheck, as in CI.
 - **Keep the docs in step:** a script's interface lives in its `--help`; when it changes, update the instructions that call it (`test_instructions` checks every script and option they name). When behavior a design decision describes changes, update `docs/structural_llm_wiki_design.md`. When what a user sees changes (a setting, a command, a template, a language, the layout), update the README and `docs/manual.md`; `test_docs` checks the settings, templates, commands, packs, tools and links they list. A larger change starts as a proposal in `docs/`.
 - **Instructions stay within their word budgets** (design doc §9, checked by `test_instructions`): every run pays for them in tokens. To make room, move a rule to a script or to its one home; raise a budget only with the reason in the pull request.
