@@ -332,6 +332,8 @@ def add_areas(root, case):
             set_terminology(root, f'how-does-eviction-work-{i}', [('Warm pool', 'Here, what eviction keeps.')])
     else:
         raise ValueError(case)
+    from sllmwiki.lib import wikiindex
+    wikiindex.sync(root, write=True)  # the index and tag pages, as wiki-check --fix writes them
 
 
 # Four longer sources and a narrative citing twelve of their sections, for a lint that should read the cited
