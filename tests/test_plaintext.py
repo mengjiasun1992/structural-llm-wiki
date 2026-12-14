@@ -66,7 +66,22 @@ class Rst(unittest.TestCase):
 
     def test_text_without_titles_and_short_underlines(self):
         self.assertIsNone(plaintext.rst('Just text\nand more\n'))
-        self.assertIsNone(plaintext.rst('A long title\n---\n'))  # an underline shorter than its title isn't one
+        self.assertIsNone(plaintext.rst('A long title\n---\n'))  # under 4 characters, a short underline isn't one
+        self.assertIsNone(plaintext.rst('===\nA long title\n===\n'))
+
+    def test_short_underlines_from_four_characters_are_titles(self):
+        # docutils 0.21.2 reads these as titles, warning "Title underline too short" (#283)
+        text = ('Running\n=======\n\nSLURM Configuration Requirements\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n\nA.\n\n'
+                'Wrapper Configuration\n~~~~~~~~~~~~~~~~~~~~\n\nB.\n\n====\nLater Part\n====\n\nC.\n\nLast Section\n============\n\nD.\n')
+        self.assertEqual(plaintext.rst(text), '# Running\n\n## SLURM Configuration Requirements\n\nA.\n\n'
+                         '## Wrapper Configuration\n\nB.\n\n### Later Part\n\nC.\n\n# Last Section\n\nD.\n')
+
+    def test_leftover_fence_like_lines_are_escaped(self):
+        text = 'Title\n=====\n\nA long title\n~~~\n\n  ```\n\n    ~~~ in a literal block\n\nAfter\n-----\n'
+        out = plaintext.rst(text)
+        self.assertEqual(out, '# Title\n\nA long title\n\\~~~\n\n  \\```\n\n    ~~~ in a literal block\n\n## After\n')
+        from sllmwiki.lib import search
+        self.assertEqual([h['title'] for h in search.outline(out)], ['Title', 'After'])  # no fence hides the last section
 
     def test_convert_uses_it_for_rst(self):
         from sllmwiki.lib import convert
