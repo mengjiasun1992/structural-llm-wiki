@@ -81,11 +81,11 @@ class Docs(unittest.TestCase):
         skill = os.path.join(REPO, 'plugin', 'skills', 'sllmwiki')
         line = next(x for x in tree.split('\n') if 'skills/sllmwiki/' in x)
         for d in sorted(os.listdir(skill)):
-            if os.path.isdir(os.path.join(skill, d)):
+            if os.path.isdir(os.path.join(skill, d)) and not d.startswith(('.', '_')):
                 with self.subTest(skill_folder=d):
                     self.assertIn(f'{d}/', line)
         line = next(x for x in tree.split('\n') if x.startswith('src/tools/'))
-        for tool in sorted(os.listdir(os.path.join(REPO, 'src', 'tools'))):
+        for tool in sorted(f for f in os.listdir(os.path.join(REPO, 'src', 'tools')) if f.endswith(('.py', '.sh'))):  # not __pycache__
             with self.subTest(tool=tool):
                 self.assertIn(tool if tool.endswith('.sh') else os.path.splitext(tool)[0], line)
 
