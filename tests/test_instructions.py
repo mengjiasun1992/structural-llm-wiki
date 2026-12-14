@@ -21,7 +21,7 @@ BUDGETS = {  # words per file; a run loads SKILL.md, a workflow, its steps, shar
     'languages/*.md': 400,  # how to write in a bundled language, read when the wiki writes in it
 }
 TEMPLATE_AND_GUIDE = 1500  # 1400 until the owner raised it (#184)
-BUILD_LOAD = 9400  # 9050 until top down (intro_101's lessons); 9000 until math underneath (the wiki's 101 reviews); SKILL.md, build, its steps, shared.md, shared-guide.md and the largest template with its guide
+BUILD_LOAD = 9500  # 9400 until areas and domain overviews start at tag resolution (#282); 9050 until top down (intro_101's lessons); 9000 until math underneath (the wiki's 101 reviews); SKILL.md, build, its steps, shared.md, shared-guide.md and the largest template with its guide
 QUERY_LOAD = 2500  # SKILL.md and query
 
 

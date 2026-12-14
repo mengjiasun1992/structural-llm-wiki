@@ -2,6 +2,7 @@
 
 - **Status:** proposed and built in this pull request, for the owner to check
 - **Wiki design:** [structural_llm_wiki_design.md](structural_llm_wiki_design.md) §4.4, §4.5.2, §4.5.4, §7.4
+- **When one starts, and domain overviews:** [tag_overview_domains_design.md](tag_overview_domains_design.md) (issue #282)
 
 ## 1. Problem
 

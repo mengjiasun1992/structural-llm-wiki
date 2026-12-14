@@ -34,7 +34,7 @@ Follow `steps/smes.md` for the questions' tags; it says when there's no one to f
 
 ## 6. Narratives
 
-For each question that isn't a reuse, follow `steps/narrative.md`, reading the closest narratives its reading plan lists; don't pause for what they show: when it finds a narrative this build already wrote, expand that one; when it finds another run's unmerged one (`<slug>@<branch>`), write this one and list the pair in the summary's decisions, for the owner to merge or keep.
+Write the overviews `steps/tags.md` §4 started first. For each question that isn't a reuse, follow `steps/narrative.md`, reading the closest narratives its reading plan lists; don't pause for what they show: when it finds a narrative this build already wrote, expand that one; when it finds another run's unmerged one (`<slug>@<branch>`), write this one and list the pair in the summary's decisions, for the owner to merge or keep.
 
 ## 7. Lint
 
@@ -42,4 +42,4 @@ Follow `steps/lint.md` for the narratives this run wrote or updated, inside this
 
 ## 8. Hand off
 
-If the run added a tag, review the tree (`steps/tags.md` §4). Then `sllmwiki publish pr`, which posts the review now that everything is done (no step posts it before). It runs `wiki-check --fix` first and commits the fixes, then the checks (`sllmwiki ci`) unless the wiki's CI runs them; when it refuses over a problem in what the run changed, fix it, commit, and run it again. Reply with the pull request's link, the questions answered and reused, and the decisions left for the owner.
+If the run added a tag, review the tree (`steps/tags.md` §5). Then `sllmwiki publish pr`, which posts the review now that everything is done (no step posts it before). It runs `wiki-check --fix` first and commits the fixes, then the checks (`sllmwiki ci`) unless the wiki's CI runs them; when it refuses over a problem in what the run changed, fix it, commit, and run it again. Reply with the pull request's link, the questions answered and reused, and the decisions left for the owner.

@@ -25,7 +25,7 @@ class LintContext(helpers.WikiTestCase):
                  '## Abstract and Terminology of the narratives sharing a primary tag', '### what-is-alpha',
                  '## Format (sllmwiki narrative-format)', '## Numbers for the aim (sllmwiki narrative-format --stats)',
                  '## Prerequisites (sllmwiki prerequisites propose)', '# lint-context: the wiki',
-                 '## Consistency (sllmwiki wiki-check)', '## Tags (sllmwiki tag-tree review --new leaf-a)']
+                 '## Consistency (sllmwiki wiki-check)', '## Tags (sllmwiki tag-tree review --new leaf-a)', '## Areas (sllmwiki tag-tree domains)']
         self.assertEqual([r.out.index(h) for h in order], sorted(r.out.index(h) for h in order))
         cited = helpers.run('cited-sections.py', ['--root', self.root, helpers.CITED_SLUG]).out.rstrip('\n')
         self.assertIn(cited, r.out)  # each part is that command's own output

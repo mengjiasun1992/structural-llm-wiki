@@ -10,8 +10,9 @@ For each narrative (a slug or a path), under its own heading:
   - narrative-format's findings, then its --stats numbers for grading the aim;
   - its prerequisite candidates and unused prerequisites (sllmwiki
     prerequisites propose).
-Then, once for them all: wiki-check's findings, and sllmwiki tag-tree review --new
-with the narratives' tags.
+Then, once for them all: wiki-check's findings, sllmwiki tag-tree review --new
+with the narratives' tags, and sllmwiki tag-tree domains with each narrative's
+primary tags as a question.
 
 Each part is the named command's own output, so its --help explains it. Lint
 then reads one output rather than running each command in turn, since every
@@ -68,10 +69,12 @@ def main(argv):
             cli.fail(f'no narrative {name}')
         found.append((rel, os.path.splitext(os.path.basename(rel))[0]))
     recorded = manifest.load(root, 'narratives')
-    tags = []
+    tags, questions = [], []
     for rel, slug in found:
         path = os.path.join(root, rel)
-        tags += [t for t in (recorded.get(slug) or {}).get('tags', {}).get('primary') or [] if t not in tags]
+        primary = (recorded.get(slug) or {}).get('tags', {}).get('primary') or []
+        tags += [t for t in primary if t not in tags]
+        questions += ['--question', ','.join(primary)] if primary else []
         print(f'# lint-context: {slug}\n')
         part('Cited sections (sllmwiki cited-sections)', run(cited_sections, [slug, '--root', root] + (['--claims-only'] * args.claims_only)))
         shared = []
@@ -86,4 +89,5 @@ def main(argv):
     part('Consistency (sllmwiki wiki-check)', run(wiki_check, ['--root', root]))
     part(f'Tags (sllmwiki tag-tree review --new {",".join(tags)})',
          run(tag_tree, ['--root', root, 'review'] + (['--new', ','.join(tags)] if tags else [])))
+    part('Areas (sllmwiki tag-tree domains)', run(tag_tree, ['--root', root, 'domains', '--new', ''] + questions))
     return 0

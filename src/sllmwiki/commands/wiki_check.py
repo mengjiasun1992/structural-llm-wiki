@@ -62,6 +62,9 @@ Warnings:
   FIGURE_UNUSED             a figure in narratives/figures/ that no narrative shows
   TERM_NOT_SHARED           a term two or more narratives under a tag overview define in their
                             Terminology that no Glossary holds (lib/tagoverview.py)
+  AREA_WITHOUT_OVERVIEW     3 or more terms defined again across 4 or more narratives meet at a tag
+                            no tag overview covers: start one (sllmwiki tag-tree domains lists
+                            the terms, and more)
   GLOSSARY_DUPLICATE        a term two tag overviews' Glossaries both hold: keep it in one, link it from the other
   TAG_OTHER_ROOT            a tag most of whose narratives sit under another root: a reader may not
                             look for it where it is (sllmwiki tag-tree review lists it, and more)
@@ -75,7 +78,7 @@ errors, 1 with errors, 2 on a usage error.
 import argparse
 import os
 
-from sllmwiki.lib import audience, book, compat, markdownlint, config, figures, footer, language, layout, manifest, mermaid, policy, prerequisites, schema, smes, tagoverview, tagtree, templates, wikiindex, wikiyaml, xrefs
+from sllmwiki.lib import audience, book, compat, domains, markdownlint, config, figures, footer, language, layout, manifest, mermaid, policy, prerequisites, schema, smes, tagoverview, tagtree, templates, wikiindex, wikiyaml, xrefs
 from sllmwiki.lib.layout import Cli
 from sllmwiki.lib.util import dumps, read_bytes, read_text, source_hash
 
@@ -181,6 +184,7 @@ def check(root, fix=False, seen_by=None):
     out += prerequisites.sync(root, fix)[0]  # before the links: a new Appendix renumbers the sections after it
     out += tagoverview.sync(root, fix)[0]
     out += tagoverview.unshared(root)
+    out += domains.unconsolidated(root)
     out += tagoverview.clashes(root)
     out += figures.unused(root)
     out += xrefs.check_all(root, fix)

@@ -20,17 +20,41 @@
                           under one that links to, builds on or needs its narratives,
                           or names it: it may need the tag, at least as supporting
 
+  sllmwiki tag-tree domains [--question <tags>]... [--new a,b]
+                               at tag resolution, the areas the run's questions land
+                               in that need a tag overview (exit 1 when there's
+                               one; docs/tag_overview_domains_design.md). Each
+                               --question gives one question's primary tags; without
+                               any, every area in the wiki (lint). The new tags are
+                               found as for review:
+      DOMAIN_OPEN              a new tag, not a root, no overview covers, with 3 or
+                               more of the questions under it or with children:
+                               write its overview first
+      DOMAIN_GROWING           3 or more terms (Terminology, in no Glossary) defined
+                               again across 4 or more narratives meet at a tag no
+                               overview covers: start its overview
+      DOMAIN_WITHOUT_OVERVIEW  a tag, not a root, two or more of whose children
+                               have an overview and it none: its domain overview,
+                               with its areas in reading order
+      DOMAIN_MISSING           10 or more terms meet only at a root: propose a
+                               domain tag, with the groups of narratives that share
+                               rare terms
+  sllmwiki tag-tree domains --glossary <tag>
+                               the Glossary an overview of the tag would start from:
+                               each term its narratives define, by letter, the
+                               definitions that differ listed under each table
+
 Options: --json for machine-readable output; --root <wiki>.
-Exit code: 0, or 1 for an unknown tag or a review finding, 2 for a usage error.
+Exit code: 0, or 1 for an unknown tag, a review or domains finding, 2 for a usage error.
 """
 
 import argparse
 
-from sllmwiki.lib import tagtree
+from sllmwiki.lib import domains, prerequisites, tagtree
 from sllmwiki.lib.layout import Cli
 from sllmwiki.lib.util import comma_list, dumps
 
-cli = Cli('sllmwiki tag-tree', 'usage: sllmwiki tag-tree tree [--brief] | show <tag> | review')
+cli = Cli('sllmwiki tag-tree', 'usage: sllmwiki tag-tree tree [--brief] | show <tag> | review | domains')
 
 
 def describe(tree, tag):
@@ -51,6 +75,10 @@ def main(argv):
     s.add_argument('tag')
     r = sub.add_parser('review')
     r.add_argument('--new', type=comma_list)
+    d = sub.add_parser('domains')
+    d.add_argument('--question', type=comma_list, action='append')
+    d.add_argument('--new', type=comma_list)
+    d.add_argument('--glossary')
     args = p.parse_args(argv)
     tree = tagtree.load(cli.wiki(args.root))
 
@@ -69,6 +97,9 @@ def main(argv):
         for sme in d['smes']:
             print(f'  sme: {sme}')
         return 0
+
+    if args.command == 'domains':
+        return run_domains(cli.wiki(args.root), tree, args)
 
     if args.command == 'review':
         since = None
@@ -102,4 +133,59 @@ def main(argv):
     for r in rows:
         counts = f'({r["sources"]} sources, {r["narratives"]} narratives)'
         print(f'{"  " * r["depth"]}{r["tag"]} {counts}' + ('' if args.brief else f': {r["description"]}'))
+    return 0
+
+
+def run_domains(root, tree, args):
+    if args.glossary:
+        if args.glossary not in tree.tags:
+            cli.fail(f'no tag {args.glossary}')
+        return print_glossary(root, tree, args.glossary, args.json)
+    if args.new is None:
+        args.new = tagtree.added(root, tree)[0]
+    unknown = sorted({t for t in args.new + [q for qs in args.question or [] for q in qs] if t not in tree.tags})
+    if unknown:
+        cli.usage(f'no tag {", ".join(unknown)}')
+    found = domains.findings(root, tree, args.question, args.new)
+    if args.json:
+        print(dumps([f._asdict() for f in found]))
+        return 1 if found else 0
+    for f in found:
+        print(f'{f.code:<24} {f.message}')
+        if f.code == 'DOMAIN_GROWING':
+            for t in f.data['terms']:
+                print(f'    {t["term"]}: {", ".join(t["narratives"])}')
+        elif f.code == 'DOMAIN_WITHOUT_OVERVIEW':
+            for u in f.data['uses']:
+                print(f'    {u["area"]} uses {u["other"]}\'s terms in {u["uses_other"]:.0%} of its narratives, '
+                      f'the reverse {u["used_by_other"]:.0%}')
+        elif f.code == 'DOMAIN_MISSING':
+            for g in f.data['groups']:
+                print(f'    {len(g["narratives"])} narratives under {", ".join(g["tags"])}: {", ".join(g["terms"])}')
+    print(f'tag-tree domains: {len(found)} finding(s)')
+    return 1 if found else 0
+
+
+def print_glossary(root, tree, tag, as_json):
+    letters = domains.glossary(root, tree, tag)
+    if as_json:
+        print(dumps([{'letter': x, 'terms': [{'term': name, 'differ': differ, 'definitions': [{'narrative': s, 'definition': d} for s, d in defs]}
+                                             for name, defs, differ in terms]} for x, terms in letters]))
+        return 0
+    infos = prerequisites.Infos(root)
+    title = {s: (infos[s].title if infos[s] else s) for _, terms in letters for _, defs, _ in terms for s, _ in defs}
+    print(f'Glossary for a tag overview of {tag}: {sum(len(t) for _, t in letters)} term(s); fill in each Kind, and write one '
+          'definition where they differ')
+    for x, terms in letters:
+        print(f'\n### {x}\n\n| Term | Kind | Definition | Link |\n|---|---|---|---|')
+        for name, defs, _ in terms:
+            s, d = defs[0]
+            print(f'| **{name}** |  | {d} | [{title[s]}]({s}.md) |')
+        differ = [(name, defs) for name, defs, diff in terms if diff]
+        if differ:
+            print('\nDefined differently:')
+            for name, defs in differ:
+                print(f'- {name}:')
+                for s, d in defs:
+                    print(f'  - {s}: {d}')
     return 0

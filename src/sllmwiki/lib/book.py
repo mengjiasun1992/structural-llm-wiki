@@ -376,7 +376,7 @@ def _letters(root, slug):
 
 
 def _contents(root, book, slug, text, pack):
-    """A tag overview's generated list of its narratives as the book has it: in the book's order, each with the part
+    """A tag overview's generated list of its areas and narratives as the book has it: in the book's order, each with the part
     it is in and its owns line, its links rewritten with the others."""
     lines = text.split('\n')
     start = next((i for i, line in enumerate(lines) if line.startswith(metadata.OVERVIEW_START)), None)
@@ -384,7 +384,7 @@ def _contents(root, book, slug, text, pack):
         return text
     end = next((i for i in range(start, len(lines)) if lines[i].strip() == metadata.OVERVIEW_END), start)
     tree = tagoverview._tree(root)
-    covered = set(tagoverview.members(tree).get(slug, []))
+    covered = set(tagoverview.members(tree).get(slug, [])) | set(tagoverview.areas(tree).get(slug, []))
     rows = []
     for c in [c for c in book.order() if c in covered]:
         owns = (tree.narratives.get(c) or {}).get('owns')

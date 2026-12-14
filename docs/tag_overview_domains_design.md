@@ -1,6 +1,6 @@
 # Design: starting tag overviews when tags are resolved
 
-- **Status:** proposed, for the owner to check before it's built (issue #282)
+- **Status:** proposed, and built in this pull request once the owner agreed (issue #282)
 - **Wiki design:** [structural_llm_wiki_design.md](structural_llm_wiki_design.md) §4.2, §4.5.2
 - **Builds on:** [tag_overview_design.md](tag_overview_design.md) (what an overview is),
   [tag_tree_review_design.md](tag_tree_review_design.md) (reviewing the tree)
@@ -118,7 +118,7 @@ behind it, and what it rests on, then exits 1 (0 when there is none):
   tag and picks its members; a group is a hint, since grouping can chain two
   areas through one shared term.
 
-The thresholds are constants in `lib/tagoverview.py` (3 questions, 3 terms,
+The thresholds are constants in `lib/domains.py` (3 questions, 3 terms,
 4 narratives, 10 terms at a root, a group weight of 12), and the JSON carries
 the raw scores, so they can be tuned on other wikis without guessing.
 
@@ -161,7 +161,7 @@ template, so nothing new to learn or check, with:
 
 - **Overview:** one paragraph on what the domain is and how its areas divide it
   (here, the method and the systems that run it), then the areas in reading
-  order, each with its overview's owns line and its number of narratives. The
+  order, each with its overview's owns line, like a narrative in any list. The
   list is generated, like a tag overview's list of narratives. The order comes
   from the one-way use of terms: an area whose narratives use another area's
   Glossary terms far more than the reverse comes after it (10 of 14 against 4
@@ -188,26 +188,31 @@ should need about a third of the 600 words.
 - **`steps/tags.md`:** a new §4, "Check the areas": run `tag-tree domains` with
   each question's primary tags and act on each finding as §3 says, in that
   order. The tree review becomes §5 and the summary §6.
-- **`workflows/build.md` §3:** an overview the step decides on joins the run's
-  plan as its first narrative; §6 writes it before the questions' narratives.
-  §8's pointer moves to `steps/tags.md` §5.
+- **`workflows/build.md`:** §6 writes the overviews `steps/tags.md` §4 started
+  before the questions' narratives, and §8's pointer moves to `steps/tags.md`
+  §5.
 - **`templates/narratives/tag_overview/guide.md`:** a few lines on a domain
   overview: its areas in reading order and only the domain's own terms.
 - **`steps/narrative.md`:** the tag overview bullet keeps its rule for a
   covered tag and drops "or start one … when there is none", which `steps/tags.md` §4 now
   decides.
-- **`steps/lint.md`:** runs `tag-tree domains` and reports its findings.
+- **`steps/lint.md`:** an overview to start is a decision for the owner, like a
+  tag to move. `lint-context` adds a part, "Areas", with `tag-tree domains` run
+  on the narratives' primary tags, so lint reads it with the rest.
+- **`wiki-check`:** `AREA_WITHOUT_OVERVIEW`, a warning on `tags.yaml`, for each
+  growing area in the wiki.
 - **Design doc:** §4.2 (when an overview starts), and the tag overview design
   points to this one.
 
-The word budgets of `steps/tags.md` and `steps/narrative.md` change by a few
-words each; the rest is in the script.
+What a build loads rises from 9,400 to 9,500 words: `steps/tags.md` gains its
+§4 (80 words), and the `tag_overview` guide, the largest template, a paragraph
+on domain overviews (50). `steps/lint.md` stays within its budget.
 
 ## 7. Tests and evals
 
-- **Unit tests,** in `tests/test_tag_tree.py` and `tests/test_tagoverview.py`,
-  on the shared fixture wiki (`tests/helpers.py`), extended with an uncovered
-  tag whose narratives share terms:
+- **Unit tests,** in `tests/test_domains.py`,
+  on the shared fixture wiki (`tests/helpers.py`), each test adding the tags
+  and narratives it needs:
   - each finding fires at its threshold and not one below it;
   - a covered tag, a Glossary term and an abbreviation never count;
   - an area the questions don't land in is left out, and reported without
