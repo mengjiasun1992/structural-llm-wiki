@@ -18,7 +18,7 @@ only about the tree being right.
 
 | Question | Decision | Why |
 |---|---|---|
-| When is the tree reviewed? | At the end of a run that added a tag, once its narratives are written (`steps/tags.md` §4, called from `build` §8) | A new tag's narratives show where it belongs |
+| When is the tree reviewed? | At the end of a run that added a tag, once its narratives are written (`steps/tags.md` §5, called from `build` §8) | A new tag's narratives show where it belongs |
 | What does the script do, and what does the agent do? | `sllmwiki tag-tree review` shows the whole tree and lists the findings; the agent judges each new tag and each finding | Placing a tag is judgment; finding the suspects is counting |
 | Which tags are suspect? | `TAG_NO_PRIMARY`: a leaf that no narrative has as primary. `TAG_OTHER_ROOT`: a tag most of whose narratives have their other primary tags under one other root | These are the issue's two rules. A parent with no narratives of its own isn't flagged, since it groups its children |
 | What about a root added before the field it belongs to? | `TAG_BUILDS_ON_ROOT`: a tag most of whose subtree's narratives link to, build on or need narratives under another root, reported on the highest such tag. The tags step also looks down when it adds a tag | The owner's dry run: `large-language-models` and `ml-workload-math` weren't caught by primary tags alone, because narratives written before a tag existed never got it |

@@ -38,8 +38,10 @@ their text, and spaces, case and the closing punctuation don't count.
   clashes(root)             TERM_NAME_CLASH (error): one name two Glossary rows define differently (a bare word both list
                             after "also:" aside: each row names it precisely); GLOSSARY_DUPLICATE
                             (warning): a term two Glossaries both hold, which belongs in one
-  sync(root, write)         TAG_OVERVIEW_LIST_OUTDATED (error): an overview's generated list of its narratives, in reading
-                            order, each with its owns line, isn't current; with write, rewritten
+  areas(tree)               a domain overview's areas: the overviews nearest under it
+  sync(root, write)         TAG_OVERVIEW_LIST_OUTDATED (error): an overview's generated list, its areas in reading order
+                            (lib/domains.py) then its narratives in reading order, each with its owns line, isn't
+                            current; with write, rewritten
 """
 
 import os
@@ -232,6 +234,23 @@ def members(tree):
         overview = next((by_tag[t] for t in [home] + tree.ancestors(home) if t in by_tag), None)
         if overview:
             out[overview].append(slug)
+    return out
+
+
+def areas(tree):
+    """{overview slug: [the overviews nearest under it]}: a domain overview's areas, each an overview whose tag's nearest
+    ancestor with an overview is its tag (docs/tag_overview_domains_design.md)."""
+    found = overviews(tree.narratives)
+    by_tag = {}
+    for slug, tag in sorted(found.items()):
+        by_tag.setdefault(tag, slug)
+    out = {slug: [] for slug in found}
+    for slug, tag in sorted(found.items()):
+        if tag not in tree.tags or by_tag.get(tag) != slug:
+            continue
+        above = next((by_tag[t] for t in tree.ancestors(tag) if t in by_tag), None)
+        if above:
+            out[above].append(slug)
     return out
 
 
@@ -447,8 +466,9 @@ def unshared(root):
     return out
 
 
-def _region(tree, slugs, infos, pack):
-    """The generated list's lines: the narratives in reading order, each with its owns line (or first key takeaway)."""
+def _region(tree, slugs, infos, pack, first=()):
+    """The generated list's lines: first (a domain overview's areas, in their order), then the narratives in reading
+    order, each with its owns line (or first key takeaway)."""
     homes = readingorder.homes(tree)
     place = {t: i for i, (_, t) in enumerate(tree.walk())}
     needs = prerequisites.graph(tree.narratives)
@@ -458,7 +478,8 @@ def _region(tree, slugs, infos, pack):
         return (place.get(homes.get(s), 0), readingorder.template_rank((tree.narratives[s] or {}).get('template')), infos[s].title.casefold(), s)
 
     lines = []
-    for i, s in enumerate(readingorder.topological(found, needs, key), 1):
+    listed = [s for s in first if infos[s]] + readingorder.topological(found, needs, key)
+    for i, s in enumerate(listed, 1):
         info = infos[s]
         line = (tree.narratives[s] or {}).get('owns') or info.takeaway
         about = pack.t(prerequisites.ABOUT).replace('{n}', str(info.minutes))
@@ -485,13 +506,16 @@ def sync(root, write=False):
     tree = _tree(root)
     infos = prerequisites.Infos(root)
     default = config.get(root).settings['language']
+    from . import domains
     findings, changed, before = [], [], {}
+    nested = areas(tree)
     for overview, slugs in sorted(members(tree).items()):
         rel = f'{layout.NARRATIVES}/{overview}.md'
         if not infos[overview]:
             continue
         text = read_text(os.path.join(root, rel))
-        new = render(text, _region(tree, slugs, infos, language.for_narrative(text, default)[1]))
+        first = domains.area_order(root, tree, nested[overview])[0] if nested.get(overview) else []
+        new = render(text, _region(tree, slugs, infos, language.for_narrative(text, default)[1], first))
         if new == text:
             continue
         if write:
@@ -499,8 +523,8 @@ def sync(root, write=False):
             write_text(os.path.join(root, rel), new)
             changed.append(rel)
         else:
-            findings.append(('error', 'TAG_OVERVIEW_LIST_OUTDATED', rel, f'{overview}: the list of the narratives it covers is out of '
-                                                                         'date (wiki-check --fix rewrites it)'))
+            findings.append(('error', 'TAG_OVERVIEW_LIST_OUTDATED', rel, f'{overview}: the list of its areas and the narratives it '
+                                                                         'covers is out of date (wiki-check --fix rewrites it)'))
     if before:
         manifest.repin(root, before)
     return findings, changed

@@ -8,6 +8,8 @@
 
 A tag overview answers no question of its own: it is what the narratives under a parent tag share (`shared.md`, Shared context). It covers its first primary tag and every tag under it, so record that tag first (`--primary <parent tag>`); a narrative belongs to the overview of its own tag or its nearest ancestor that has one. Title it "What do the narratives on <tag> share?".
 
+**A domain overview** sits on a tag whose children's overviews are its areas (`DOMAIN_WITHOUT_OVERVIEW`). Its Overview says how the areas divide the domain, in a third of the budget; its list puts them first, in order. Its Glossary holds only the domain's own terms; a shared one stays in the area that introduces it.
+
 ## Voice and tone
 
 Present tense, neutral: a reference, not a story. Definitions in the defining source's own terms where they are exact.

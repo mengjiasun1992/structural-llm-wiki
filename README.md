@@ -36,6 +36,8 @@ What the wiki does about it:
 - **Knowledge compounds.** One narrative per question, kept in git. A new answer builds on what the wiki already explains, and the next person who asks gets the reviewed answer.
 - **Answers stay true.** Each narrative records the source versions it read. When code or a doc changes, exactly the narratives that rest on it are flagged.
 - **It teaches.** Each answer's shape fits its question, and each answer is written for a reader new to the topic. You can describe your own kind of answer, such as a postmortem or a ten-minute primer on a paper.
+- **It reads in order.** Each narrative says what to read before it and where to go next, and the index gives each area a reading path. The terms and examples an area's narratives share are defined once, in its tag overview. A run starts the overview as soon as the area needs one, instead of leaving you to consolidate later.
+- **One answer per idea.** Before writing, a run finds the narratives that already cover its question. It asks you whether to expand one, merge two or write a new one, so the wiki doesn't fill with near-duplicates.
 - **It knows who to ask.** Each topic lists the people behind its code and docs, with the evidence from git history and code owners, never scored or ranked.
 - **A book with every release.** Each release attaches the whole wiki as a PDF, an EPUB or one HTML file. Its chapters come in teaching order, with diagrams and math drawn as on GitHub. The book is an onboarding pack, current as of that day.
 
@@ -45,7 +47,9 @@ The wiki is plain Markdown and YAML in git. You can browse it on GitHub, open it
 
 ## Setup
 
-You need an agent that runs [Agent Skills](https://agentskills.io), such as [Claude Code](https://docs.claude.com/en/docs/claude-code), plus git and Python 3.9 or later. The first run installs the rest. It puts the plugin's code, the [`sllmwiki` package](https://pypi.org/project/sllmwiki/), into the plugin's own folder, and installs anything missing with your package manager. We recommend [`gh`](https://cli.github.com), signed in: it opens the pull requests. Without `gh`, the skill prints a link to open each pull request yourself. The wiki's continuous integration (CI) checks and its book need the wiki hosted on GitHub.
+You need an agent that runs [Agent Skills](https://agentskills.io), such as [Claude Code](https://docs.claude.com/en/docs/claude-code), plus git and Python 3.9 or later. The plugin's code is the [`sllmwiki` package](https://pypi.org/project/sllmwiki/). The first run offers to install it into the plugin's own folder, and it installs the package, or any tool that's missing, only when you say yes.
+
+The wiki can live on any git host. `init` asks how your host takes a review, such as `gh pr create` on GitHub, and each run posts its pull request with that command. Without one, a run pushes its branch and hands you the title and description to post yourself. On GitHub, the wiki's continuous integration (CI) checks and the release workflow that attaches the book run on GitHub Actions. Elsewhere, a run runs the same checks (`sllmwiki ci`) before it posts, and a release uses your host's command.
 
 1. Create an empty repository (for example `project-foobar-sllmwiki`), clone it and start Claude Code in it.
 2. Install the plugin into it:
@@ -55,7 +59,7 @@ You need an agent that runs [Agent Skills](https://agentskills.io), such as [Cla
    claude plugin install sllmwiki@structural-llm-wiki --scope project
    ```
 
-3. Run `/sllmwiki:init`. It asks your preferences (language, source policy, the book), lays out the wiki, installs its CI checks and makes the first commit. Rerun it after a plugin update.
+3. Run `/sllmwiki:init`. It asks your preferences (how reviews are posted, language, source policy, the book), lays out the wiki, installs its CI checks and makes the first commit. Rerun it after a plugin update.
 4. Ask your first questions: `/sllmwiki:build "How does our gateway route requests?" "Why does it retry?"`
 
 **Join a wiki:** open the wiki in Claude Code and accept the plugin it offers. The wiki's README, which `init` writes, says the rest.
@@ -63,7 +67,7 @@ You need an agent that runs [Agent Skills](https://agentskills.io), such as [Cla
 **Other agents** (Codex, Cursor, Copilot): add the skill with the [`skills` CLI](https://skills.sh), `npx skills add mengjiasun1992/structural-llm-wiki -g`. Then install the package with `pipx install sllmwiki`, at the version the skill's `SKILL.md` names. After that, ask in your own words ("lint the gateway narratives").
 
 <details>
-<summary>Installing git, Python and gh</summary>
+<summary>Installing git, Python and, for GitHub, gh</summary>
 
 ```bash
 brew install git python gh                                   # macOS
@@ -97,18 +101,18 @@ An LLM writes the narratives. Every claim is cited, but review each pull request
 
 ## Design
 
-[docs/structural_llm_wiki_design.md](docs/structural_llm_wiki_design.md) has the architecture and the decisions behind it. [docs/book_design.md](docs/book_design.md) describes the book that a release attaches. [docs/skill_execution_plan.md](docs/skill_execution_plan.md) and [docs/book_execution_plan.md](docs/book_execution_plan.md) say how each was built.
+[docs/structural_llm_wiki_design.md](docs/structural_llm_wiki_design.md) has the architecture and the decisions behind it. [docs/book_design.md](docs/book_design.md) describes the book that a release attaches. The other designs in [docs/](docs/) each record one larger change, such as [tag overviews](docs/tag_overview_design.md) and [a wiki on any git host](docs/any_git_host_design.md). [docs/skill_execution_plan.md](docs/skill_execution_plan.md) and [docs/book_execution_plan.md](docs/book_execution_plan.md) say how each was built.
 
 ## Developing
 
 ```text
 plugin/                the plugin: instructions only
-├── skills/sllmwiki/   the skill: SKILL.md, workflows/, steps/
+├── skills/sllmwiki/   the skill: SKILL.md, workflows/, steps/, narratives/ (the writing guides), languages/
 └── commands/          Claude Code commands: init, query, build, release
-src/sllmwiki/          the sllmwiki package: every command, lib/, templates/
+src/sllmwiki/          the sllmwiki package: every command, lib/, templates/ (what init installs, the book)
 tests/                 unit tests for the package
 src/actions/           the GitHub actions a wiki's CI calls
-src/tools/             development and CI tools (eval-plugin.sh, bump-version, check-yaml, check-book)
+src/tools/             development and CI tools (eval-plugin.sh, eval-stats, bump-version, check-yaml, check-book, pypi-readme)
 evals/                 behavior evals, run through src/tools/eval-plugin.sh
 docs/                  the manual, the designs, their plans, and their figures
 ```

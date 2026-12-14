@@ -54,7 +54,7 @@ class Command(helpers.WikiTestCase):
                                                  '  leaf-b (1 sources, 0 narratives): Second leaf, about beta caching\n'))
         self.assertEqual(self.tree('tree', '--brief').out.split('\n')[1], '  leaf-a (2 sources, 1 narratives)')
         rows = json.loads(self.tree('--json', 'tree').out)
-        self.assertEqual(rows[1], {'tag': 'leaf-a', 'depth': 1, 'description': 'First leaf, about alpha systems', 'sources': 2, 'narratives': 1})
+        self.assertEqual(rows[1], {'tag': 'leaf-a', 'depth': 1, 'description': 'First leaf, about alpha systems', 'sources': 2, 'narratives': 1, 'overview': None})
 
     def test_show(self):
         out = self.tree('show', 'leaf-a').out

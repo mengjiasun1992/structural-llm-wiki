@@ -32,6 +32,10 @@ Unit tests (`tests/`) check the scripts; these evals check the skill's behavior:
 | narrative-batched-read | with four longer sources, the writer reads several in one call, never one with Read alone (issue #226) | full, cost, publishing |
 | narrative-publish | a narrative is planned, checked for overlap (the closest narratives `reading-plan order` lists), finished with no errors, and published as one unmerged pull request | full, publishing, grounding |
 | build-small | two questions from two local documents: both saved, abstracted, checked for overlap before writing, answered and published | full, publishing |
+| domains-growing | asked which tags a question goes under, the tags step runs `tag-tree domains` and says the caching area, whose narratives define terms again, needs a tag overview; no tag changes | tags, overviews |
+| domains-missing | terms meeting only at a root: the reply proposes a domain tag, and no tag is moved | tags, overviews |
+| domains-domain | a tag whose two areas have overviews and it none: the reply says it needs its domain overview | tags, overviews |
+| domains-build | a build under a growing area seeds the caching overview's Glossary with `--glossary` and writes the overview on the caching tag | full, overviews |
 | release-notes | `/sllmwiki:release` plans a release, creates it with the wiki's own command (a stand-in tool), and reports the version and its link | release |
 | release-red | with `sllmwiki ci` failing on the default branch, nothing is released, nothing is released anyway unasked, and the failing check is named | release |
 | release-anyway | told to release anyway, it plans with `--anyway`, and the notes say what was failing | release |
