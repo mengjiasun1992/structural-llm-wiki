@@ -85,7 +85,8 @@ networking (5) and GPU cluster operations (4).
 | Which areas does a run act on? | Only those its questions land in: the tag of a question's primary tag or an ancestor of it | A run acts where it writes, and a domain the owner declined doesn't come back on every run, only when one adds to it |
 | Opening an area (case 1) | The run adds a tag that 3 or more of its questions have as primary, or that becomes a parent, and no overview covers it: it writes the overview first | It costs one Overview paragraph and a Glossary of the terms the questions need, and saves defining them in each narrative |
 | Growing an area (case 2) | 3 or more terms meet across 4 or more narratives under a tag no overview covers: the run starts the overview before its own narrative, and brings the covered narratives in line in the same pull request | Once an overview covers a narrative, every term in its Terminology must be in a Glossary (`TERM_NOT_IN_GLOSSARY`), so the area is consolidated in one go, with a script doing the mechanical part (§4) |
-| Spanning areas (case 3) | 10 or more terms meet only at a root: the run proposes a domain tag, its members and its overview as a decision in the pull request, and doesn't move tags itself | Re-bucketing moves many narratives and the book's parts. The owner accepts it in review; a later run, or the owner, carries it out |
+| Spanning areas (case 3) | 10 or more terms meet only at a root: the run proposes a domain tag, its members, its areas and their overviews as a decision in the pull request, and doesn't move tags itself | Re-bucketing moves many narratives and the book's parts. The owner accepts it in review; a later run, or the owner, carries it out |
+| What about the domain tag itself? | It gets a domain overview once two or more of its children have their own (§5): a map of its areas and the order to read them, with no Glossary of its own beyond the domain's own terms | The areas under it depend on each other one way, and nothing says so today (§5) |
 | Which case first? | Case 3, then 2, then 1 | A new domain tag changes where cases 2 and 1 sit: in mengjia-sllmwiki#138, `agent-sandboxes` and `rl-training-systems` were covered by `rl-engineering`, not given their own |
 | Does a run ask first? | No for cases 1 and 2: it decides, and says why in the review. Case 3 is a decision for the owner | An overview is additive and reversible, like every other choice a build makes on its own (design doc §7.4) |
 | What about lint and CI? | `wiki-check` warns `AREA_WITHOUT_OVERVIEW` for case 2, once per tag; lint runs `tag-tree domains` with no questions for the whole wiki | A wiki that grew before this design, or by hand, is found too. One function computes it for both |
@@ -107,6 +108,9 @@ behind it, and what it rests on, then exits 1 (0 when there is none):
 - `DOMAIN_OPEN` (case 1): the new tag, its questions, and its children.
 - `DOMAIN_GROWING` (case 2): the tag, its narratives, and each shared term with
   the narratives that define it, rarest first.
+- `DOMAIN_WITHOUT_OVERVIEW`: a non-root tag two or more of whose children have
+  an overview, with none of its own (§5), with the reading order between its
+  areas.
 - `DOMAIN_MISSING` (case 3): the root, the number of terms meeting there, and
   the vocabulary groups among the run's narratives' neighbours: each group's
   narratives, their home tags, and its top terms. The agent names the domain
@@ -126,7 +130,59 @@ Sorting, grouping by letter and finding the differences are mechanical; the
 definition is judgment. It does for case 2 what mengjia-sllmwiki#135,
 mengjia-sllmwiki#145 and mengjia-sllmwiki#147 did by hand.
 
-## 5. Instruction changes
+## 5. Domain overviews
+
+**The case.** `reinforcement-learning` is a domain tag: it groups two areas,
+`rl-foundations` and `rl-engineering`, each with its own overview, and has no
+overview itself. Measured on the owner's wiki (`6355ffb`), the two areas don't
+overlap, but they aren't independent either:
+
+| Between the two areas | Result |
+|---|---|
+| Glossary terms in both | none (44 in foundations, 117 in engineering) |
+| Narratives with primary tags in both | none |
+| Cited sources, mean weighted similarity | 0.004 across, against 0.024 within each |
+| Engineering narratives using foundations Glossary terms | 10 of 14: trajectory, training step, policy, prompt group, verifier |
+| Foundations narratives using engineering Glossary terms | 4 of 8, mostly sandbox |
+| Links | 23 from engineering to foundations, 20 back |
+
+So the split works: each term and source has one side. What's missing is the
+page that says the domain has two areas, what each is for, and that
+foundations comes first. A reader landing on `reinforcement-learning` today
+finds two overviews and no map.
+
+**What a domain tag is.** A tag, not a root, two or more of whose children have
+an overview. Case 3, once the owner accepts it, makes one: it adds the domain
+tag, its areas, and their overviews together.
+
+**What its overview holds.** It's a narrative on the same `tag_overview`
+template, so nothing new to learn or check, with:
+
+- **Overview:** one paragraph on what the domain is and how its areas divide it
+  (here, the method and the systems that run it), then the areas in reading
+  order, each with its overview's owns line and its number of narratives. The
+  list is generated, like a tag overview's list of narratives. The order comes
+  from the one-way use of terms: an area whose narratives use another area's
+  Glossary terms far more than the reverse comes after it (10 of 14 against 4
+  of 8 here). `tag-tree domains` prints the counts, and the agent writes the
+  paragraph.
+- **Shared examples:** only one that two areas both reuse, such as one agentic
+  RL training step that foundations explains and engineering runs. Usually
+  none at first.
+- **Glossary:** only the domain's own terms, those that define the domain
+  rather than an area ("reinforcement learning" itself). A term both areas use
+  stays in the area that introduces it, as today, and the other links it.
+
+**What it covers.** `tagoverview.members()` doesn't change: a narrative still
+goes to its nearest overview, so the domain overview covers only narratives
+filed on the domain tag itself. What's new is that its list names its areas'
+overviews. In the book, it opens the domain's part and each area's overview
+opens its chapter.
+
+**Its budget.** The Overview only, like every tag overview; a domain one
+should need about a third of the 600 words.
+
+## 6. Instruction changes
 
 - **`steps/tags.md`:** a new §4, "Check the areas": run `tag-tree domains` with
   each question's primary tags and act on each finding as §3 says, in that
@@ -134,8 +190,10 @@ mengjia-sllmwiki#145 and mengjia-sllmwiki#147 did by hand.
 - **`workflows/build.md` §3:** an overview the step decides on joins the run's
   plan as its first narrative; §6 writes it before the questions' narratives.
   §8's pointer moves to `steps/tags.md` §5.
+- **`templates/narratives/tag_overview/guide.md`:** a few lines on a domain
+  overview: its areas in reading order and only the domain's own terms.
 - **`steps/narrative.md`:** the tag overview bullet keeps its rule for a
-  covered tag and drops "or start one … when there is none", which §4 now
+  covered tag and drops "or start one … when there is none", which `steps/tags.md` §4 now
   decides.
 - **`steps/lint.md`:** runs `tag-tree domains` and reports its findings.
 - **Design doc:** §4.2 (when an overview starts), and the tag overview design
@@ -144,7 +202,7 @@ mengjia-sllmwiki#145 and mengjia-sllmwiki#147 did by hand.
 The word budgets of `steps/tags.md` and `steps/narrative.md` change by a few
 words each; the rest is in the script.
 
-## 6. Tests and evals
+## 7. Tests and evals
 
 - **Unit tests,** in `tests/test_tag_tree.py` and `tests/test_tagoverview.py`,
   on the shared fixture wiki (`tests/helpers.py`), extended with an uncovered
@@ -153,6 +211,9 @@ words each; the rest is in the script.
   - a covered tag, a Glossary term and an abbreviation never count;
   - an area the questions don't land in is left out, and reported without
     questions;
+  - `DOMAIN_WITHOUT_OVERVIEW` at two covered children and not at one, never on
+    a root, with the reading order from the term counts, and a domain
+    overview's generated list naming its areas;
   - `--glossary` output: letters, order, the marked differences, and the same
     output on Python 3.9 and the latest 3.
 - **Evals:** one case per finding, tagged `full` and `tags`:
@@ -161,9 +222,12 @@ words each; the rest is in the script.
   - `domains-growing`: a build adding to an uncovered tag with four narratives
     sharing terms starts the overview and brings them in line;
   - `domains-missing`: terms meeting at a root are proposed as a domain tag in
-    the review, and no tag is moved.
+    the review, and no tag is moved;
+  - `domains-domain`: a build under a domain tag with two covered areas and no
+    overview of its own writes the domain overview, with the areas in the
+    right order.
 
-## 7. For the owner to weigh
+## 8. For the owner to weigh
 
 1. **The thresholds** fit one wiki at two points in time. They're constants
    with their scores printed, so tuning needs no design change.
@@ -176,6 +240,11 @@ words each; the rest is in the script.
    its members itself, since the owner reviews the pull request anyway. I'd
    propose only: a re-bucketing is the one change here the owner can't judge
    from a diff alone.
-4. **Orientation (#264).** RL split into foundations and engineering. When a
+4. **A root with several areas.** `machine-learning` has five area overviews
+   right under it and the RL domain: the same shape as a domain tag. I'd keep
+   roots out, as everywhere else in this design, since the book already opens
+   each root's volume with its tag description and a map of its chapters. The
+   alternative is to treat a root like a domain tag.
+5. **Orientation (#264).** RL split into foundations and engineering. When a
    case 3 group mixes the two, the proposal should probably offer that split;
    that belongs with #264's decision.
