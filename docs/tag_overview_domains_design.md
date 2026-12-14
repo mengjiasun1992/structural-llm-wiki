@@ -87,6 +87,7 @@ networking (5) and GPU cluster operations (4).
 | Growing an area (case 2) | 3 or more terms meet across 4 or more narratives under a tag no overview covers: the run starts the overview before its own narrative, and brings the covered narratives in line in the same pull request | Once an overview covers a narrative, every term in its Terminology must be in a Glossary (`TERM_NOT_IN_GLOSSARY`), so the area is consolidated in one go, with a script doing the mechanical part (§4) |
 | Spanning areas (case 3) | 10 or more terms meet only at a root: the run proposes a domain tag, its members, its areas and their overviews as a decision in the pull request, and doesn't move tags itself | Re-bucketing moves many narratives and the book's parts. The owner accepts it in review; a later run, or the owner, carries it out |
 | What about the domain tag itself? | It gets a domain overview once two or more of its children have their own (§5): a map of its areas and the order to read them, with no Glossary of its own beyond the domain's own terms | The areas under it depend on each other one way, and nothing says so today (§5) |
+| Does a root get a domain overview? | No, even with several areas under it, as `machine-learning` has | The owner's decision on this pull request. The book already opens each root's volume with its tag description and a map of its chapters |
 | Which case first? | Case 3, then 2, then 1 | A new domain tag changes where cases 2 and 1 sit: in mengjia-sllmwiki#138, `agent-sandboxes` and `rl-training-systems` were covered by `rl-engineering`, not given their own |
 | Does a run ask first? | No for cases 1 and 2: it decides, and says why in the review. Case 3 is a decision for the owner | An overview is additive and reversible, like every other choice a build makes on its own (design doc §7.4) |
 | What about lint and CI? | `wiki-check` warns `AREA_WITHOUT_OVERVIEW` for case 2, once per tag; lint runs `tag-tree domains` with no questions for the whole wiki | A wiki that grew before this design, or by hand, is found too. One function computes it for both |
@@ -240,11 +241,6 @@ words each; the rest is in the script.
    its members itself, since the owner reviews the pull request anyway. I'd
    propose only: a re-bucketing is the one change here the owner can't judge
    from a diff alone.
-4. **A root with several areas.** `machine-learning` has five area overviews
-   right under it and the RL domain: the same shape as a domain tag. I'd keep
-   roots out, as everywhere else in this design, since the book already opens
-   each root's volume with its tag description and a map of its chapters. The
-   alternative is to treat a root like a domain tag.
-5. **Orientation (#264).** RL split into foundations and engineering. When a
+4. **Orientation (#264).** RL split into foundations and engineering. When a
    case 3 group mixes the two, the proposal should probably offer that split;
    that belongs with #264's decision.
