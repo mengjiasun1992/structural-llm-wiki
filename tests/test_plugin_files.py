@@ -1,5 +1,6 @@
-"""What the plugin directory accepts in a plugin's files: none over 5 MiB, and every one either plain text the
-security scan can read or an image whose extension matches its format (docs/structural_llm_wiki_design.md §11)."""
+"""What the plugin directory accepts in a plugin's files: none over 5 MiB, every one either plain text the security
+scan can read or an image whose extension matches its format, and in the plugin's folder only the types it takes from
+an unverified organization (docs/structural_llm_wiki_design.md §11)."""
 
 import os
 import subprocess
@@ -8,7 +9,11 @@ import unittest
 import helpers
 
 LIMIT = 5 * 1024 * 1024  # the directory refuses a file this size or larger
-IMAGES = {'.png': b'\x89PNG\r\n\x1a\n', '.jpg': b'\xff\xd8\xff', '.jpeg': b'\xff\xd8\xff', '.gif': b'GIF8'}
+IMAGES = {'.png': b'\x89PNG\r\n\x1a\n', '.jpg': b'\xff\xd8\xff', '.jpeg': b'\xff\xd8\xff', '.gif': b'GIF8', '.webp': b'RIFF',
+          '.ico': b'\x00\x00\x01\x00'}
+# The only types the directory takes in a plugin from an unverified organization: Markdown, text, JSON, YAML and the
+# images above. It refused 1.7.2 over a .markdownlint.jsonc in plugin/.
+ACCEPTED = {'.md', '.txt', '.json', '.yaml', '.yml'} | set(IMAGES)
 
 
 def tracked():
@@ -42,6 +47,17 @@ class PluginFiles(unittest.TestCase):
                 unreadable.append(f'{f}: holds NUL bytes')
         self.assertEqual(unreadable, [], 'the directory\'s scan reads only plain text and real images; a binary, '
                                          'bytecode or packed file holds the plugin for review')
+
+
+    def test_the_plugin_holds_only_accepted_types(self):
+        refused = [f for f in tracked() if f.startswith('plugin/') and os.path.splitext(f)[1].lower() not in ACCEPTED]
+        self.assertEqual(refused, [], 'the plugin directory takes only Markdown, text, JSON, YAML and images in plugin/: '
+                                      'convert the file (a .jsonc config to .yaml) or keep it outside plugin/')
+
+    def test_the_type_check_sees_a_refused_file(self):
+        self.assertNotIn('.jsonc', ACCEPTED)
+        self.assertNotIn('', ACCEPTED)  # a file with no extension is refused too
+        self.assertTrue({'.md', '.json', '.yaml', '.png'} <= ACCEPTED)
 
 
 if __name__ == '__main__':

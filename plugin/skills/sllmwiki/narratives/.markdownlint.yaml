@@ -1,0 +1,6 @@
+# The repository's rules, except that the skeletons' <placeholder> text, which
+# markdownlint reads as inline HTML, is allowed here: a narrative replaces it.
+# YAML, not JSONC: the plugin directory accepts only Markdown, text, JSON, YAML
+# and images in a plugin from an unverified organization.
+extends: ../../../../.markdownlint.jsonc
+MD033: false
