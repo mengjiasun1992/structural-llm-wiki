@@ -128,7 +128,11 @@ Terminology of the narratives it would cover, A to Z under its letter, with each
 narrative's definition and citations. A term defined differently in two
 narratives is marked for the agent, which writes the one canonical definition.
 Sorting, grouping by letter and finding the differences are mechanical; the
-definition is judgment. It does for case 2 what mengjia-sllmwiki#135,
+definition is judgment. A build gets it with the findings, from the one call it
+makes (`--glossary --question …`), so it never needs a second command to skip,
+`reading-plan order` ends with the areas still waiting for an overview, and
+`finish-narrative` refuses a new narrative in one until that overview is
+recorded, so a run that skipped the check can't skip the overview. It does for case 2 what mengjia-sllmwiki#135,
 mengjia-sllmwiki#145 and mengjia-sllmwiki#147 did by hand.
 
 ## 5. Domain overviews

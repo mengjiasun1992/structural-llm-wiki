@@ -22,13 +22,15 @@
                           under one that links to, builds on or needs its narratives,
                           or names it: it may need the tag, at least as supporting
 
-  sllmwiki tag-tree domains [--question <tags>]... [--new a,b]
+  sllmwiki tag-tree domains [--glossary] [--question <tags>]... [--new a,b]
                                at tag resolution, the areas the run's questions land
                                in that need a tag overview (exit 1 when there's
                                one; docs/tag_overview_domains_design.md). Each
                                --question gives one question's primary tags; without
-                               any, every area in the wiki (lint). The new tags are
-                               found as for review:
+                               any, every area in the wiki (lint). --glossary adds,
+                               under each DOMAIN_GROWING, the Glossary its overview
+                               starts from (as --glossary <tag> prints it). The new
+                               tags are found as for review:
       DOMAIN_OPEN              a new tag, not a root, no overview covers, with 3 or
                                more of the questions under it or with children:
                                write its overview first
@@ -89,7 +91,7 @@ def main(argv):
     d = sub.add_parser('domains')
     d.add_argument('--question', type=comma_list, action='append')
     d.add_argument('--new', type=comma_list)
-    d.add_argument('--glossary')
+    d.add_argument('--glossary', nargs='?', const=True, metavar='TAG')
     args = p.parse_args(argv)
     tree = tagtree.load(cli.wiki(args.root))
 
@@ -151,7 +153,7 @@ def main(argv):
 
 
 def run_domains(root, tree, args):
-    if args.glossary:
+    if isinstance(args.glossary, str):
         if args.glossary not in tree.tags:
             cli.fail(f'no tag {args.glossary}')
         return print_glossary(root, tree, args.glossary, args.json)
@@ -161,14 +163,17 @@ def run_domains(root, tree, args):
     if unknown:
         cli.usage(f'no tag {", ".join(unknown)}')
     found = domains.findings(root, tree, args.question, args.new)
+    seed = {f.tag for f in found if args.glossary and f.code == 'DOMAIN_GROWING'}
     if args.json:
-        print(dumps([f._asdict() for f in found]))
+        print(dumps([dict(f._asdict(), **({'glossary': glossary_json(root, tree, f.tag)} if f.tag in seed else {})) for f in found]))
         return 1 if found else 0
     for f in found:
         print(f'{f.code:<24} {f.message}')
         if f.code == 'DOMAIN_GROWING':
             for t in f.data['terms']:
                 print(f'    {t["term"]}: {", ".join(t["narratives"])}')
+            if f.tag in seed:
+                print('\n' + '\n'.join(glossary_lines(root, tree, f.tag)) + '\n')
         elif f.code == 'DOMAIN_WITHOUT_OVERVIEW':
             for u in f.data['uses']:
                 print(f'    {u["area"]} uses {u["other"]}\'s terms in {u["uses_other"]:.0%} of its narratives, '
@@ -181,25 +186,31 @@ def run_domains(root, tree, args):
 
 
 def print_glossary(root, tree, tag, as_json):
+    print(dumps(glossary_json(root, tree, tag)) if as_json else '\n'.join(glossary_lines(root, tree, tag)))
+    return 0
+
+
+def glossary_json(root, tree, tag):
+    return [{'letter': x, 'terms': [{'term': name, 'differ': differ, 'definitions': [{'narrative': s, 'definition': d} for s, d in defs]}
+                                    for name, defs, differ in terms]} for x, terms in domains.glossary(root, tree, tag)]
+
+
+def glossary_lines(root, tree, tag):
+    """The Glossary an overview of tag starts from, as markdown tables under a line saying what to fill in."""
     letters = domains.glossary(root, tree, tag)
-    if as_json:
-        print(dumps([{'letter': x, 'terms': [{'term': name, 'differ': differ, 'definitions': [{'narrative': s, 'definition': d} for s, d in defs]}
-                                             for name, defs, differ in terms]} for x, terms in letters]))
-        return 0
     infos = prerequisites.Infos(root)
     title = {s: (infos[s].title if infos[s] else s) for _, terms in letters for _, defs, _ in terms for s, _ in defs}
-    print(f'Glossary for a tag overview of {tag}: {sum(len(t) for _, t in letters)} term(s); fill in each Kind, and write one '
-          'definition where they differ')
+    out = [f'Glossary for a tag overview of {tag}: {sum(len(t) for _, t in letters)} term(s); fill in each Kind, and write one '
+           'definition where they differ']
     for x, terms in letters:
-        print(f'\n### {x}\n\n| Term | Kind | Definition | Link |\n|---|---|---|---|')
+        out.append(f'\n### {x}\n\n| Term | Kind | Definition | Link |\n|---|---|---|---|')
         for name, defs, _ in terms:
             s, d = defs[0]
-            print(f'| **{name}** |  | {d} | [{title[s]}]({s}.md) |')
+            out.append(f'| **{name}** |  | {d} | [{title[s]}]({s}.md) |')
         differ = [(name, defs) for name, defs, diff in terms if diff]
         if differ:
-            print('\nDefined differently:')
+            out.append('\nDefined differently:')
             for name, defs in differ:
-                print(f'- {name}:')
-                for s, d in defs:
-                    print(f'  - {s}: {d}')
-    return 0
+                out.append(f'- {name}:')
+                out.extend(f'  - {s}: {d}' for s, d in defs)
+    return out
