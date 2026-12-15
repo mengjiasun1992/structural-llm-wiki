@@ -183,7 +183,7 @@ Set `obsidian = true` and rerun `/sllmwiki:init`. Then open `sllmwiki/` as a vau
 
 ## 11. Teams, updates and other agents
 
-**Join a wiki.** Clone it and start Claude Code inside. Trust the folder, and accept the `sllmwiki` plugin the repository offers. `init` records the plugin in the wiki's `.claude/settings.json`. The wiki's README, which `init` writes, says what to run when no offer appears and how other agents join. Your first `sllmwiki` command offers to install the plugin's code.
+**Join a wiki.** Clone it and start Claude Code inside. Trust the folder, and accept the `sllmwiki` plugin the repository offers. `init` records the plugin in the wiki's `.claude/settings.json`. The wiki's README, which `init` writes, says what to run when no offer appears and how other agents join. Add the plugin's code with `pipx install sllmwiki` (the wiki's README says so too); your first `sllmwiki` command checks its version.
 
 **Update the plugin.** Rerunning `/sllmwiki:init` offers to upgrade. On a yes, it runs `claude plugin marketplace update structural-llm-wiki && claude plugin update sllmwiki@structural-llm-wiki`; then restart. After a plugin update, rerun `/sllmwiki:init`: it brings the wiki's layout, continuous integration (CI) checks and release workflow up to date in a pull request, and keeps the wiki's own files.
 
@@ -208,9 +208,9 @@ The scripts enforce what they can. These rules are a cautious default, not legal
 
 **Does the wiki have to be on GitHub?** No. Any git host works: `init` asks for the command your host takes to post a review and to create a release. A run then runs the wiki's checks itself before posting (`sllmwiki ci`). The ready-made CI workflows and the book's release workflow are for GitHub Actions. Without a command, or without a remote, a run keeps its commits on its branch and gives you the description to post.
 
-**What does the plugin install?** Only what you say yes to. Its code is the [`sllmwiki` package](https://pypi.org/project/sllmwiki/), from PyPI, at the plugin's version, installed as a command-line app in an environment of its own (as `pipx install sllmwiki==<version>` does), so one `sllmwiki` serves every wiki on your machine. If you already have that version on your PATH, it uses that. Behind a proxy or offline, pip's own settings apply.
+**What does the plugin install?** Nothing. Its code is the [`sllmwiki` package](https://pypi.org/project/sllmwiki/), from PyPI, at the plugin's version, which you add as a command-line app (`pipx install sllmwiki==<version>`), so one `sllmwiki` serves every wiki on your machine. When it's missing or another version, a run stops and says so. Behind a proxy or offline, pip's own settings apply.
 
-**What if a tool isn't installed?** Every run checks for git and your review system's tool, such as `gh`. It shows the install command for what's missing and runs it only on your yes. You run any command that needs `sudo` or a sign-in yourself. Without the tool, a run gives you its pull request to open yourself.
+**What if a tool isn't installed?** Every run checks for git and your review system's tool, such as `gh`. It shows the command that adds what's missing, for you to run. Without the tool, a run gives you its pull request to open yourself.
 
 **Can I edit a narrative by hand?** Yes: a narrative is Markdown in git, and the wiki's checks run on your pull request like on any other. Never edit a saved source, `tags.yaml`, a `manifest.yaml`, the index or a tag page. Ask the agent instead: its scripts keep these files in step.
 

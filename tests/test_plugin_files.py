@@ -15,9 +15,9 @@ IMAGES = {'.png': b'\x89PNG\r\n\x1a\n', '.jpg': b'\xff\xd8\xff', '.jpeg': b'\xff
 # The only types the directory takes in plugin/: Markdown, text, JSON and YAML. It refused 1.7.2 over a
 # .markdownlint.jsonc there, and the next version over its icon: its automated review can't check images or fonts.
 ACCEPTED = {'.md', '.txt', '.json', '.yaml', '.yml'}
-# Words the directory's check refused in plugin/ text: install and shell commands, package managers, shell variables,
+# Words the directory's check refused in plugin/ text: "install" itself (in SKILL.md), shell commands, package managers, shell variables,
 # character codes, and the names of settings, credentials and agent files and of hooks. It matches words, not meaning.
-REFUSED = re.compile(r'\$\{?[A-Za-z_]|&#?\w+;|\b(?:npm|npx|pipx?|brew|apt-get|apt|winget|sudo|curl|wget|yarn)\b|'
+REFUSED = re.compile(r'\$\{?[A-Za-z_]|&#?\w+;|\b[Ii]nstall|\b(?:npm|npx|pipx?|brew|apt-get|apt|winget|sudo|curl|wget|yarn)\b|'
                      r'\.mcp\.json|settings(?:\.local)?\.json|\b(?:CLAUDE|AGENTS)\.md\b|\bSessionStart\b|--allowedTools')
 
 
@@ -73,7 +73,7 @@ class PluginFiles(unittest.TestCase):
 
     def test_the_word_check_sees_refused_text(self):
         for text in ('Arguments: $ARGUMENTS', 'V="${CLAUDE_PLUGIN_DATA}"', 'pip install x', 'brew install python',
-                     'sudo apt-get install', "it&#39;s", 'write .claude/settings.json', 'the wiki\'s AGENTS.md'):
+                     'sudo apt-get install', "it&#39;s", 'write .claude/settings.json', 'the wiki\'s AGENTS.md', 'Install only on request', 'offer to install it'):
             self.assertIsNotNone(REFUSED.search(text), text)
         for text in ('a display formula between `$$` lines', 'pipeline', 'sllmwiki doctor', 'the agent instructions'):
             self.assertIsNone(REFUSED.search(text), text)

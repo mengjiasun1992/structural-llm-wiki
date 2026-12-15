@@ -23,7 +23,7 @@ Every claim cites the section of a source it rests on: the number links to it. C
 
 ## Joining
 
-Clone this repository and start Claude Code in it. Trust the folder, and accept the `sllmwiki` plugin it offers (this repository's `.claude/settings.json` offers it). Your first command installs the rest: the plugin's code, and git or gh if they're missing.
+Clone this repository and start Claude Code in it. Trust the folder, and accept the `sllmwiki` plugin it offers (this repository's `.claude/settings.json` offers it). Then add the plugin's code, `pipx install sllmwiki` (after a plugin update, `pipx upgrade sllmwiki`). Your first command checks for it, and shows how to add git or gh if they're missing.
 
 If Claude Code doesn't offer it, install it yourself, in this repository:
 

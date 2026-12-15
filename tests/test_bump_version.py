@@ -40,7 +40,7 @@ class Bump(unittest.TestCase):
         self.assertIn(f'"version": "{new}"', self.read('plugin/.claude-plugin/plugin.json'))
         skill = self.read('plugin/skills/sllmwiki/SKILL.md')
         self.assertNotIn(self.old, skill)
-        self.assertIn(f'sllmwiki=={new}', skill)
+        self.assertIn(f'`sllmwiki {new}`', skill)  # the version it checks for
         for action in ('review-checklist', 'wiki-checks'):
             self.assertIn(f'@v{new}', self.read(f'src/actions/{action}/action.yml'))
         self.assertEqual(self.read('src/sllmwiki/lib/mermaid.py'), mermaid)  # another tool's version, left alone

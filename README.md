@@ -47,7 +47,7 @@ The wiki is plain Markdown and YAML in git. You can browse it on GitHub, open it
 
 ## Setup
 
-You need an agent that runs [Agent Skills](https://agentskills.io), such as [Claude Code](https://docs.claude.com/en/docs/claude-code), plus git and Python 3.9 or later. The plugin's code is the [`sllmwiki` package](https://pypi.org/project/sllmwiki/). The first run offers to install it into the plugin's own folder, and it installs the package, or any tool that's missing, only when you say yes.
+You need an agent that runs [Agent Skills](https://agentskills.io), such as [Claude Code](https://docs.claude.com/en/docs/claude-code), plus git and Python 3.9 or later. The plugin's code is the [`sllmwiki` package](https://pypi.org/project/sllmwiki/), at the plugin's version: you add it yourself (step 2), and the plugin installs nothing; a run says when its version doesn't match. When a tool is missing, a run shows the command to add it, for you to run.
 
 The wiki can live on any git host. `init` asks how your host takes a review, such as `gh pr create` on GitHub, and each run posts its pull request with that command. Without one, a run pushes its branch and hands you the title and description to post yourself. On GitHub, the wiki's continuous integration (CI) checks and the release workflow that attaches the book run on GitHub Actions. Elsewhere, a run runs the same checks (`sllmwiki ci`) before it posts, and a release uses your host's command.
 
@@ -57,6 +57,7 @@ The wiki can live on any git host. `init` asks how your host takes a review, suc
    ```bash
    claude plugin marketplace add mengjiasun1992/structural-llm-wiki --scope project
    claude plugin install sllmwiki@structural-llm-wiki --scope project
+   pipx install sllmwiki    # the plugin's code; after a plugin update, pipx upgrade sllmwiki
    ```
 
 3. Run `/sllmwiki:init`. It asks your preferences (how reviews are posted, language, source policy, the book), lays out the wiki, installs its CI checks and makes the first commit. Rerun it after a plugin update.
@@ -64,7 +65,7 @@ The wiki can live on any git host. `init` asks how your host takes a review, suc
 
 **Join a wiki:** open the wiki in Claude Code and accept the plugin it offers. The wiki's README, which `init` writes, says the rest.
 
-**Other agents** (Codex, Cursor, Copilot): add the skill with the [`skills` CLI](https://skills.sh), `npx skills add mengjiasun1992/structural-llm-wiki -g`. Then install the package with `pipx install sllmwiki`, at the version the skill's `SKILL.md` names. After that, ask in your own words ("lint the gateway narratives").
+**Other agents** (Codex, Cursor, Copilot): add the skill with the [`skills` CLI](https://skills.sh), `npx skills add mengjiasun1992/structural-llm-wiki -g`. Then add the package the same way, `pipx install sllmwiki`. After that, ask in your own words ("lint the gateway narratives").
 
 <details>
 <summary>Installing git, Python and, for GitHub, gh</summary>
