@@ -10,10 +10,10 @@
    - under the closest existing parent;
    - a new root only for a new field;
    - then look down as well as up: an existing tag, a root above all, that is a kind of the new tag or built on it moves under it (`sllmwiki manifest move-tag`).
-4. **Check the areas:** `sllmwiki tag-tree domains --question <primary tags>`, per question, says where a tag overview starts, in this order:
+4. **Check the areas:** `sllmwiki tag-tree domains --glossary --question <primary tags>`, per question, says where a tag overview starts, in this order:
    - `DOMAIN_MISSING`: propose a domain tag as a decision; move no tag.
    - `DOMAIN_WITHOUT_OVERVIEW`: write the domain overview.
-   - `DOMAIN_GROWING`: start it from `--glossary <tag>`, and bring its narratives in line.
+   - `DOMAIN_GROWING`: start it from the Glossary printed under it, and bring its narratives in line.
    - `DOMAIN_OPEN`: write it.
 
    Write these overviews first; the summary says why.

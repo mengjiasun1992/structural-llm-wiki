@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 import helpers
-from sllmwiki.lib import domains, tagoverview, tagtree
+from sllmwiki.lib import domains, manifest, tagoverview, tagtree
 from test_tagoverview import HEAD, hub_text
 
 # root-topic > leaf-a, leaf-b (the fixture's), area-x > x-one, x-two, and area-y; other-root > o-leaf
@@ -112,6 +112,59 @@ class Growing(Base):
         self.assertIn('DOMAIN_GROWING           3 terms are defined again across 4 narratives under area-x', r.out)
         self.assertIn('    Term a: n0, n1, n2, n3', r.out)
         self.assertIn('tag-tree domains: 1 finding(s)', r.out)
+
+    def test_with_the_glossary_it_starts_from(self):  # the one call a build makes seeds the Glossary
+        self.fill(domains.MIN_TERMS, domains.MIN_NARRATIVES)
+        r = self.run_domains('--glossary', '--question', 'x-one')
+        self.assertEqual(r.code, 1)
+        self.assertIn('    Term c: n0, n1, n2, n3\n\nGlossary for a tag overview of area-x: 3 term(s)', r.out)
+        self.assertIn('### T\n\n| Term | Kind | Definition | Link |\n|---|---|---|---|\n| **Term a** |  | What term a is. | [What is n0?](n0.md) |', r.out)
+        self.assertTrue(r.out.endswith('\ntag-tree domains: 1 finding(s)\n'))
+        self.assertNotIn('Glossary for', self.run_domains('--question', 'x-one').out)
+        found = json.loads(self.run_domains('--question', 'x-one', '--glossary', as_json=True).out)
+        self.assertEqual(found[0]['glossary'][0]['terms'][0], {'term': 'Term a', 'differ': False, 'definitions': [
+            {'narrative': f'n{i}', 'definition': 'What term a is.'} for i in range(4)]})
+        self.assertNotIn('glossary', json.loads(self.run_domains('--question', 'x-one', as_json=True).out)[0])
+
+    def test_reading_plan_order_ends_with_them(self):  # where a run that skipped steps/tags.md §4 still sees them
+        self.fill(domains.MIN_TERMS, domains.MIN_NARRATIVES)
+        with tempfile.TemporaryDirectory() as tmp:
+            grades = f'{tmp}/grades.json'
+            with open(grades, 'w', encoding='utf-8') as f:
+                f.write('{}')
+            plan = lambda *a: helpers.run('reading-plan', ['--root', self.root, 'order', '--grades', grades, *a])  # noqa: E731
+            r = plan('--primary', 'x-one')
+            self.assertEqual(r.code, 0)
+            self.assertTrue(r.out.endswith(
+                "\nTag overviews this question's area needs, written before its narratives (steps/tags.md §4); "
+                'sllmwiki tag-tree domains --glossary --question x-one prints each Glossary to start from:\n'
+                '- DOMAIN_GROWING 3 terms are defined again across 4 narratives under area-x, which no tag overview covers: '
+                'start one, and bring them in line\n'), r.out)
+            self.assertEqual([f['tag'] for f in json.loads(plan('--primary', 'x-one', '--json').out)['overviews']], ['area-x'])
+            self.assertNotIn('Tag overviews', plan('--primary', 'o-leaf').out)  # elsewhere: nothing to write first
+            self.assertEqual(json.loads(plan('--primary', 'o-leaf', '--json').out)['overviews'], [])
+
+    def test_a_new_narrative_waits_for_the_overview(self):  # finish-narrative refuses it, so a run can't skip steps/tags.md §4
+        self.fill(domains.MIN_TERMS, domains.MIN_NARRATIVES)
+        wait = 'new-one is new, and its area needs a tag overview first'
+
+        def finish(slug, primary):
+            r = helpers.run('finish-narrative', [slug, '--primary', primary, '--read', 'alpha-doc', '--no-prerequisites', '--root', self.root])
+            return r.code, r.out + r.err
+
+        self.write('sllmwiki/narratives/new-one.md', helpers.narrative_text('What is new?'))
+        code, out = finish('new-one', 'x-one')
+        self.assertEqual(code, 1)
+        self.assertIn(f'{wait}, so it uses that Glossary from its first draft: DOMAIN_GROWING 3 terms are defined again across 4 '
+                      'narratives under area-x', out)
+        self.assertIn('Write the overview with the tag_overview template, its Glossary from sllmwiki tag-tree domains --glossary '
+                      '--question x-one, finish it', out)
+        self.assertNotIn('new-one', manifest.load(self.root, 'narratives'))  # refused: nothing recorded
+        self.assertNotIn(wait, finish('n0', 'x-one')[1])  # an existing narrative isn't held up
+        self.write('sllmwiki/narratives/hub.md', helpers.overview_text('area-x', terms(3)))
+        self.assertNotIn('needs a tag overview first', finish('hub', 'area-x')[1])  # the overview itself goes first
+        self.assertIn('hub', manifest.load(self.root, 'narratives'))
+        self.assertNotIn(wait, finish('new-one', 'x-one')[1])
 
     def test_one_term_too_few(self):
         self.fill(domains.MIN_TERMS - 1, domains.MIN_NARRATIVES)

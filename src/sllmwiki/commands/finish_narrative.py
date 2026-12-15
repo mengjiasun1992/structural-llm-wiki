@@ -37,7 +37,10 @@ When the narrative records no prerequisites and none are given (nor --no-prerequ
 prerequisites propose): record the direct ones by running it again with --prerequisite (issue #236).
 
 A new narrative needs --primary (its core tags) and --read (the saved sources it
-read in full); later runs reuse what was recorded unless given again.
+read in full); later runs reuse what was recorded unless given again. A new one,
+not a tag overview, is refused while its primary tags land in an area that needs
+its tag overview first (sllmwiki tag-tree domains: DOMAIN_OPEN, DOMAIN_GROWING,
+DOMAIN_WITHOUT_OVERVIEW), so it uses that overview's Glossary from its first draft.
 
 Exit code: 0 finished with no errors, 1 when errors remain or it was refused,
 2 on a usage error.
@@ -47,7 +50,8 @@ import argparse
 import os
 
 from sllmwiki.commands import prerequisites as propose_cmd
-from sllmwiki.lib import citations, compat, figures, language, layout, manifest, markers, mermaid, metadata, annotations, numbering, plain, prerequisites, readingplan, runstats, tagoverview, templates, wikiindex, xrefs
+from sllmwiki.lib import (annotations, citations, compat, domains, figures, language, layout, manifest, markers, mermaid, metadata, numbering, plain,
+                          prerequisites, readingplan, runstats, tagoverview, tagtree, templates, wikiindex, xrefs)
 from sllmwiki.lib.narrativecheck import check as check_narrative
 from sllmwiki.lib.layout import Cli
 from sllmwiki.lib.util import comma_list, dumps, read_text, today, write_text
@@ -60,6 +64,23 @@ def _latest_note(meta):
     """The newest history entry's note, or None."""
     entries = sorted(meta['history'], key=lambda e: tuple(int(p) for p in e[0].split('.')), reverse=True)
     return entries[0][2].strip() if entries else None
+
+
+FIRST = ('DOMAIN_OPEN', 'DOMAIN_GROWING', 'DOMAIN_WITHOUT_OVERVIEW')  # the overviews a run writes before its narratives
+
+
+def overview_first(root, slug, primary, template):
+    """Why a new narrative waits for its area's tag overview (steps/tags.md §4), or None."""
+    if template == tagoverview.TEMPLATE:
+        return None
+    tree = tagtree.load(root)
+    found = [f for f in domains.findings(root, tree, [primary], tagtree.added(root, tree)[0]) if f.code in FIRST]
+    if not found:
+        return None
+    return (f'{slug} is new, and its area needs a tag overview first, so it uses that Glossary from its first draft: '
+            + '; '.join(f'{f.code} {f.message}' for f in found)
+            + f'. Write the overview with the {tagoverview.TEMPLATE} template, its Glossary from sllmwiki tag-tree domains --glossary '
+            f'--question {",".join(primary)}, finish it, bring this narrative in line, then finish it again')
 
 
 def main(argv):
@@ -96,6 +117,10 @@ def main(argv):
     read = args.read if args.read is not None else list((recorded or {}).get('read', {}))
     if not primary:
         cli.fail(f'{args.slug} is new: pass --primary (its core tags) and --read (the saved sources it read)')
+    if recorded is None:
+        refused = overview_first(root, args.slug, primary, metadata.read(read_text(path))['template'])
+        if refused:
+            cli.fail(refused)
     firsts = [] if args.no_prerequisites else list(dict.fromkeys(args.prerequisite)) if args.prerequisite else None
     g = prerequisites.graph(manifest.load(root, 'narratives'))
     g[args.slug] = list((recorded or {}).get('prerequisites') or {}) if firsts is None else firsts

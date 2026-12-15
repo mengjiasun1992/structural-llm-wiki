@@ -24,6 +24,8 @@
       Then the existing narratives closest to the high-relevance sources,
       other runs' unmerged ones included (sllmwiki overlap --branches
       --sources), so an overlap is seen before writing.
+      Last, the tag overviews the question's area still needs, written before
+      its narratives (sllmwiki tag-tree domains --question <primary>).
 
 Only the given tags' own narratives and sources are candidates: their parents'
 and siblings' are noted, never read. Options: --json, --root <wiki>.
@@ -34,7 +36,7 @@ import argparse
 import json
 
 from sllmwiki.commands import overlap
-from sllmwiki.lib import readingplan
+from sllmwiki.lib import domains, readingplan, tagtree
 from sllmwiki.lib.layout import Cli
 from sllmwiki.lib.util import comma_list, dumps
 
@@ -79,8 +81,10 @@ def main(argv):
         json.dump(rows, f, indent=2)
     high = sorted(s['slug'] for s in found['sources'] if (grades.get(s['slug']) or {}).get('relevance') == 'high')
     near = overlap.closest(root, high) if high else []
+    tree = tagtree.load(root)
+    areas = domains.findings(root, tree, [args.primary], tagtree.added(root, tree)[0])
     if args.json:
-        print(dumps({'plan': rows, 'noted_not_read': found['noted_not_read'], 'closest': near}))
+        print(dumps({'plan': rows, 'noted_not_read': found['noted_not_read'], 'closest': near, 'overviews': [f._asdict() for f in areas]}))
         return 0
     print('| Step | Read | Source | Why |\n|---|---|---|---|')
     for r in rows:
@@ -90,4 +94,9 @@ def main(argv):
           + ('none cites one.' if not near else 'does one cover this question from another angle? (steps/narrative.md §1)'))
     for r in near:
         print(f'- {r["narrative"]} ({r["score"]:.2f}; shares {", ".join(r["shared"])})' + (f': {r["owns"]}' if r['owns'] else ''))
+    if areas:  # last, where a run that skipped steps/tags.md §4 still sees it
+        print(f'\nTag overviews this question\'s area needs, written before its narratives (steps/tags.md §4); '
+              f'sllmwiki tag-tree domains --glossary --question {",".join(args.primary)} prints each Glossary to start from:')
+        for f in areas:
+            print(f'- {f.code} {f.message}')
     return 0
