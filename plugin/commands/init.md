@@ -3,4 +3,4 @@ description: "Start here: set up an empty repository as a Structural LLM Wiki, o
 argument-hint: "[repository name]"
 ---
 
-Load the `sllmwiki:sllmwiki` skill, then follow its `workflows/init.md`. Repository name, if given: $ARGUMENTS
+Load the `sllmwiki:sllmwiki` skill, then follow its `workflows/init.md`. The command's arguments, if any, name the repository.

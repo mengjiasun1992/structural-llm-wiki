@@ -3,6 +3,7 @@ scan can read or an image whose extension matches its format, and in the plugin'
 an unverified organization (docs/structural_llm_wiki_design.md §11)."""
 
 import os
+import re
 import subprocess
 import unittest
 
@@ -14,6 +15,10 @@ IMAGES = {'.png': b'\x89PNG\r\n\x1a\n', '.jpg': b'\xff\xd8\xff', '.jpeg': b'\xff
 # The only types the directory takes in plugin/: Markdown, text, JSON and YAML. It refused 1.7.2 over a
 # .markdownlint.jsonc there, and the next version over its icon: its automated review can't check images or fonts.
 ACCEPTED = {'.md', '.txt', '.json', '.yaml', '.yml'}
+# Words the directory's check refused in plugin/ text: install and shell commands, package managers, shell variables,
+# character codes, and the names of settings, credentials and agent files and of hooks. It matches words, not meaning.
+REFUSED = re.compile(r'\$\{?[A-Za-z_]|&#?\w+;|\b(?:npm|npx|pipx?|brew|apt-get|apt|winget|sudo|curl|wget|yarn)\b|'
+                     r'\.mcp\.json|settings(?:\.local)?\.json|\b(?:CLAUDE|AGENTS)\.md\b|\bSessionStart\b|--allowedTools')
 
 
 def tracked():
@@ -54,6 +59,24 @@ class PluginFiles(unittest.TestCase):
         self.assertEqual(refused, [], 'the plugin directory takes only Markdown, text, JSON and YAML in plugin/: '
                                       'convert the file (a .jsonc config to .yaml) or keep it outside plugin/ '
                                       '(images and fonts too: its automated review can\'t check them)')
+
+    def test_the_plugin_names_no_refused_word(self):
+        found = []
+        for f in tracked():
+            if f.startswith('plugin/'):
+                with open(os.path.join(helpers.REPO, f), encoding='utf-8') as fh:
+                    for n, line in enumerate(fh, 1):
+                        found += [f'{f}:{n}: {m.group(0)}' for m in REFUSED.finditer(line)]
+        self.assertEqual(found, [], 'the plugin directory refuses install and shell commands, package managers, '
+                                    'variables and settings or agent file names in plugin/: say it in words, or let a '
+                                    'command print it')
+
+    def test_the_word_check_sees_refused_text(self):
+        for text in ('Arguments: $ARGUMENTS', 'V="${CLAUDE_PLUGIN_DATA}"', 'pip install x', 'brew install python',
+                     'sudo apt-get install', "it&#39;s", 'write .claude/settings.json', 'the wiki\'s AGENTS.md'):
+            self.assertIsNotNone(REFUSED.search(text), text)
+        for text in ('a display formula between `$$` lines', 'pipeline', 'sllmwiki doctor', 'the agent instructions'):
+            self.assertIsNone(REFUSED.search(text), text)
 
     def test_the_type_check_sees_a_refused_file(self):
         self.assertNotIn('.jsonc', ACCEPTED)

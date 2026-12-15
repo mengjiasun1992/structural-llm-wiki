@@ -208,7 +208,7 @@ The scripts enforce what they can. These rules are a cautious default, not legal
 
 **Does the wiki have to be on GitHub?** No. Any git host works: `init` asks for the command your host takes to post a review and to create a release. A run then runs the wiki's checks itself before posting (`sllmwiki ci`). The ready-made CI workflows and the book's release workflow are for GitHub Actions. Without a command, or without a remote, a run keeps its commits on its branch and gives you the description to post.
 
-**What does the plugin install?** Only what you say yes to. Its code is the [`sllmwiki` package](https://pypi.org/project/sllmwiki/), from PyPI, once per version, into a virtual environment in the plugin's own data folder; nothing global changes. If you already have `sllmwiki` of that version on your PATH (`pipx install sllmwiki==<version>`), it uses that instead. Behind a proxy or offline, pip's own settings apply.
+**What does the plugin install?** Only what you say yes to. Its code is the [`sllmwiki` package](https://pypi.org/project/sllmwiki/), from PyPI, at the plugin's version, installed as a command-line app in an environment of its own (as `pipx install sllmwiki==<version>` does), so one `sllmwiki` serves every wiki on your machine. If you already have that version on your PATH, it uses that. Behind a proxy or offline, pip's own settings apply.
 
 **What if a tool isn't installed?** Every run checks for git and your review system's tool, such as `gh`. It shows the install command for what's missing and runs it only on your yes. You run any command that needs `sudo` or a sign-in yourself. Without the tool, a run gives you its pull request to open yourself.
 

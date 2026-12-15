@@ -52,7 +52,7 @@ Write each English paragraph and sentence so the reader parses it once:
 - **One idea per sentence,** most under 20 words. The rule or outcome first, its condition next; two or more conditions become a list.
 - **Exact words:** one plain verb ("decide", not "make a decision"; use, build, check, send, stop, fix); the exact noun, not "thing" or "stuff"; why it works or fails, not "good" or "bad".
 - **Numbers, not adjectives:** "from 120 ms to 80 ms", not "faster" or "significantly"; "3 times in 10", not "often"; a change with its baseline; a date, not "recently". Then say what the number means for the running example ("so the queue never fills"). Three or more numbers to compare go in a table, not a sentence.
-- **Each clause its own sentence:** a result gets its own ("The wait lets the server recover"); a chain of nouns or of "of the … for the" becomes a clause ("when the token fails to refresh").
+- **Each clause its own sentence:** a result gets its own ("The wait lets the server recover"); a chain of nouns or of "of the … for the" becomes a clause ("when the session fails to refresh").
 - **Name what you mean:** each sentence is whole and makes sense alone. Write "it", "they" or "this" only when the sentence before is about one thing; otherwise repeat its name. Spell out an abbreviation at its first use in the body, then write only the abbreviation.
 - **Say what is:** "the data is inconclusive", not "the data does not conclusively show"; keep "not" for a contrast ("keys, not traffic").
 - **State it plainly:** a claim stands without "I think" or "arguably", hedged only as far as its source hedges; a view belongs to someone named and cited, never "experts agree".
@@ -99,7 +99,7 @@ Each picture is followed by its caption, on a line of its own: `*Figure 5-1: <it
 
 Pseudocode, in a ```text block, explains an algorithm or procedure step by step, where it shows what the prose and pictures don't. Write it in the narrative's notation and cite the source it follows; don't copy a source's code.
 
-Write formulas as TeX: `$x_t$` inline, a display formula between `$$` lines of its own, one equation per block. Use one notation throughout: define each symbol once, in Terminology or in the sentence before the formula that alone uses it, and translate a source's notation rather than adopt it.
+Write formulas as TeX: inline between single dollar signs, a display formula between `$$` lines of its own, one equation per block. Use one notation throughout: define each symbol once, in Terminology or in the sentence before the formula that alone uses it, and translate a source's notation rather than adopt it.
 
 ### Math underneath
 
