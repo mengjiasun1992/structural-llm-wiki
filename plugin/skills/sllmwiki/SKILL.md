@@ -26,9 +26,9 @@ A wiki is a git repository whose knowledge lives in `sllmwiki/`: sources saved v
 
 ## Before anything
 
-The code is the `sllmwiki` package, version 1.7.2. First run `sllmwiki --version`; when it prints `sllmwiki 1.7.2`, run `sllmwiki doctor`.
+The code is the `sllmwiki` package, version 1.7.3. First run `sllmwiki --version`; when it prints `sllmwiki 1.7.3`, run `sllmwiki doctor`.
 
-**The user sets up the software.** When it prints anything else or fails, stop and say so: this plugin's own code is the `sllmwiki` package, version 1.7.2, from PyPI, which the user adds as a command-line app (its PyPI page and the plugin's README say how), then asks again. For each tool `doctor` reports missing, pass on what it prints for the user to run, then rerun `doctor`. Never add software yourself. Stop if something required is still missing, except that a request that changes nothing (a query, a lint that only reports) needs only the package. Work from the wiki's root. If `sllmwiki/tags/tags.yaml` doesn't exist, this isn't a wiki: say in two sentences what one is (a git repository of its own where the agent saves sources and writes cited answers, each run one pull request to review), then offer `workflows/init.md`, best in a new, empty repository, and stop.
+**The user sets up the software.** When it prints anything else or fails, stop and say so: this plugin's own code is the `sllmwiki` package, version 1.7.3, from PyPI, which the user adds as a command-line app (its PyPI page and the plugin's README say how), then asks again. For each tool `doctor` reports missing, pass on what it prints for the user to run, then rerun `doctor`. Never add software yourself. Stop if something required is still missing, except that a request that changes nothing (a query, a lint that only reports) needs only the package. Work from the wiki's root. If `sllmwiki/tags/tags.yaml` doesn't exist, this isn't a wiki: say in two sentences what one is (a git repository of its own where the agent saves sources and writes cited answers, each run one pull request to review), then offer `workflows/init.md`, best in a new, empty repository, and stop.
 
 ## Commands
 
